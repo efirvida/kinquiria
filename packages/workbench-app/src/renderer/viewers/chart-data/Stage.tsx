@@ -3,6 +3,7 @@ import {
   type ChartFile,
   type ChartPoint,
   curveOf,
+  lies,
   type Place,
 } from "@kinquiria/formats";
 import { useLingui } from "@lingui/react/macro";
@@ -284,6 +285,10 @@ export function Stage(props: StageProps) {
       {text}
     </text>
   );
+  /** What is drawn of bars is drawn standing, and turned over with them. */
+  const lying = lies(chart);
+  const turn = lying ? "matrix(0 1 1 0 0 0)" : undefined;
+  const placed = ([x, y]: Place): Place => (lying ? [y, x] : [x, y]);
   const working = mode !== "axes" && mode !== "corners" && mode !== "part";
   return (
     <>
@@ -407,15 +412,23 @@ export function Stage(props: StageProps) {
                       (bar || (sides && (quartiles || foot !== undefined))) && (
                         // biome-ignore lint/suspicious/noArrayIndexKey: a point has no name but its order in its series
                         <g key={point}>
-                          {bar
-                            ? box([at[0] - bar[0], bar[1]], [at[0] + bar[0], at[1]], "bar")
-                            : box(
-                                [sides![0], quartiles?.[0] ?? at[1]],
-                                [sides![1], quartiles?.[1] ?? foot!],
-                                "bar",
-                              )}
+                          <g transform={turn}>
+                            {bar
+                              ? box(
+                                  [placed(at)[0] - bar[0], bar[1]],
+                                  [placed(at)[0] + bar[0], placed(at)[1]],
+                                  "bar",
+                                )
+                              : box(
+                                  [sides![0], quartiles?.[0] ?? placed(at)[1]],
+                                  [sides![1], quartiles?.[1] ?? foot!],
+                                  "bar",
+                                )}
+                          </g>
                           {size(
-                            [(bar ? at[0] + bar[0] : sides![1]) + 6 * unit, at[1] + 4 * unit],
+                            lying
+                              ? [at[0] + 6 * unit, at[1] + 4 * unit]
+                              : [(bar ? at[0] + bar[0] : sides![1]) + 6 * unit, at[1] + 4 * unit],
                             props.valueOf({ series, point }),
                             "value",
                           )}
@@ -435,7 +448,8 @@ export function Stage(props: StageProps) {
                         // biome-ignore lint/suspicious/noArrayIndexKey: a point has no name but its order in its series
                         key={`${series}-${i}-bar`}
                         className="cd-whisker"
-                        d={whiskers(point)}
+                        transform={turn}
+                        d={whiskers({ ...point, at: placed(point.at) })}
                         vectorEffect="non-scaling-stroke"
                       />,
                     ]
@@ -483,7 +497,9 @@ export function Stage(props: StageProps) {
         {mode === "bar" &&
           from &&
           to &&
-          (tail ? drawnPath([from, [from[0], to[1]]], "error") : box(from, to, "bar"))}
+          (tail
+            ? drawnPath([from, lying ? [to[0], from[1]] : [from[0], to[1]]], "error")
+            : box(from, to, "bar"))}
       </svg>
       {closer && pointer && (
         <Loupe chart={chart} picture={picture} at={pointer} svg={svg} unit={unit} />

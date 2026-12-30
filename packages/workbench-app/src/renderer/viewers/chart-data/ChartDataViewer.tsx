@@ -1,6 +1,7 @@
 import "../../styles/chart-data.css";
 import {
   type Area,
+  asRead,
   type ChartFile,
   type ChartTrace,
   type Colour,
@@ -12,6 +13,7 @@ import {
   findMap,
   footOf,
   hasBars,
+  lies,
   mainColours,
   mapColours,
   measure,
@@ -65,7 +67,17 @@ import {
   withFound,
   withTrace,
 } from "./chart-edit";
-import { DARK, type Look, lookFor, lookForBars, withErrorBars } from "./chart-search";
+import {
+  DARK,
+  type Look,
+  lookFor,
+  lookForBars,
+  pictureIn,
+  placeIn,
+  pointIn,
+  standing,
+  withErrorBars,
+} from "./chart-search";
 import { DataStep } from "./DataStep";
 import { DrawnLine, MeasureGroup, useMeasured } from "./Drawn";
 import { MeasureNote } from "./MeasureNote";
@@ -137,6 +149,8 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   const read = useMemo(() => readChart(chart), [chart]);
   const axes = "straight" in read ? read : undefined;
   const count = countPoints(chart);
+  /** The axes as the table has them, whichever way the bars lie. */
+  const table = useMemo(() => asRead(chart), [chart]);
 
   const [step, setStep] = useState<Step>(() =>
     // What was taken from the drawing is not looked at yet, until there is a table of it.
@@ -291,11 +305,13 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     } else if (series < 0) return;
     else if (mode === "bar")
       change(
-        point
-          ? withErrorBar(chart, point, to[1])
-          : boxes
-            ? addBox(chart, series, from, to, picture && findBox(picture.pixels, area, from, to))
-            : addBar(chart, series, from, to),
+        standing(chart, (one) => {
+          const [a, b] = [placeIn(chart, from), placeIn(chart, to)];
+          if (point) return withErrorBar(one, point, b[1]);
+          if (!boxes) return addBar(one, series, a, b);
+          const seen = picture && pictureIn(chart, picture.pixels, area);
+          return addBox(one, series, a, b, seen && findBox(seen.pixels, seen.area, a, b));
+        }),
       );
     else if (open || first) drawTo(to);
     else {
@@ -332,15 +348,16 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   };
   const likeThese = () => {
     const own = chart.series[series]?.points.filter(({ bar }) => bar) ?? [];
-    const [one] = own;
+    const one = own[0] && pointIn(chart, own[0]);
     if (picture === undefined || one?.bar === undefined) return;
-    const colour = colourIn(picture.pixels, one.at, one.bar);
-    const found = colour && lookForBars(chart.kind, picture.pixels, area, colour);
+    const seen = pictureIn(chart, picture.pixels, area);
+    const colour = colourIn(seen.pixels, one.at, one.bar);
+    const found = colour && lookForBars(chart, picture.pixels, area, colour);
     const points = withErrorBars(
       chart,
       picture.pixels,
       area,
-      likeBars(own, found ? asFound(found) : []),
+      likeBars(own, found ? asFound(found) : [], lies(chart)),
       colour,
     );
     if (colour) change(withFound(chart, series, points, colour));
@@ -571,9 +588,9 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   const values = useMemo(() => (axes === undefined ? [] : valuesOf(chart, axes)), [chart, axes]);
   const measuring = chart.series[series] ?? { name: "", axis: "y" as const, points: [] };
   const facts = useMeasured(
-    chart,
+    table,
     measuring.axis,
-    axes && measured && measure(axes, measuring, ...measured, scalesOf(chart, measuring.axis)),
+    axes && measured && measure(axes, measuring, ...measured, scalesOf(table, measuring.axis)),
   );
   const steps: readonly (readonly [Step, string])[] = [
     ["axes", t`Axes`],
@@ -598,7 +615,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     [area.right, area.bottom],
     [area.left, area.bottom],
   ];
-  const table = chartTablePath(document.path);
+  const tablePath = chartTablePath(document.path);
   const ask = picture && (
     <AskReading
       chart={chart}
@@ -748,12 +765,12 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
           </p>
         ) : (
           <DataStep
-            chart={chart}
+            chart={table}
             values={values}
             saved={saved}
             failure={
               changedByHand
-                ? t`${table} was changed by somebody after it was written, so it was left as it is.`
+                ? t`${{ table: tablePath }} was changed by somebody after it was written, so it was left as it is.`
                 : (failure ?? document.failure)
             }
             onOpen={(path) => host.openAt(path, 1)}
@@ -905,7 +922,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   );
 
   const where = useWhere({
-    chart,
+    chart: table,
     axes,
     pixels,
     step,
@@ -1004,7 +1021,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
               const [own, one] = [chart.series[at], chart.series[at]?.points[point]];
               if (axes === undefined || !own || !one) return "";
               const value = chartValue(chart.kind, axes, own, one);
-              return shownValue(value.y, value.yUncertainty, scalesOf(chart, own.axis).y);
+              return shownValue(value.y, value.yUncertainty, scalesOf(table, own.axis).y);
             }}
             onStroke={stroke}
             onDelete={remove}

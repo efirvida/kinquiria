@@ -42,6 +42,7 @@ const LOOK_SYSTEM = [
   "- histogram: bars that touch, over the intervals of a number.",
   "- stacked: bars where each one is made of pieces of several colours, one over another.",
   "- bars: bars of one piece each, alone or side by side.",
+  "Bars and boxes that lie on their side are of the same kinds: x is still the axis across, with its numbers, and y the one down the side, with its names (category).",
   "- lines: curves over two straight axes, also with a shaded band around them.",
   "- points: marks over two straight axes, also with a fitted line.",
   "- other: none of these.",

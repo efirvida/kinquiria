@@ -182,6 +182,7 @@ export function validateChart(value: unknown): string[] {
     if (!maybe(value.figure, isFigure)) return "figure: expected a picture and its parts";
     if (!maybe(value.errorBars, (one) => typeof one === "boolean"))
       return "errorBars: expected yes or no";
+    if (!maybe(value.lying, (one) => typeof one === "boolean")) return "lying: expected yes or no";
     if (!maybe(value.reading, isReading)) return "reading: expected what a model said";
     if (!maybe(value.table, words)) return "table: expected text";
     if (

@@ -110,6 +110,9 @@ test("a look at what changed does not renew the trust in the rest", (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: 0 });
   const dir = mkdtempSync(join(tmpdir(), "gs-tree-watch-"));
   try {
+    treeMark(dir);
+    // On macOS a mark is only trusted from two seconds after the folder began to be watched.
+    t.mock.timers.tick(5_000);
     const full = treeMark(dir);
     t.mock.timers.tick(20_000);
     const part = treeMark(dir, full);

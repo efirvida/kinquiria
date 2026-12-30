@@ -108,6 +108,7 @@ export async function chartOfFigure(
     chart: {
       version: 1,
       kind: drawn?.kind ?? "points",
+      ...(drawn?.lying && { lying: true }),
       source: { ...source, page, box: [x, y, width, height] },
       // The server names the picture.
       picture: seen,

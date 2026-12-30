@@ -97,6 +97,17 @@ export {
   type ReadingAxis,
 } from "./chart-reading.js";
 export {
+  asRead,
+  canLie,
+  lies,
+  pointBack,
+  turnedArea,
+  turnedBack,
+  turnedPixels,
+  turnedPlace,
+  turnedPoint,
+} from "./chart-side.js";
+export {
   type ChartFit,
   type ChartTrace,
   curveOf,

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { BOX_AXES, BOX_PLOT, BOXES, boxesPicture, boxMiddle, boxTop, BAR_AXES, barsPicture, BAND, bandPicture, TERNARY, TERNARY_AXES, ternaryPicture, POLAR, POLAR_AXES, polarPicture, LIFE, MAP, MAP_AXES, mapPicture, pieceTop, STACK, STACKED, STACKED_AXES, stackedPicture, HISTOGRAM, histogramPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, writeChart, Y } from "./chart-fixture.ts";
+import { LYING_AXES, lyingEnd, lyingPicture, lyingTop, BOX_AXES, BOX_PLOT, BOXES, boxesPicture, boxMiddle, boxTop, BAR_AXES, barsPicture, BAND, bandPicture, TERNARY, TERNARY_AXES, ternaryPicture, POLAR, POLAR_AXES, polarPicture, LIFE, MAP, MAP_AXES, mapPicture, pieceTop, STACK, STACKED, STACKED_AXES, stackedPicture, HISTOGRAM, histogramPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, writeChart, Y } from "./chart-fixture.ts";
 import { button, openFiles } from "./files-parity.ts";
 import type { LibraryApp } from "./library-app.ts";
 
@@ -118,6 +118,7 @@ export const CHART_SCREENS: readonly ChartScreen[] = [
     x: { label: "Environment", scale: "category", known: [["Dry", 188], ["Humid", 348], ["Salt", 508]].map(([value, x]) => ({ at: [x, 380], value })) },
     y: { label: "Mean life (kcycles)", scale: "linear", known: [{ at: [90, 380], value: "0" }, { at: [90, 60], value: "200" }] },
   }),
+  state("kind-lying", { ...LYING_AXES, series: none, errorBars: true }, undefined, lyingPicture()),
   withModel(state("by-hand", { series: SERIES(6, 0) }, (page) => step(page, "Series"))),
   withModel(state("drawn", { series: SERIES().map((one) => ({ ...one, points: one.points.map((point) => ({ ...point, made: "drawn" })) })) }, (page) => step(page, "Series"))),
   withModel(state("found", {}, async (page) => {
@@ -146,6 +147,12 @@ export const CHART_SCREENS: readonly ChartScreen[] = [
     await drag(page, [140, 380], [186, barTop(168)]);
     await drag(page, [300, 380], [346, barTop(139)]);
   }, barsPicture()),
+  state("draw-lying", LYING_AXES, async (page) => {
+    await step(page, "Series");
+    await button(page, "Draw a bar").click();
+    await drag(page, [90, lyingTop(0)], [lyingEnd(168), lyingTop(0) + 38]);
+    await drag(page, [90, lyingTop(1)], [lyingEnd(139), lyingTop(1) + 38]);
+  }, lyingPicture()),
   withModel(state("function", { series: SERIES(0, 12) }, async (page) => {
     await drawCurve(page);
     await button(page, "Tighten to the drawing").click();

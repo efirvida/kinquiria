@@ -5,6 +5,7 @@
  */
 import type { ChartKind, ChartPoint, Place } from "./chart-data.js";
 import type { Area, Colour } from "./chart-find.js";
+import { pointBack, turnedArea, turnedPlace } from "./chart-side.js";
 
 /** A path that is drawn, by its corners on the picture. */
 export interface DrawnShape {
@@ -32,6 +33,8 @@ export interface DrawnSeries {
 export interface DrawnChart {
   readonly kind: ChartKind;
   readonly area: Area;
+  /** Its bars lie on their side. */
+  readonly lying?: true;
   readonly series: readonly DrawnSeries[];
 }
 
@@ -312,8 +315,11 @@ function linesOf(
   });
 }
 
+/** What the legend calls the boxes of a colour. */
+type NameOf = (own: readonly Piece[], colour: Colour) => string | undefined;
+
 /** Upright bars: boxes of one width that stand on, or hang from, one height. */
-function barsOf(pieces: readonly Piece[], frame: Area, words: readonly DrawnWord[]): DrawnSeries[] {
+function barsOf(pieces: readonly Piece[], frame: Area, nameOf: NameOf): DrawnSeries[] {
   return alikeOf(uprightBoxes(pieces, frame), (a, b) => near(a.wide, b.wide, 1)).flatMap(
     (group) => {
       const heights = group.flatMap(({ box }) => [box.top, box.bottom]);
@@ -324,7 +330,7 @@ function barsOf(pieces: readonly Piece[], frame: Area, words: readonly DrawnWord
       const bars = group.filter(({ box }) => near(box.top, base) || near(box.bottom, base));
       const colour = bars[0] && seenIn(bars[0]);
       if (colour === undefined || bars.length < 2) return [];
-      const name = boxName(pieces, bars, colour, words);
+      const name = nameOf(bars, colour);
       return [
         {
           ...(name === undefined ? {} : { name }),
@@ -369,11 +375,7 @@ const boxName = (
     .find((said) => said !== undefined);
 
 /** Stacked bars: boxes of one width, in columns where each begins at the end of another of another colour. */
-function stackedOf(
-  pieces: readonly Piece[],
-  frame: Area,
-  words: readonly DrawnWord[],
-): DrawnSeries[] {
+function stackedOf(pieces: readonly Piece[], frame: Area, nameOf: NameOf): DrawnSeries[] {
   const boxes = uprightBoxes(pieces, frame);
   const over = (one: Piece) =>
     boxes.filter(
@@ -401,7 +403,7 @@ function stackedOf(
   return [...new Map(all.map((one) => [key(one.fill as Colour), one.fill as Colour])).values()].map(
     (colour) => {
       const own = all.filter((one) => key(one.fill as Colour) === key(colour));
-      const name = boxName(pieces, own, colour, words);
+      const name = nameOf(own, colour);
       return {
         ...(name === undefined ? {} : { name }),
         colour,
@@ -488,6 +490,56 @@ export function drawnPanels(
 }
 const between = (from: number, to: number, part: number) => from + (to - from) * part;
 
+interface DrawnBars {
+  readonly kind: "bars" | "stacked" | "histogram";
+  readonly lying?: true;
+  readonly series: readonly DrawnSeries[];
+}
+/** The bars that stand in a drawing, or those that lie in it when they are more: these are found standing in the drawing turned. */
+function barsIn(
+  pieces: readonly Piece[],
+  frame: Area,
+  words: readonly DrawnWord[],
+): DrawnBars | undefined {
+  const standing = (among: readonly Piece[], area: Area, nameOf: NameOf): DrawnBars | undefined => {
+    const stacked = stackedOf(among, area, nameOf);
+    const series = stacked.length > 0 ? stacked : barsOf(among, area, nameOf);
+    if (series.length === 0) return undefined;
+    const kind = stacked.length > 0 ? "stacked" : areIntervals(series) ? "histogram" : "bars";
+    return { kind, series };
+  };
+  const width = frame.left + frame.right;
+  const as = new Map(
+    pieces.map((one): [Piece, Piece] => [
+      {
+        ...one,
+        points: one.points.map((place) => turnedPlace(place, width)),
+        box: turnedArea(one.box, width),
+        wide: one.high,
+        high: one.wide,
+      },
+      one,
+    ]),
+  );
+  const upright = standing(pieces, frame, (own, colour) => boxName(pieces, own, colour, words));
+  const lying = standing([...as.keys()], turnedArea(frame, width), (own, colour) =>
+    boxName(
+      pieces,
+      own.flatMap((one) => as.get(one) ?? []),
+      colour,
+      words,
+    ),
+  );
+  const count = (bars: DrawnBars | undefined) =>
+    bars?.series.reduce((sum, { points }) => sum + points.length, 0) ?? 0;
+  if (lying === undefined || count(lying) <= count(upright)) return upright;
+  const turned = lying.series.map((one) => ({
+    ...one,
+    points: one.points.map((point) => pointBack(point, width)),
+  }));
+  return { ...lying, lying: true, series: turned };
+}
+
 /** The series that a drawing has, or nothing when none is told apart. */
 export function drawnChart(
   shapes: readonly DrawnShape[],
@@ -510,10 +562,9 @@ export function drawnChart(
     );
   const lines = linesOf(pieces, area, words).filter((line) => !joins(line));
   const only = marks.length + lines.length === 0;
-  const stacked = only ? stackedOf(pieces, area, words) : [];
-  const bars = stacked.length > 0 ? stacked : only ? barsOf(pieces, area, words) : [];
+  const bars = only ? barsIn(pieces, area, words) : undefined;
   const names = new Map<string, number>();
-  const series = [...marks, ...lines, ...bars].map((one): DrawnSeries => {
+  const series = [...marks, ...lines, ...(bars?.series ?? [])].map((one): DrawnSeries => {
     if (one.name === undefined) return one;
     // The table tells its series apart by their names.
     const times = (names.get(one.name) ?? 0) + 1;
@@ -522,16 +573,8 @@ export function drawnChart(
   });
   if (series.length === 0 || series.length > MOST_SERIES) return undefined;
   return {
-    kind:
-      bars.length > 0
-        ? stacked.length > 0
-          ? "stacked"
-          : areIntervals(bars)
-            ? "histogram"
-            : "bars"
-        : marks.length > 0
-          ? "points"
-          : "lines",
+    kind: bars?.kind ?? (marks.length > 0 ? "points" : "lines"),
+    ...(bars?.lying && { lying: true as const }),
     area,
     series,
   };

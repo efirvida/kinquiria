@@ -1,5 +1,5 @@
 import type { AxisProblem, ChartFile, ChartPart, ChartScale, ReadAxis } from "@kinquiria/formats";
-import { hasBars } from "@kinquiria/formats";
+import { canLie, hasBars, lies } from "@kinquiria/formats";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId } from "react";
 import { Icon } from "../../ui/Icon";
@@ -17,6 +17,7 @@ import {
   type Placing,
   removeKnown,
   withKind,
+  withLying,
   withoutSecondAxis,
 } from "./chart-edit";
 import { kinds, scales } from "./words";
@@ -158,6 +159,18 @@ export function AxesStep(props: AxesProps) {
       )}
       {!waiting && (
         <>
+          {canLie(chart.kind) && (
+            <label className="fx-remember">
+              <input
+                type="checkbox"
+                checked={lies(chart)}
+                onChange={({ target }) => change(withLying(chart, target.checked))}
+              />{" "}
+              {chart.kind === "boxes"
+                ? t`The boxes lie on their side`
+                : t`The bars lie on their side`}
+            </label>
+          )}
           {!["boxes", "stacked", "polar", "ternary", "map"].includes(chart.kind) && (
             <label className="fx-remember">
               <input
@@ -170,15 +183,19 @@ export function AxesStep(props: AxesProps) {
           )}
           {chart.kind !== "map" && !polar && !ternary && (
             <div className="cd-actions">
-              <button
-                className="btn btn-sm btn-ghost"
-                type="button"
-                onClick={() =>
-                  change(chart.y2 ? withoutSecondAxis(chart) : changeAxis(chart, "y2", EMPTY_AXIS))
-                }
-              >
-                {chart.y2 ? t`Without the second axis` : t`Second vertical axis`}
-              </button>
+              {!lies(chart) && (
+                <button
+                  className="btn btn-sm btn-ghost"
+                  type="button"
+                  onClick={() =>
+                    change(
+                      chart.y2 ? withoutSecondAxis(chart) : changeAxis(chart, "y2", EMPTY_AXIS),
+                    )
+                  }
+                >
+                  {chart.y2 ? t`Without the second axis` : t`Second vertical axis`}
+                </button>
+              )}
               <button className="btn btn-sm btn-ghost" type="button" onClick={props.straighten}>
                 <Trans>Straighten the picture</Trans>
               </button>
@@ -250,9 +267,11 @@ function Axis({
             label={t`Scale`}
             value={axis.scale}
             options={scales().filter(([scale]) =>
-              name === "x"
-                ? chart.kind !== "polar" || scale === "linear" || scale === "category"
-                : scale !== "category",
+              lies(chart)
+                ? name === "y" || scale !== "category"
+                : name === "x"
+                  ? chart.kind !== "polar" || scale === "linear" || scale === "category"
+                  : scale !== "category",
             )}
             onPick={(scale) => change(changeAxis(chart, name, { scale }))}
           />

@@ -2,7 +2,7 @@ import { modelServer } from "../../../packages/workbench-server/src/test-model-s
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { BOX_AXES, BOXES, boxesPicture, boxMiddle, boxTop, COUNTS, HISTOGRAM_AXES, histogramPicture, BAND, bandHalf, bandLine, bandPicture, SOILS, TERNARY_AXES, ternaryAt, ternaryPicture, TRIANGLE, GAIN, POLAR_AXES, POLAR_CENTRE, polarAt, polarPicture, LIFE, MAP_AXES, mapPicture, STACK, STACKED_AXES, stackedPicture, BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, scannedPdf, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
+import { LYING_BOX_AXES, lyingBoxesPicture, lyingBoxMiddle, LYING_AXES, lyingEnd, lyingPicture, lyingTop, BOX_AXES, BOXES, boxesPicture, boxMiddle, boxTop, COUNTS, HISTOGRAM_AXES, histogramPicture, BAND, bandHalf, bandLine, bandPicture, SOILS, TERNARY_AXES, ternaryAt, ternaryPicture, TRIANGLE, GAIN, POLAR_AXES, POLAR_CENTRE, polarAt, polarPicture, LIFE, MAP_AXES, mapPicture, STACK, STACKED_AXES, stackedPicture, BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, scannedPdf, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
 import { drag, HAND, overBox } from "./chart-parity.ts";
 import { openFiles } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
@@ -488,6 +488,41 @@ test("one bar is drawn and the ones like it are found, and an error bar is dragg
   expect(Number(rows[0]![at("y_low")])).toBeCloseTo(158, -1);
 });
 
+test("bars that lie on their side are read as those that stand: one is drawn, the others are found, and each has its name and its value", async ({ page, app }) => {
+  // As a chart that nobody has said how it lies: names down the side are only offered once it is said.
+  const { lying: _, ...standing } = LYING_AXES;
+  writeChart(app, { ...standing, y: { label: "Environment", scale: "linear", known: [] } }, lyingPicture());
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await expect(button(page, "Second vertical axis")).toBeVisible();
+  await page.getByLabel("The bars lie on their side").check();
+  await expect(button(page, "Second vertical axis")).toHaveCount(0);
+  const down = page.getByRole("region", { name: "Vertical axis" });
+  await down.getByLabel("Scale").selectOption({ label: "Categories" });
+  for (const [i, [name]] of BARS.entries()) {
+    await down.getByRole("button", { name: "Add a known value" }).click();
+    await click(page, 90, lyingTop(i) + 40);
+    await down.getByRole("textbox", { name: /^Value at/ }).last().fill(name);
+  }
+  await button(page, "Next: series").click();
+  await button(page, "Draw a bar").click();
+  await drag(page, [91, lyingTop(0) + 1], [lyingEnd(168), lyingTop(0) + 37]);
+  await button(page, "Find the ones like these").click();
+  await expect(page.getByText("2 points found.")).toBeVisible();
+  await drag(page, [lyingEnd(168), lyingTop(0) + 19], [lyingEnd(178), lyingTop(0) + 19]);
+  await save(page);
+  const [head, ...rows] = table(app);
+  const at = (name: string) => head!.indexOf(name);
+  expect(rows).toHaveLength(3);
+  BARS.forEach(([name, value], i) => {
+    const row = rows[i]!;
+    expect(row[at("x")]).toBe(name);
+    expect(Math.abs(Number(row[at("y")]) - value), name).toBeLessThanOrEqual(Number(row[at("y_uncertainty")]));
+  });
+  expect(Number(rows[0]![at("y_high")])).toBeCloseTo(178, -1);
+  expect(Number(rows[0]![at("y_low")])).toBeCloseTo(158, -1);
+});
+
 test("the bars of a histogram are found with the values each one counts between, also two of one height side by side", async ({ page, app }) => {
   writeChart(app, { ...HISTOGRAM_AXES, kind: "bars" }, histogramPicture());
   await openApp(page, app, "#/files");
@@ -693,6 +728,26 @@ test("a box plot is read by drawing over its boxes, and a median that is not see
   await drag(page, [boxMiddle(1), boxTop((q1 + q3) / 2)], [boxMiddle(1), boxTop(median)]);
   await expect(missing).toHaveCount(0);
   await expect(page.locator(".cd-unsure")).toHaveCount(0);
+});
+
+test("a box plot on its side: each box is read on its lines, and its whiskers with it", async ({ page, app }) => {
+  writeChart(app, LYING_BOX_AXES, lyingBoxesPicture());
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await expect(page.getByLabel("The boxes lie on their side")).toBeChecked();
+  await button(page, "Next: series").click();
+  for (const [i, [, , q1, , q3]] of BOXES.entries())
+    await drag(page, [lyingEnd(q1) - 4, lyingBoxMiddle(i) - 38], [lyingEnd(q3) + 4, lyingBoxMiddle(i) + 38]);
+  await save(page);
+  const [head, ...rows] = table(app);
+  const at = (name: string) => head!.indexOf(name);
+  BOXES.forEach(([name, ...of], i) => {
+    const row = rows[i]!;
+    expect(row[at("x")]).toBe(name);
+    ["y_low", "y_q1", "y", "y_q3", "y_high"].forEach((column, k) =>
+      expect(Math.abs(Number(row[at(column)]) - of[k]!), `${column} of ${name}`).toBeLessThan(1),
+    );
+  });
 });
 
 test("two places are measured in the values of the axes, and kept as a note without touching the data", async ({ page, app }) => {

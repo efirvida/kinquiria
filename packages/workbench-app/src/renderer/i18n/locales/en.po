@@ -28875,6 +28875,10 @@ msgstr "the axis {axis} cannot be read: {problem}"
 msgid "The bars have error bars"
 msgstr "The bars have error bars"
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "The bars lie on their side"
+msgstr "The bars lie on their side"
+
 #: src/renderer/setup/SetupItem.tsx
 msgid "The best first. Our test: 260 questions about 50 papers, and whether the answer was among the first five passages found."
 msgstr "The best first. Our test: 260 questions about 50 papers, and whether the answer was among the first five passages found."
@@ -28890,6 +28894,10 @@ msgstr "The bibliography is made from the library"
 #: src/renderer/views/files/check/words.ts
 msgid "The bibliography of the manuscript was not found. Making the PDF writes it from the library."
 msgstr "The bibliography of the manuscript was not found. Making the PDF writes it from the library."
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "The boxes lie on their side"
+msgstr "The boxes lie on their side"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "The build failed before it made a PDF."

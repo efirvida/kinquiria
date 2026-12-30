@@ -28875,6 +28875,10 @@ msgstr "No se puede leer el eje {axis}: {problem}"
 msgid "The bars have error bars"
 msgstr "Las barras tienen barras de error"
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "The bars lie on their side"
+msgstr "Las barras están tumbadas"
+
 #: src/renderer/setup/SetupItem.tsx
 msgid "The best first. Our test: 260 questions about 50 papers, and whether the answer was among the first five passages found."
 msgstr "El mejor primero. Nuestra prueba: 260 preguntas sobre 50 artículos, y si la respuesta estaba entre los cinco primeros pasajes encontrados."
@@ -28890,6 +28894,10 @@ msgstr "La bibliografía se hace desde la biblioteca"
 #: src/renderer/views/files/check/words.ts
 msgid "The bibliography of the manuscript was not found. Making the PDF writes it from the library."
 msgstr "No se encontró la bibliografía del manuscrito. Al hacer el PDF se escribe desde la biblioteca."
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "The boxes lie on their side"
+msgstr "Las cajas están tumbadas"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "The build failed before it made a PDF."

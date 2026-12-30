@@ -12,8 +12,15 @@ import {
   findMarks,
   findPieces,
   hasBars,
+  lies,
   type Pixels,
   type Place,
+  pointBack,
+  turnedArea,
+  turnedBack,
+  turnedPixels,
+  turnedPlace,
+  turnedPoint,
   unrolled,
 } from "@kinquiria/formats";
 import { asFound } from "./chart-edit";
@@ -28,9 +35,46 @@ const LINE_POINTS = 60;
 /** The ink of the error bars that go over a bar. */
 export const DARK: Colour = [35, 35, 35];
 
-/** The bars of a colour, as this kind of chart has them. */
-export const lookForBars = (kind: ChartFile["kind"], ...where: [Pixels, Area, Colour]): Found =>
-  (kind === "histogram" ? findIntervals : kind === "stacked" ? findPieces : findBars)(...where);
+/** The bars of a colour, as this kind of chart has them, standing or lying. */
+export function lookForBars(
+  chart: Pick<ChartFile, "kind" | "lying">,
+  pixels: Pixels,
+  area: Area,
+  colour: Colour,
+): Found {
+  const { kind } = chart;
+  const find = kind === "histogram" ? findIntervals : kind === "stacked" ? findPieces : findBars;
+  if (!lies(chart)) return find(pixels, area, colour);
+  const { points, unsure } = find(turnedPixels(pixels), turnedArea(area, pixels.width), colour);
+  return {
+    points: points.map((one) => pointBack(one, pixels.width)),
+    unsure: unsure.map((place) => turnedBack(place, pixels.width)),
+  };
+}
+
+const eachPoint = (
+  chart: ChartFile,
+  turn: (point: ChartPoint, width: number) => ChartPoint,
+): ChartFile => ({
+  ...chart,
+  series: chart.series.map((series) => ({
+    ...series,
+    points: series.points.map((point) => turn(point, chart.picture.width)),
+  })),
+});
+/** What is done to a chart whose bars stand, done to one whose bars may lie. */
+export const standing = (chart: ChartFile, change: (chart: ChartFile) => ChartFile): ChartFile =>
+  lies(chart) ? eachPoint(change(eachPoint(chart, turnedPoint)), pointBack) : change(chart);
+/** A place of the picture as the bars that stand have it. */
+export const placeIn = (chart: ChartFile, at: Place): Place =>
+  lies(chart) ? turnedPlace(at, chart.picture.width) : at;
+export const pointIn = (chart: ChartFile, point: ChartPoint): ChartPoint =>
+  lies(chart) ? turnedPoint(point, chart.picture.width) : point;
+/** The picture, and a part of it, in which the bars stand. */
+export const pictureIn = (chart: ChartFile, pixels: Pixels, area: Area) =>
+  lies(chart)
+    ? { pixels: turnedPixels(pixels), area: turnedArea(area, pixels.width) }
+    : { pixels, area };
 
 /** The line around a centre, followed on the chart unrolled. */
 function aroundCentre(pixels: Pixels, centre: Place, reach: number, colour: Colour): Found {
@@ -47,18 +91,22 @@ function aroundCentre(pixels: Pixels, centre: Place, reach: number, colour: Colo
 /** The points with their error bars, when the chart is said to have them. */
 export function withErrorBars(
   chart: ChartFile,
-  pixels: Pixels,
-  area: Area,
+  whole: Pixels,
+  part: Area,
   points: readonly ChartPoint[],
   colour: Colour | undefined,
 ): readonly ChartPoint[] {
   if (chart.errorBars !== true || chart.kind === "stacked" || colour === undefined) return points;
+  const { pixels, area } = pictureIn(chart, whole, part);
   return points.map((point) => {
+    const { at } = pointIn(chart, point);
     const bar =
       hasBars(chart.kind) || point.bar
-        ? findErrorBar(pixels, area, DARK, point.at, 1)
-        : findErrorBar(pixels, area, colour, point.at, chart.picture.width / 130);
-    return bar === undefined ? point : { ...point, ...bar };
+        ? findErrorBar(pixels, area, DARK, at, 1)
+        : findErrorBar(pixels, area, colour, at, chart.picture.width / 130);
+    if (bar === undefined) return point;
+    const whole = { ...pointIn(chart, point), ...bar };
+    return lies(chart) ? pointBack(whole, chart.picture.width) : whole;
   });
 }
 
@@ -72,7 +120,7 @@ export function lookFor(
 ): { readonly points: readonly ChartPoint[]; readonly unsure: readonly Place[] } {
   const wide = area.right - area.left;
   const found = hasBars(chart.kind)
-    ? lookForBars(chart.kind, pixels, area, colour)
+    ? lookForBars(chart, pixels, area, colour)
     : look === "marks"
       ? findMarks(pixels, area, colour)
       : chart.kind === "polar" && chart.centre

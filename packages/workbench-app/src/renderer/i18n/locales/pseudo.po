@@ -28875,6 +28875,10 @@ msgstr ""
 msgid "The bars have error bars"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "The bars lie on their side"
+msgstr ""
+
 #: src/renderer/setup/SetupItem.tsx
 msgid "The best first. Our test: 260 questions about 50 papers, and whether the answer was among the first five passages found."
 msgstr ""
@@ -28889,6 +28893,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/words.ts
 msgid "The bibliography of the manuscript was not found. Making the PDF writes it from the library."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "The boxes lie on their side"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/build.ts

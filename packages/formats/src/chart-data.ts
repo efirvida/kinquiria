@@ -5,6 +5,7 @@
 import type { Colour } from "./chart-find.js";
 import { type ReadScale, readScale, scaleWay } from "./chart-map.js";
 import { aboutCentre, readAngles } from "./chart-polar.js";
+import { asRead, lies } from "./chart-side.js";
 import { readTernary } from "./chart-ternary.js";
 import { csvCell } from "./csv.js";
 
@@ -82,6 +83,8 @@ export interface Chart {
   readonly centre?: Place;
   /** The corners of the chart on a turned or skewed picture: top left, top right, bottom right, bottom left. */
   readonly corners?: readonly [Place, Place, Place, Place];
+  /** Its bars or boxes lie on their side: their values are along `x`, and what each one is of along `y`. */
+  readonly lying?: boolean;
   readonly series: readonly ChartSeries[];
 }
 
@@ -372,8 +375,10 @@ export interface ReadChart {
   readonly y: ReadAxis;
   readonly y2?: ReadAxis;
   readonly c?: ReadScale;
-  /** The place on the straight picture. */
+  /** The place on the straight picture: along `x`, and along `y`. */
   straight(place: Place): Place;
+  /** The bars lie: along `x` is down the picture. */
+  readonly lying?: true;
   /** What there is of the third component of a ternary chart at a place, from 0 to 1. */
   readonly third?: ReadAxis;
   /** What a pixel is along `x` at a place, where it is not the same everywhere: around a centre. */
@@ -382,7 +387,7 @@ export interface ReadChart {
 /** What of a chart can be read, by name: the axes, its scale, its centre. */
 export type ChartPart = "x" | "y" | "y2" | "c" | "corners" | "centre";
 type Axes = Pick<Chart, "x" | "y"> &
-  Partial<Pick<Chart, "kind" | "y2" | "c" | "corners" | "centre">>;
+  Partial<Pick<Chart, "kind" | "y2" | "c" | "corners" | "centre" | "lying">>;
 
 const ternaryOf = ({ x, y, c }: Axes) =>
   readTernary([x, y, c ?? { label: "", scale: "linear", known: [] }], CHOOSING.hand);
@@ -441,9 +446,25 @@ export function readChart(chart: Axes): ReadChart | { axis: ChartPart; problem: 
     if ("axes" in read) return { x, y, third: read.axes[2], straight: read.straight };
   }
   const straight = (chart.corners && straightener(chart.corners)) || ((place: Place) => place);
+  if (lies(chart))
+    return {
+      x: y,
+      y: x,
+      straight: (place) => {
+        const [across, down] = straight(place);
+        return [down, across];
+      },
+      lying: true,
+    };
   const scale = c && chart.c && readScale(c, scaleWay(chart.c), chart.c.seen ?? []);
   return { x, y, ...(y2 && { y2 }), ...(scale && { c: scale }), straight };
 }
+
+/** The same place of the picture at another height of what is measured, or at another side of it. */
+const atHeight = ({ lying }: ReadChart, [x, y]: Place, height: number): Place =>
+  lying ? [height, y] : [x, height];
+const atSide = ({ lying }: ReadChart, [x, y]: Place, side: number): Place =>
+  lying ? [x, side] : [side, y];
 
 /** The value of one point, with its uncertainty: the grid, the choosing, the axis and the drawing, as independent errors. */
 export function pointValue(read: ReadChart, series: ChartSeries, point: ChartPoint): ChartValue {
@@ -454,7 +475,7 @@ export function pointValue(read: ReadChart, series: ChartSeries, point: ChartPoi
     Math.hypot(grid, CHOOSING[point.made], of.residual, of.placing, spread);
   const end = (height: number | undefined) => {
     if (height === undefined) return undefined;
-    const value = axis.value(read.straight([point.at[0], height])[1]);
+    const value = axis.value(read.straight(atHeight(read, point.at, height))[1]);
     return typeof value === "number" ? value : undefined;
   };
   return {
@@ -483,9 +504,12 @@ function intervalOf(
   read: ReadChart,
   { at, sides, bar }: ChartPoint,
 ): Pick<ChartValue, "xLow" | "xHigh"> {
-  const [left, right] = sides ?? (bar === undefined ? [] : [at[0] - bar[0], at[0] + bar[0]]);
+  const middle = read.lying ? at[1] : at[0];
+  const [left, right] = sides ?? (bar === undefined ? [] : [middle - bar[0], middle + bar[0]]);
   if (left === undefined || right === undefined) return {};
-  const ends = [left, right].map((across) => read.x.value(read.straight([across, at[1]])[0]));
+  const ends = [left, right].map((across) =>
+    read.x.value(read.straight(atSide(read, at, across))[0]),
+  );
   const [one, other] = ends;
   if (typeof one !== "number" || typeof other !== "number") return {};
   return { xLow: Math.min(one, other), xHigh: Math.max(one, other) };
@@ -506,8 +530,8 @@ function pieceOf(
   const foot = footOf(point);
   const nothing = { y: "", yUncertainty: undefined };
   if (foot === undefined) return nothing;
-  const ends = [point.at[1], foot].map((height) =>
-    pointValue(read, series, { ...point, at: [point.at[0], height] }),
+  const ends = [read.lying ? point.at[0] : point.at[1], foot].map((height) =>
+    pointValue(read, series, { ...point, at: atHeight(read, point.at, height) }),
   );
   const [one, other] = ends.map(({ y }) => y);
   if (typeof one !== "number" || typeof other !== "number") return nothing;
@@ -550,7 +574,7 @@ export const chartValue = (
   ...(kind === "ternary" ? restOf(read, point) : {}),
 });
 
-/** Every value, each series from left to right. */
+/** Every value, each series from left to right, or from top to bottom when its bars lie. */
 export function valuesOf(chart: Chart, read: ReadChart): ChartValue[] {
   return chart.series.flatMap((series) =>
     chart.kind === "polar"
@@ -594,7 +618,8 @@ const unsure = (uncertainty: number | undefined, scale: ChartScale) =>
  * One row for each point, always marked as an estimate by where it is from. `from` names the figure and its source:
  * "Figure 5, doi:10.1016/…".
  */
-export function chartCsv(chart: Chart, read: ReadChart, from: string): string {
+export function chartCsv(drawn: Chart, read: ReadChart, from: string): string {
+  const chart = asRead(drawn);
   const values = valuesOf(chart, read);
   const bars = values.some((value) => value.yLow !== undefined || value.yHigh !== undefined);
   const intervals = values.some((value) => value.xLow !== undefined);
@@ -656,7 +681,8 @@ const plusMinus = (value: number | string, uncertainty: number | undefined, scal
  * The table of a chart as a paper prints it: the names of the axes over the columns, and ± beside each value. A column that would say
  * the same of every row (one series, no error bars, a second axis nobody uses) is left out.
  */
-export function chartPaperCsv(chart: Chart, read: ReadChart): string {
+export function chartPaperCsv(drawn: Chart, read: ReadChart): string {
+  const chart = asRead(drawn);
   const values = valuesOf(chart, read);
   const several = chart.series.filter(({ points }) => points.length > 0).length > 1;
   const second = new Set(

@@ -85,6 +85,18 @@ export const barsPicture = (): Buffer =>
     });
     for (let x = 89; x < 619; x++) dot(x, 380, BLACK);
   });
+/** The same on their side (chart-data.html #kind-lying): the names are down, and the values across. */
+export const lyingEnd = (value: number) => 90 + value * 2.64;
+export const lyingTop = (i: number) => 62 + i * 106;
+export const lyingPicture = (): Buffer =>
+  png((dot) => {
+    BARS.forEach(([, a, b], i) => {
+      for (const [top, value, ink] of [[lyingTop(i), a, BLUE], [lyingTop(i) + 42, b, ORANGE]] as const)
+        for (let x = 90; x < Math.round(lyingEnd(value)); x++) for (let y = top; y < top + 38; y++) dot(x, y, ink);
+    });
+    for (let y = 40; y < 381; y++) dot(90, y, BLACK);
+  });
+const LYING_X = { label: "Mean life (kcycles)", scale: "linear", known: [{ at: [90, 380], value: "0" }, { at: [618, 380], value: "200" }] };
 /** Three batches (chart-data.html #data-boxes): lower whisker, quartile, median, quartile and upper whisker. */
 export const BOXES = [["A", 40, 72, 96, 118, 160], ["B", 58, 90, 112, 141, 178], ["C", 22, 48, 63, 88, 120]] as const;
 export const boxTop = (value: number) => 380 - value * 1.6;
@@ -113,6 +125,31 @@ export const BOX_AXES = {
   x: { label: "Batch", scale: "category", known: BOXES.map(([value], i) => ({ at: [boxMiddle(i), 380], value })) },
   y: { label: "Life (kcycles)", scale: "linear", known: [{ at: [90, 380], value: "0" }, { at: [90, 60], value: "200" }] },
   series: [{ name: "Life", axis: "y", points: [] }],
+};
+/** The boxes on their side: a batch every 100 pixels down, and the values across. */
+export const lyingBoxMiddle = (i: number) => 90 + i * 100;
+export const lyingBoxesPicture = (): Buffer =>
+  png((dot) => {
+    const down = (value: number, y: number, half: number) => {
+      for (let i = y - half; i <= y + half; i++) dot(Math.round(lyingEnd(value)), i, BLACK);
+    };
+    const across = (y: number, a: number, b: number) => {
+      for (let x = Math.round(lyingEnd(a)); x <= Math.round(lyingEnd(b)); x++) dot(x, y, BLACK);
+    };
+    BOXES.forEach(([, low, q1, median, q3, high], i) => {
+      const y = lyingBoxMiddle(i);
+      for (const value of [low, high]) down(value, y, 18);
+      for (const value of [q1, median, q3]) down(value, y, 36);
+      across(y, low, q1);
+      across(y, q3, high);
+      for (const side of [y - 36, y + 36]) across(side, q1, q3);
+    });
+  });
+export const LYING_BOX_AXES = {
+  ...BOX_AXES,
+  lying: true,
+  x: LYING_X,
+  y: { label: "Batch", scale: "category", known: BOXES.map(([value], i) => ({ at: [90, lyingBoxMiddle(i)], value })) },
 };
 /** The same, with its boxes read. */
 export const BOX_PLOT = {
@@ -294,6 +331,12 @@ export const BAR_AXES = {
   x: { label: "Environment", scale: "category", known: BARS.map(([value], i) => ({ at: [188 + i * 160, 380], value })) },
   y: { label: "Mean life (kcycles)", scale: "linear", known: [{ at: [90, 380], value: "0" }, { at: [90, 60], value: "200" }] },
   series: [{ name: "Untreated", axis: "y", points: [] }, { name: "Aged", axis: "y", points: [] }],
+};
+export const LYING_AXES = {
+  ...BAR_AXES,
+  lying: true,
+  x: LYING_X,
+  y: { label: "Environment", scale: "category", known: BARS.map(([value], i) => ({ at: [90, lyingTop(i) + 40], value })) },
 };
 
 /** A chart as the project keeps it, with its picture beside it. */

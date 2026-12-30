@@ -15,7 +15,7 @@ import type {
   Place,
   ReadingAxis,
 } from "@kinquiria/formats";
-import { colourAt, scaleColours, tracePoints } from "@kinquiria/formats";
+import { canLie, colourAt, lies, scaleColours, tracePoints } from "@kinquiria/formats";
 
 /** What a person does to the data of a chart, as changes of its file. Pure. */
 
@@ -106,6 +106,17 @@ export function withKind(chart: ChartFile, kind: ChartFile["kind"]): ChartFile {
     ...((to || chart.c) && { c: axis(chart.c ?? EMPTY_AXIS) }),
   };
 }
+/** The bars lie on their side, or stand. The axis of their values has no names, and there is no second one across. */
+export function withLying(chart: ChartFile, lying: boolean): ChartFile {
+  const { lying: _, ...rest } = withoutSecondAxis(chart);
+  const measured = lying ? "x" : "y";
+  const own = rest[measured];
+  return {
+    ...rest,
+    ...(lying && { lying: true }),
+    ...(own.scale === "category" && { [measured]: { ...own, scale: "linear", known: [] } }),
+  };
+}
 /** What the three components of a ternary chart are together, until the person says another thing. */
 const WHOLE = "100";
 
@@ -160,7 +171,8 @@ export const movePoint = (chart: ChartFile, { series, point }: PointAt, at: Plac
     points: points(chart, series).map((one, i) => {
       if (i !== point) return one;
       const { spread: _, unseen: __, colour: ___, sides, ...rest } = one;
-      const by = at[0] - one.at[0];
+      const beside = lies(chart) ? 1 : 0;
+      const by = at[beside] - one.at[beside];
       return {
         ...rest,
         at,
@@ -337,10 +349,18 @@ export function colourIn(pixels: Pixels, [x, y]: Place, [half, base]: Place): Co
 }
 
 /** The bars that were found, less those that a person drew already, each as wide as the ones drawn. */
-export function likeBars(drawn: readonly ChartPoint[], found: readonly ChartPoint[]): ChartPoint[] {
+export function likeBars(
+  drawn: readonly ChartPoint[],
+  found: readonly ChartPoint[],
+  lying = false,
+): ChartPoint[] {
+  const beside = lying ? 1 : 0;
   const like = drawn.find(({ bar }) => bar)?.bar;
   return found
-    .filter(({ at }) => !drawn.some((one) => one.bar && Math.abs(one.at[0] - at[0]) <= one.bar[0]))
+    .filter(
+      ({ at }) =>
+        !drawn.some((one) => one.bar && Math.abs(one.at[beside] - at[beside]) <= one.bar[0]),
+    )
     .map((one) => ({ ...one, ...(like && { bar: [like[0], one.foot ?? like[1]] as const }) }));
 }
 
@@ -430,7 +450,10 @@ export function takeReading(chart: ChartFile): ChartFile {
             said.from === "" && said.to === "" ? [] : [{ value: said.from }, { value: said.to }],
         }),
   });
-  const own = withKind(chart, reading.kind ?? chart.kind);
+  const kind = reading.kind ?? chart.kind;
+  // Names down the side and numbers below: the bars lie.
+  const lying = canLie(kind) && reading.y.scale === "category" && reading.x.scale !== "category";
+  const own = withKind(lying ? { ...chart, lying } : chart, kind);
   const unnamed = chart.series.every(({ points }) => points.length === 0);
   return {
     ...own,
