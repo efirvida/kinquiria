@@ -33,6 +33,7 @@ const defaults: Record<string, Value> = {
   "appearance.editorScheme": "default",
   // The classic schemes the person has installed (ADR-0065 decision 4), comma-separated ids.
   "appearance.installedSchemes": "",
+  "appearance.ownSchemes": "",
   "appearance.language": "system",
   "appearance.sideNames": false,
   "appearance.pdfPages": "theme",
@@ -89,6 +90,15 @@ for (const kind of NOTIFICATION_KINDS) {
 const isPersonal = (name: string): boolean => (PERSONAL_KEYS as readonly string[]).includes(name);
 
 /** A comma-separated list of some of `known`, each once. */
+/** What the interface keeps here for itself, of a size for a file of settings. */
+const isJsonList = (value: unknown): boolean => {
+  if (typeof value !== "string" || value.length > 20_000) return false;
+  try {
+    return value === "" || Array.isArray(JSON.parse(value));
+  } catch {
+    return false;
+  }
+};
 const isListOf = (value: unknown, known: readonly string[]): boolean => {
   if (typeof value !== "string") return false;
   const ids = value === "" ? [] : value.split(",");
@@ -121,8 +131,11 @@ export function validateSetting(key: string, value: unknown): void {
   else if (key === "appearance.pdfPages") valid = value === "theme" || value === "original";
   else if (key === "appearance.editorScheme")
     valid =
-      value === "default" || [...BUILT_IN_SCHEMES, ...CLASSIC_SCHEMES].includes(value as never);
+      value === "default" ||
+      [...BUILT_IN_SCHEMES, ...CLASSIC_SCHEMES].includes(value as never) ||
+      (typeof value === "string" && /^own-[a-z0-9-]{1,40}$/.test(value));
   else if (key === "appearance.installedSchemes") valid = isListOf(value, CLASSIC_SCHEMES);
+  else if (key === "appearance.ownSchemes") valid = isJsonList(value);
   else if (key === "files.openWithoutAsking") valid = isListOf(value, REMEMBERED_PLACES);
   else if (key === "thinkingCeiling") valid = THINKING_LEVELS.includes(value as never);
   else if (key === "notifications.quietHours") {

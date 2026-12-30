@@ -14,7 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { changeAppearance, getAppearance } from "../../appearance/appearance";
+import { getAppearance, togglePages } from "../../appearance/appearance";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { excerpt, findPassage } from "../../pdf/anchor";
 import { chartOfFigure } from "../../pdf/chart-of-figure";
@@ -855,10 +855,7 @@ export function Reader({
       label: t`Show the document’s own colours`,
       checked: getAppearance().pdfPages === "original",
       stays: true,
-      run: () =>
-        changeAppearance({
-          pdfPages: getAppearance().pdfPages === "original" ? "theme" : "original",
-        }),
+      run: togglePages,
     },
   ];
   const zoomRows = (): readonly MenuRow[] => [

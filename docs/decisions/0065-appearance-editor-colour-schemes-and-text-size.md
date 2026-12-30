@@ -276,3 +276,7 @@ The maintainer confirmed that the black editor is their explicit requirement, ma
 - Settings › Appearance has a choice of the family of letters of the interface, beside its size: IBM Plex Sans (the default), IBM Plex Serif, or the letters of the computer. Only families that come with the application or are already on the computer are offered; nothing is downloaded.
 - It is the setting `appearance.interfaceLetters` (`sans`, `serif`, `system`), personal like the others, and *Reset* puts it back.
 - It changes `--font-sans` only. Reading views and notes keep the serif, and code keeps the mono.
+
+## Amendment of 2026-12-30: a scheme from a file
+
+Settings › Appearance › More colour schemes reads a colour theme of VS Code (`appearance/vscode-theme.ts`). It takes the colours of the editor (`colors`) and, for each role of decision 5, the colour the theme gives to the scope that role has in VS Code (`tokenColors`); what the theme leaves out has the colour VS Code gives. The file is not kept: the colours that were read are, in `appearance.ownSchemes`, at most eight schemes. A theme that is only a pointer to another file, or that colours the window and not the text, is refused in words. The new scheme is chosen at once, and its lowest contrast is shown as that of the others.

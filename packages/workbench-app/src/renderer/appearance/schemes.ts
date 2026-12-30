@@ -280,8 +280,35 @@ export const SCHEMES: readonly Scheme[] = [
 
 export const BUILT_IN = SCHEMES.filter((scheme) => scheme.builtIn);
 export const CLASSICS = SCHEMES.filter((scheme) => !scheme.builtIn);
-export const schemeOf = (id: string): Scheme | undefined =>
-  SCHEMES.find((scheme) => scheme.id === id);
+/** `own`: those the person brought from a file. */
+export const schemeOf = (id: string, own: readonly Scheme[] = []): Scheme | undefined =>
+  [...SCHEMES, ...own].find((scheme) => scheme.id === id);
+
+/** The most a person can bring: they are kept with the settings. */
+export const OWN_LIMIT = 8;
+/** The person's own schemes as the settings keep them; what is not one is left out. */
+export function ownSchemesOf(stored: unknown): Scheme[] {
+  try {
+    const all: unknown = JSON.parse(typeof stored === "string" && stored !== "" ? stored : "[]");
+    return Array.isArray(all) ? all.filter(isScheme) : [];
+  } catch {
+    return [];
+  }
+}
+const isColour = (value: unknown): boolean =>
+  typeof value === "string" && /^#[\da-f]{6}$/.test(value);
+const isScheme = (value: unknown): value is Scheme => {
+  const one = (value ?? {}) as Partial<Scheme>;
+  return (
+    typeof one.id === "string" &&
+    typeof one.name === "string" &&
+    (one.mode === "light" || one.mode === "dark") &&
+    [one.bg, one.lineNumber, ...TOKEN_ROLES.map((role) => one[role])].every(isColour) &&
+    Array.isArray(one.brackets) &&
+    one.brackets.length > 0 &&
+    one.brackets.every(isColour)
+  );
+};
 
 // ---- Contrast (WCAG 2.x relative luminance; the script of the ADR's appendix) ----
 
@@ -344,9 +371,13 @@ export const defaultSchemeId = (mode: "light" | "dark"): string =>
   mode === "dark" ? "black" : "light";
 
 /** The scheme a stored id means in this mode: `default` (or an id that is gone) is the mode's default. */
-export function chosenScheme(stored: string, mode: "light" | "dark"): Scheme {
+export function chosenScheme(
+  stored: string,
+  mode: "light" | "dark",
+  own: readonly Scheme[] = [],
+): Scheme {
   const id = stored === "default" ? defaultSchemeId(mode) : stored;
-  return schemeOf(id) ?? (schemeOf(defaultSchemeId(mode)) as Scheme);
+  return schemeOf(id, own) ?? (schemeOf(defaultSchemeId(mode)) as Scheme);
 }
 
 // ---- Monaco (ADR decision 5) ----

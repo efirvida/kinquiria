@@ -65,6 +65,8 @@ export const APPEARANCE_KEYS = [
   "appearance.editorFontSize",
   "appearance.editorScheme",
   "appearance.installedSchemes",
+  // The schemes the person brought from a file, as a JSON list of the colours the interface read in it.
+  "appearance.ownSchemes",
   // The language of the interface (ADR-0076) and the names under the side bar's icons (ADR-0075).
   "appearance.language",
   "appearance.sideNames",

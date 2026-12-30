@@ -191,3 +191,36 @@ test("what is chosen while the server is still answering stays chosen", async ({
   await page.waitForTimeout(300);
   await expect(page.getByRole("heading", { level: 1, name: "Apariencia" })).toBeVisible();
 });
+
+test("the colours of the person's VS Code come from its file, are chosen, kept and removed", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/appearance");
+  for (const id of ["adv", "more-schemes"]) await page.locator(`details#${id} > summary`).click();
+  const schemes = page.locator("details#more-schemes");
+  const bring = async (name: string, text: string) => {
+    const choosing = page.waitForEvent("filechooser");
+    await schemes.getByRole("button", { name: "Add a scheme from a file…" }).press("Enter");
+    await (await choosing).setFiles({ name, mimeType: "application/json", buffer: Buffer.from(text) });
+  };
+  await bring("notes.json", "{}");
+  await expect(schemes).toContainText("notes.json has no colours for the text.");
+  await bring("mine.json", '{ "name": "Mine", "type": "dark", "colors": { "editor.background": "#120024", }, // mine\n "tokenColors": [{ "scope": "comment", "settings": { "foreground": "#80ff80" } }] }');
+  await expect(schemes).not.toContainText("has no colours");
+  await expect(page.locator('[data-scheme="own-mine"]')).toHaveClass(/is-picked/);
+  await expect.poll(() => stored(app, "appearance.editorScheme")).toBe("own-mine");
+  await openNotes(page, app);
+  await expect.poll(() => background(page)).toBe("rgb(18, 0, 36)");
+  await openApp(page, app, "#/settings/appearance");
+  await page.locator("details#more-schemes > summary").click();
+  await page.locator('[data-scheme="own-mine"]').getByRole("button", { name: "Remove Mine" }).click();
+  await expect.poll(() => stored(app, "appearance.ownSchemes")).toBe("[]");
+  await expect.poll(() => stored(app, "appearance.editorScheme")).toBe("default");
+});
+
+test("the colours of the pages of a PDF are chosen here too", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/appearance");
+  const pages = page.getByRole("group", { name: "Colours of PDF pages" });
+  await expect(pages.getByRole("button", { name: "Follow the theme" })).toHaveAttribute("aria-pressed", "true");
+  await pages.getByRole("button", { name: "As printed" }).click();
+  await expect.poll(() => stored(app, "appearance.pdfPages")).toBe("original");
+  await expect(page.locator("html")).toHaveAttribute("data-pages", "original");
+});

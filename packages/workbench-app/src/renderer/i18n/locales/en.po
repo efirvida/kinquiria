@@ -1116,6 +1116,11 @@ msgstr "{0} has a newer one"
 msgid "{0} has an expression of concern"
 msgstr "{0} has an expression of concern"
 
+#. placeholder {0}: file.name
+#: src/renderer/views/settings/Appearance.tsx
+msgid "{0} has no colours for the text."
+msgstr "{0} has no colours for the text."
+
 #. placeholder {0}: v("id")
 #: src/renderer/views/files/check/words.ts
 msgid "{0} has no passage that supports it"
@@ -1125,6 +1130,11 @@ msgstr "{0} has no passage that supports it"
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "{0} is marked as retracted."
 msgstr "{0} is marked as retracted."
+
+#. placeholder {0}: file.name
+#: src/renderer/views/settings/Appearance.tsx
+msgid "{0} is not a colour theme of VS Code."
+msgstr "{0} is not a colour theme of VS Code."
 
 #. placeholder {0}: card.id
 #: src/renderer/views/map/nodes.tsx
@@ -4876,6 +4886,10 @@ msgstr "a claim rests on the references of one library, and these are in {one} a
 msgid "A claim…"
 msgstr "A claim…"
 
+#: src/renderer/views/settings/Appearance.tsx
+msgid "A colour theme of VS Code. There, the command “Developer: Generate Color Theme From Current Settings” writes the one you use."
+msgstr "A colour theme of VS Code. There, the command “Developer: Generate Color Theme From Current Settings” writes the one you use."
+
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "A command of your own"
 msgstr "A command of your own"
@@ -5884,6 +5898,10 @@ msgstr "Add a result"
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
 msgid "Add a row"
 msgstr "Add a row"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Add a scheme from a file…"
+msgstr "Add a scheme from a file…"
 
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 msgid "Add a speciality"
@@ -7055,6 +7073,10 @@ msgstr "as now"
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "As pdf, eps, tiff."
 msgstr "As pdf, eps, tiff."
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "As printed"
+msgstr "As printed"
 
 #: src/renderer/views/library/useManyReferences.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -9146,6 +9168,14 @@ msgstr "Colour theme"
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Colours"
 msgstr "Colours"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Colours of PDF pages"
+msgstr "Colours of PDF pages"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Colours of the page"
+msgstr "Colours of the page"
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Colours of the picture"
@@ -12397,6 +12427,10 @@ msgstr "Folders of the libraries"
 #: src/renderer/i18n/server-sentences.ts
 msgid "folders_read lists what is in a folder of another computer."
 msgstr "folders_read lists what is in a folder of another computer."
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Follow the theme"
+msgstr "Follow the theme"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Following the references of your works"
@@ -21304,6 +21338,10 @@ msgstr "ordered by {column}"
 msgid "Organisations"
 msgstr "Organisations"
 
+#: src/renderer/viewers/manuscript/BuildButton.tsx
+msgid "Original page colours"
+msgstr "Original page colours"
+
 #: src/renderer/views/library/bibliometrics-data.ts
 msgid "Other"
 msgstr "Other"
@@ -21706,6 +21744,10 @@ msgstr "PDF out of date"
 #: src/renderer/viewers/manuscript/PdfPane.tsx
 msgid "PDF page {shown} of {pages}"
 msgstr "PDF page {shown} of {pages}"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "PDF pages"
+msgstr "PDF pages"
 
 #: src/renderer/viewers/manuscript/PdfPane.tsx
 msgid "PDF preview"
@@ -29682,6 +29724,10 @@ msgstr "There are {0} figures; the journal takes {1}"
 msgid "There are {0} tables; the journal takes {1}"
 msgstr "There are {0} tables; the journal takes {1}"
 
+#: src/renderer/views/settings/Appearance.tsx
+msgid "There are {OWN_LIMIT} schemes of yours. Remove one first."
+msgstr "There are {OWN_LIMIT} schemes of yours. Remove one first."
+
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "There are no colours there: its values are not on the bar."
 msgstr "There are no colours there: its values are not on the bar."
@@ -32966,6 +33012,10 @@ msgstr "Width, mm"
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Width: shared references"
 msgstr "Width: shared references"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "With a dark theme, pages turn dark too. Figures keep their colours, and so do exports and prints."
+msgstr "With a dark theme, pages turn dark too. Figures keep their colours, and so do exports and prints."
 
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "With a name"

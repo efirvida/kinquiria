@@ -1116,6 +1116,11 @@ msgstr ""
 msgid "{0} has an expression of concern"
 msgstr ""
 
+#. placeholder {0}: file.name
+#: src/renderer/views/settings/Appearance.tsx
+msgid "{0} has no colours for the text."
+msgstr ""
+
 #. placeholder {0}: v("id")
 #: src/renderer/views/files/check/words.ts
 msgid "{0} has no passage that supports it"
@@ -1124,6 +1129,11 @@ msgstr ""
 #. placeholder {0}: retracting.name
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "{0} is marked as retracted."
+msgstr ""
+
+#. placeholder {0}: file.name
+#: src/renderer/views/settings/Appearance.tsx
+msgid "{0} is not a colour theme of VS Code."
 msgstr ""
 
 #. placeholder {0}: card.id
@@ -4876,6 +4886,10 @@ msgstr ""
 msgid "A claim…"
 msgstr ""
 
+#: src/renderer/views/settings/Appearance.tsx
+msgid "A colour theme of VS Code. There, the command “Developer: Generate Color Theme From Current Settings” writes the one you use."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "A command of your own"
 msgstr ""
@@ -5883,6 +5897,10 @@ msgstr ""
 
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
 msgid "Add a row"
+msgstr ""
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Add a scheme from a file…"
 msgstr ""
 
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
@@ -7054,6 +7072,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "As pdf, eps, tiff."
+msgstr ""
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "As printed"
 msgstr ""
 
 #: src/renderer/views/library/useManyReferences.tsx
@@ -9145,6 +9167,14 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Colours"
+msgstr ""
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Colours of PDF pages"
+msgstr ""
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Colours of the page"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
@@ -12396,6 +12426,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "folders_read lists what is in a folder of another computer."
+msgstr ""
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Follow the theme"
 msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
@@ -21304,6 +21338,10 @@ msgstr ""
 msgid "Organisations"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/BuildButton.tsx
+msgid "Original page colours"
+msgstr ""
+
 #: src/renderer/views/library/bibliometrics-data.ts
 msgid "Other"
 msgstr ""
@@ -21705,6 +21743,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/PdfPane.tsx
 msgid "PDF page {shown} of {pages}"
+msgstr ""
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "PDF pages"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/PdfPane.tsx
@@ -29682,6 +29724,10 @@ msgstr ""
 msgid "There are {0} tables; the journal takes {1}"
 msgstr ""
 
+#: src/renderer/views/settings/Appearance.tsx
+msgid "There are {OWN_LIMIT} schemes of yours. Remove one first."
+msgstr ""
+
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "There are no colours there: its values are not on the bar."
 msgstr ""
@@ -32965,6 +33011,10 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Width: shared references"
+msgstr ""
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "With a dark theme, pages turn dark too. Figures keep their colours, and so do exports and prints."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx

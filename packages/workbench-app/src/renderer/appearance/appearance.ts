@@ -1,6 +1,6 @@
 import { isLanguage, type Language } from "../i18n/language";
 import { setTheme, storedTheme, THEME_MODES, type ThemeMode } from "../theme";
-import { chosenScheme, schemeProperties } from "./schemes";
+import { chosenScheme, ownSchemesOf, type Scheme, schemeProperties } from "./schemes";
 
 /**
  * The person's appearance (ADR-0065): theme, interface size, editor font size, editor colour scheme and the classic schemes
@@ -29,6 +29,8 @@ export interface AppearanceState {
   scheme: string;
   /** The classic schemes the person installed. */
   installed: string[];
+  /** The schemes the person brought from a file. */
+  own: Scheme[];
   /** The language of the interface (ADR-0076). */
   language: Language;
   /** Names under the side bar's icons (ADR-0075). */
@@ -43,6 +45,7 @@ export const DEFAULTS: AppearanceState = {
   size: 14,
   scheme: "default",
   installed: [],
+  own: [],
   language: "system",
   sideNames: false,
   pdfPages: "theme",
@@ -55,6 +58,7 @@ export const KEYS = {
   size: "appearance.editorFontSize",
   scheme: "appearance.editorScheme",
   installed: "appearance.installedSchemes",
+  own: "appearance.ownSchemes",
   language: "appearance.language",
   sideNames: "appearance.sideNames",
   pdfPages: "appearance.pdfPages",
@@ -66,6 +70,7 @@ const MIRROR = {
   size: "gs-editor-font-size",
   scheme: "gs-editor-scheme",
   installed: "gs-installed-schemes",
+  own: "gs-own-schemes",
   language: "gs-language",
   sideNames: "gs-rail-names",
   pdfPages: "gs-pdf-pages",
@@ -96,6 +101,7 @@ function mirrorAll(value: AppearanceState): void {
   mirror(MIRROR.size, String(value.size));
   mirror(MIRROR.scheme, value.scheme);
   mirror(MIRROR.installed, value.installed.join(","));
+  mirror(MIRROR.own, JSON.stringify(value.own));
   mirror(MIRROR.language, value.language);
   mirror(MIRROR.sideNames, value.sideNames ? "on" : "off");
   mirror(MIRROR.pdfPages, value.pdfPages);
@@ -114,6 +120,7 @@ export function readMirror(): AppearanceState {
     size: Number.isInteger(size) && size >= FONT_MIN && size <= FONT_MAX ? size : DEFAULTS.size,
     scheme: mirrored(MIRROR.scheme) || DEFAULTS.scheme,
     installed: (mirrored(MIRROR.installed) ?? "").split(",").filter(Boolean),
+    own: ownSchemesOf(mirrored(MIRROR.own)),
     language: isLanguage(language) ? language : DEFAULTS.language,
     sideNames: mirrored(MIRROR.sideNames) === "on",
     pdfPages: isPdfPages(pdfPages) ? pdfPages : DEFAULTS.pdfPages,
@@ -150,7 +157,7 @@ export function resolvedMode(theme: ThemeMode = state.theme): "light" | "dark" {
 
 /** The scheme that is on screen now: the stored one, or the default of the mode. */
 export function activeScheme(current: AppearanceState = state) {
-  return chosenScheme(current.scheme, resolvedMode(current.theme));
+  return chosenScheme(current.scheme, resolvedMode(current.theme), current.own);
 }
 
 interface Zoomer {
@@ -271,10 +278,18 @@ export function changeAppearance(patch: Partial<AppearanceState>): void {
     changedSince.add(KEYS[key]);
     persist?.(
       KEYS[key],
-      Array.isArray(value) ? value.join(",") : (value as string | number | boolean),
+      key === "own"
+        ? JSON.stringify(value)
+        : Array.isArray(value)
+          ? value.join(",")
+          : (value as string | number | boolean),
     );
   }
 }
+
+/** The colours of the pages of a PDF: the theme's, or the document's own. */
+export const togglePages = (): void =>
+  changeAppearance({ pdfPages: state.pdfPages === "original" ? "theme" : "original" });
 
 /** The server's values arrived: they are the truth, so differences are applied and mirrored and nothing is sent back. */
 export function reconcileAppearance(values: Record<string, { value: unknown } | undefined>): void {
@@ -285,6 +300,7 @@ export function reconcileAppearance(values: Record<string, { value: unknown } | 
   const size = get(KEYS.size);
   const scheme = get(KEYS.scheme);
   const installed = get(KEYS.installed);
+  const own = get(KEYS.own);
   const language = get(KEYS.language);
   const sideNames = get(KEYS.sideNames);
   const pdfPages = get(KEYS.pdfPages);
@@ -306,6 +322,7 @@ export function reconcileAppearance(values: Record<string, { value: unknown } | 
     scheme: typeof scheme === "string" ? scheme : state.scheme,
     installed:
       typeof installed === "string" ? installed.split(",").filter(Boolean) : state.installed,
+    own: typeof own === "string" ? ownSchemesOf(own) : state.own,
     language: isLanguage(language) ? language : state.language,
     sideNames: typeof sideNames === "boolean" ? sideNames : state.sideNames,
     pdfPages: isPdfPages(pdfPages) ? pdfPages : state.pdfPages,

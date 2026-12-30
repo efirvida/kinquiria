@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
+import { getAppearance, togglePages } from "../../appearance/appearance";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
@@ -59,6 +60,11 @@ export function BuildButton({
           { label: t`Problems and log`, icon: "list-checks", run: act.problems },
           "-",
           pdf,
+          {
+            label: t`Original page colours`,
+            checked: getAppearance().pdfPages === "original",
+            run: togglePages,
+          },
           {
             label: t`Save the PDF as…`,
             icon: "download",

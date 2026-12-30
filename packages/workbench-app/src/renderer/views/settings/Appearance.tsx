@@ -1,7 +1,7 @@
 // biome-ignore-all lint/a11y: the mockup draws these controls with ARIA roles on generic elements, and the parity gate pins that markup
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   type AppearanceState,
   changeAppearance,
@@ -22,12 +22,14 @@ import {
   chosenScheme,
   defaultSchemeId,
   lowestToken,
+  OWN_LIMIT,
   type Scheme,
   schemeOf,
 } from "../../appearance/schemes";
+import { readTheme } from "../../appearance/vscode-theme";
 import { isLanguage, systemLocale } from "../../i18n/language";
 import { Icon } from "../../ui/Icon";
-import { Advanced, Block, PageHead, Subject } from "./page";
+import { Advanced, Block, PageHead, Say, Subject } from "./page";
 
 const THEME_LABEL = { system: msg`System`, light: msg`Light`, dark: msg`Dark` } as const;
 const THEME_ICON = { system: "monitor", light: "sun", dark: "moon" } as const;
@@ -133,7 +135,8 @@ function Card({
   const { t } = useLingui();
   const name = useSchemeName()(s);
   const isDefault = s.id === defaultSchemeId(state.mode);
-  const installed = !more || state.installed.includes(s.id);
+  const own = state.own.includes(s);
+  const installed = !more || own || state.installed.includes(s.id);
   const id = `sch-${s.id}`;
   const picked = (state.scheme === "default" ? defaultSchemeId(state.mode) : state.scheme) === s.id;
   const lowest = s.hc
@@ -193,7 +196,9 @@ function Card({
                 aria-label={t`Remove ${name}`}
                 onClick={() =>
                   changeAppearance({
-                    installed: state.installed.filter((item) => item !== s.id),
+                    ...(own
+                      ? { own: state.own.filter((item) => item !== s) }
+                      : { installed: state.installed.filter((item) => item !== s.id) }),
                     ...(state.scheme === s.id ? { scheme: "default" } : {}),
                   })
                 }
@@ -408,13 +413,104 @@ function SideBarSection({ state }: { state: AppearanceState }) {
   );
 }
 
+/** Pages of a PDF in a dark theme (ADR-0071 decision 12). */
+function PagesSection({ state }: { state: AppearanceState }) {
+  const { t } = useLingui();
+  return (
+    <Block title={t`PDF pages`} id="pages">
+      <div className="card rows">
+        <div className="set-row">
+          <div>
+            <p className="row-title">
+              <Trans>Colours of the page</Trans>
+            </p>
+            <p className="meta">
+              <Trans>
+                With a dark theme, pages turn dark too. Figures keep their colours, and so do
+                exports and prints.
+              </Trans>
+            </p>
+          </div>
+          <div className="ctl">
+            <div className="seg" id="pages-seg" role="group" aria-label={t`Colours of PDF pages`}>
+              {(["theme", "original"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={state.pdfPages === value}
+                  onClick={() => changeAppearance({ pdfPages: value })}
+                >
+                  {value === "theme" ? t`Follow the theme` : t`As printed`}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </Block>
+  );
+}
+
+/** Brings the colours a person already has in VS Code: the scheme is added and chosen. */
+function SchemeFile({ own }: { own: readonly Scheme[] }) {
+  const { t } = useLingui();
+  const picker = useRef<HTMLInputElement>(null);
+  const [problem, setProblem] = useState<string>();
+  const read = async (file: File | undefined) => {
+    if (file === undefined) return;
+    const found = readTheme(await file.text(), file.name);
+    if ("problem" in found)
+      return setProblem(
+        found.problem === "unreadable"
+          ? t`${file.name} is not a colour theme of VS Code.`
+          : t`${file.name} has no colours for the text.`,
+      );
+    const { scheme } = found;
+    // The same one again takes the place of the one before.
+    const others = own.filter(({ id }) => id !== scheme.id);
+    if (others.length >= OWN_LIMIT)
+      return setProblem(t`There are ${OWN_LIMIT} schemes of yours. Remove one first.`);
+    setProblem(undefined);
+    changeAppearance({ own: [scheme, ...others], scheme: scheme.id });
+  };
+  return (
+    <>
+      <div className="adv-foot">
+        <button className="btn btn-sm" type="button" onClick={() => picker.current?.click()}>
+          <Icon name="plus" />
+          <Trans>Add a scheme from a file…</Trans>
+        </button>
+        <input
+          ref={picker}
+          type="file"
+          accept=".json,.jsonc,application/json"
+          hidden
+          aria-hidden="true"
+          tabIndex={-1}
+          onChange={(event) => {
+            void read(event.target.files?.[0]);
+            event.target.value = "";
+          }}
+        />
+      </div>
+      <p className="meta">
+        <Trans>
+          A colour theme of VS Code. There, the command “Developer: Generate Color Theme From
+          Current Settings” writes the one you use.
+        </Trans>
+      </p>
+      <Say bad>{problem}</Say>
+    </>
+  );
+}
+
 /** Settings › Appearance (settings-appearance.html). */
 export function Appearance() {
   const { t } = useLingui();
   const nameOf = useSchemeName();
   const state = useAppearance();
   const { mode, scale, size } = state;
-  const scheme = chosenScheme(state.scheme, mode);
+  const scheme = chosenScheme(state.scheme, mode, state.own);
   const [text, setText] = useState(String(size));
   useEffect(() => setText(String(size)), [size]);
   const commit = (value: string) => {
@@ -426,7 +522,7 @@ export function Appearance() {
   };
   const effective = onScreen(size, scale);
   const theme = t(THEME_LABEL[state.theme]);
-  const chosen = state.scheme === "default" ? undefined : schemeOf(state.scheme);
+  const chosen = state.scheme === "default" ? undefined : schemeOf(state.scheme, state.own);
   const current = chosen === undefined ? t`Default` : nameOf(chosen);
   const shown = nameOf(scheme);
   const familyOf = (value: Letters) => (value === "system" ? t`System` : FAMILY[value]);
@@ -670,8 +766,13 @@ export function Appearance() {
           .
         </p>
       </Block>
+      <PagesSection state={state} />
       <Advanced page="appearance" hint={t`More colour schemes, reset`}>
-        <Subject id="more-schemes" label={t`More colour schemes`} hint={String(CLASSICS.length)}>
+        <Subject
+          id="more-schemes"
+          label={t`More colour schemes`}
+          hint={String(CLASSICS.length + state.own.length)}
+        >
           <p className="meta">
             <Trans>
               Well-known schemes. Their contrast can be lower: the lowest of each is shown.
@@ -681,10 +782,11 @@ export function Appearance() {
             <legend className="sr-only">
               <Trans>More colour schemes</Trans>
             </legend>
-            {CLASSICS.map((s) => (
+            {[...state.own, ...CLASSICS].map((s) => (
               <Card key={s.id} scheme={s} more state={state} />
             ))}
           </fieldset>
+          <SchemeFile own={state.own} />
         </Subject>
         <Subject id="reset-row" label={t`Go back to the original appearance`}>
           <p className="meta" id="reset-note">

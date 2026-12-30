@@ -1116,6 +1116,11 @@ msgstr "{0} tiene una más nueva"
 msgid "{0} has an expression of concern"
 msgstr "{0} tiene una expresión de preocupación"
 
+#. placeholder {0}: file.name
+#: src/renderer/views/settings/Appearance.tsx
+msgid "{0} has no colours for the text."
+msgstr "{0} no tiene colores para el texto."
+
 #. placeholder {0}: v("id")
 #: src/renderer/views/files/check/words.ts
 msgid "{0} has no passage that supports it"
@@ -1125,6 +1130,11 @@ msgstr "{0} no tiene ningún pasaje que la apoye"
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "{0} is marked as retracted."
 msgstr "{0} está marcado como retractado."
+
+#. placeholder {0}: file.name
+#: src/renderer/views/settings/Appearance.tsx
+msgid "{0} is not a colour theme of VS Code."
+msgstr "{0} no es un tema de color de VS Code."
 
 #. placeholder {0}: card.id
 #: src/renderer/views/map/nodes.tsx
@@ -4876,6 +4886,10 @@ msgstr "Una afirmación se apoya en las referencias de una sola biblioteca, y es
 msgid "A claim…"
 msgstr "Una afirmación…"
 
+#: src/renderer/views/settings/Appearance.tsx
+msgid "A colour theme of VS Code. There, the command “Developer: Generate Color Theme From Current Settings” writes the one you use."
+msgstr "Un tema de color de VS Code. Allí, la orden «Developer: Generate Color Theme From Current Settings» escribe el que usas."
+
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "A command of your own"
 msgstr "Un comando tuyo"
@@ -5884,6 +5898,10 @@ msgstr "Añadir un resultado"
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
 msgid "Add a row"
 msgstr "Añadir una fila"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Add a scheme from a file…"
+msgstr "Añadir un esquema desde un archivo…"
 
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 msgid "Add a speciality"
@@ -7055,6 +7073,10 @@ msgstr "como ahora"
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "As pdf, eps, tiff."
 msgstr "Como pdf, eps, tiff."
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "As printed"
+msgstr "Como se imprimen"
 
 #: src/renderer/views/library/useManyReferences.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -9146,6 +9168,14 @@ msgstr "Tema de color"
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Colours"
 msgstr "Colores"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Colours of PDF pages"
+msgstr "Colores de las páginas de los PDF"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Colours of the page"
+msgstr "Colores de la página"
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Colours of the picture"
@@ -12397,6 +12427,10 @@ msgstr "Carpetas de las bibliotecas"
 #: src/renderer/i18n/server-sentences.ts
 msgid "folders_read lists what is in a folder of another computer."
 msgstr "folders_read dice lo que hay en una carpeta de otra computadora."
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Follow the theme"
+msgstr "Los del tema"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Following the references of your works"
@@ -21304,6 +21338,10 @@ msgstr "ordenadas por {column}"
 msgid "Organisations"
 msgstr "Organizaciones"
 
+#: src/renderer/viewers/manuscript/BuildButton.tsx
+msgid "Original page colours"
+msgstr "Colores originales de las páginas"
+
 #: src/renderer/views/library/bibliometrics-data.ts
 msgid "Other"
 msgstr "Otro"
@@ -21706,6 +21744,10 @@ msgstr "PDF desactualizado"
 #: src/renderer/viewers/manuscript/PdfPane.tsx
 msgid "PDF page {shown} of {pages}"
 msgstr "Página {shown} de {pages} del PDF"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "PDF pages"
+msgstr "Páginas de los PDF"
 
 #: src/renderer/viewers/manuscript/PdfPane.tsx
 msgid "PDF preview"
@@ -29682,6 +29724,10 @@ msgstr "Hay {0} figuras; la revista admite {1}"
 msgid "There are {0} tables; the journal takes {1}"
 msgstr "Hay {0} tablas; la revista admite {1}"
 
+#: src/renderer/views/settings/Appearance.tsx
+msgid "There are {OWN_LIMIT} schemes of yours. Remove one first."
+msgstr "Ya hay {OWN_LIMIT} esquemas tuyos. Quita uno antes."
+
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "There are no colours there: its values are not on the bar."
 msgstr "Ahí no hay colores: sus valores no están sobre la barra."
@@ -32966,6 +33012,10 @@ msgstr "Ancho, mm"
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Width: shared references"
 msgstr "Grosor: en común"
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "With a dark theme, pages turn dark too. Figures keep their colours, and so do exports and prints."
+msgstr "Con un tema oscuro, las páginas también se oscurecen. Las figuras conservan sus colores, y también lo que se exporta o se imprime."
 
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "With a name"

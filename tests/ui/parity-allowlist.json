@@ -7582,13 +7582,6 @@
   },
   {
     "screen": "files manuscript menu-build",
-    "item": "menuitemcheckbox \"Original page colours\" in menu \"PDF\" {\"checked\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
-    "reason": "Not built: pages of the PDF in the colours of the theme, so there is no choice of their own colours yet."
-  },
-  {
-    "screen": "files manuscript menu-build",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
@@ -10997,27 +10990,6 @@
     "reason": "The tests run without a desktop bridge, so the Welcome screen and the project menu are disabled there; in the application they are links."
   },
   {
-    "screen": "Settings appearance classics",
-    "item": "button \"Add a scheme from a file…\" in main \"Settings\" {} icons=[\"i-plus\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0065-appearance-editor-colour-schemes-and-text-size.md#7-what-is-not-decided",
-    "reason": "Not built: a colour scheme cannot be read from a file."
-  },
-  {
-    "screen": "Settings appearance",
-    "item": "button \"As printed\" in main \"Settings\" > region \"PDF pages\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
-    "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
-  },
-  {
-    "screen": "Settings appearance",
-    "item": "button \"Follow the theme\" in main \"Settings\" > region \"PDF pages\" {\"pressed\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
-    "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
-  },
-  {
     "screen": "Settings sources advanced",
     "item": "button \"Open file my-society.yaml\" in main \"Settings\" {} icons=[]",
     "kind": "missing",
@@ -11044,13 +11016,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
     "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings appearance",
-    "item": "heading \"PDF pages\" in main \"Settings\" > region \"PDF pages\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
-    "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
   },
   {
     "screen": "Settings sources advanced",
@@ -11177,13 +11142,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
     "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings appearance",
-    "item": "region \"PDF pages\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
-    "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
   },
   {
     "screen": "Settings about",
