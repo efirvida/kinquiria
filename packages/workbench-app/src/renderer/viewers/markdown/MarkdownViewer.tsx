@@ -3,6 +3,8 @@ import type { EditorState } from "prosemirror-state";
 import { useRef, useState } from "react";
 import { useBridge } from "../../bridge/bridge";
 import { openPage } from "../../bridge/native";
+import { messageOf } from "../../bridge/refusal";
+import { Failure } from "../../ui/Failure";
 import { baseName, lineOf, pathFrom } from "../../ui/paths";
 import { TextEditor, type TextEditorHandle } from "../../ui/TextEditor";
 import { useTextTools } from "../shared/text/useTextTools";
@@ -11,6 +13,7 @@ import type { ViewerProps } from "../types";
 import { FormatBar } from "./page/FormatBar";
 import { PageEditor, type PageHandle } from "./page/PageEditor";
 import { pageRows } from "./page/page-rows";
+import { usePageFind } from "./page/usePageFind";
 
 type Mode = "page" | "source" | "both";
 /** How each file was last shown, while the application is open. */
@@ -35,6 +38,19 @@ export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {
   const bridge = useBridge();
   const page = useRef<PageHandle>(null);
   const [state, setState] = useState<EditorState>();
+  const find = usePageFind(page, state);
+  const [refused, setRefused] = useState<string>();
+  const keep = async (blob: Blob) => {
+    setRefused(undefined);
+    try {
+      const picture = await base64Of(blob);
+      const kept = await host.request("files.picture", { path, picture, name: "image" });
+      return baseName(kept.path);
+    } catch (error) {
+      setRefused(messageOf(error));
+      return undefined;
+    }
+  };
   const withText = mode !== "page";
   const tools = useTextTools({
     document,
@@ -44,7 +60,7 @@ export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {
     text: text ?? "",
     shown: withText && text !== undefined,
     page: {
-      rows: () => (page.current && state ? pageRows(page.current, state) : []),
+      rows: () => (page.current && state ? pageRows(page.current, state, find.open) : []),
       selected: () => page.current?.selected() ?? "",
       focus: () => page.current?.focus(),
     },
@@ -88,8 +104,11 @@ export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {
           </div>
         )}
         {mode !== "source" && (
-          <div className="md-sheet">
+          // biome-ignore lint/a11y/noStaticElementInteractions: the keys of the page and of its find bar pass here
+          <div className="md-sheet" onKeyDown={find.onKeyDown}>
             {!locked && <FormatBar state={state} page={page} />}
+            {find.bar}
+            {refused !== undefined && <Failure>{refused}</Failure>}
             <div className="md-page">
               <PageEditor
                 key={path}
@@ -101,6 +120,7 @@ export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {
                 follow={follow}
                 onState={setState}
                 onContextMenu={tools.openMenu}
+                onPicture={keep}
                 handle={page}
               />
             </div>
@@ -110,4 +130,15 @@ export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {
       {tools.contextMenu}
     </>
   );
+}
+
+async function base64Of(blob: Blob): Promise<string> {
+  const read = new FileReader();
+  const ended = new Promise((resolve, reject) => {
+    read.onload = resolve;
+    read.onerror = () => reject(read.error);
+  });
+  read.readAsDataURL(blob);
+  await ended;
+  return String(read.result).replace(/^[^,]*,/, "");
 }

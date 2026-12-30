@@ -316,3 +316,49 @@ test("a formula that is open goes back to its own place when another program cha
   await expect(box).toHaveCount(0);
   expect(await saved()).toBe("Added\n\nIntro.\n\n$$\nb\n$$\n");
 });
+
+test("words are found in the page, one after another, and the caret stays at the one that is shown", async ({ page, app }) => {
+  const { sheet } = await opened(page, app, "# Plan\n\nOne step, *another* st**ep** and $S$ a step.\n\n- STEP\n");
+  await sheet.focus();
+  await page.keyboard.press("Control+f");
+  const bar = page.getByRole("search", { name: "Find in this document" });
+  await page.keyboard.type("step");
+  await expect(bar.getByRole("status")).toHaveText("1 of 4");
+  await expect(sheet.locator(".is-here")).toHaveText("step");
+  await page.keyboard.press("Enter");
+  await expect(bar.getByRole("status")).toHaveText("2 of 4");
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.press("Shift+Enter");
+  await expect(bar.getByRole("status")).toHaveText("4 of 4");
+  await page.keyboard.type("less");
+  await expect(bar.getByRole("status")).toHaveText("No match");
+  await page.keyboard.press("Escape");
+  await expect(bar).toHaveCount(0);
+  await expect(sheet.locator(".is-found")).toHaveCount(0);
+  await expect(sheet).toBeFocused();
+  await expect(page.locator(".tab .mod-dot"), "looking for words changes nothing").toHaveCount(0);
+});
+
+test("a picture that is pasted is kept beside the file and shown where the caret is", async ({ page, app }) => {
+  const { sheet, saved } = await opened(page, app, "# Plan\n\nBefore.\n");
+  await sheet.getByText("Before.").click();
+  await page.keyboard.press("End");
+  const paste = (types: Record<string, string> = {}) =>
+    sheet.evaluate((target, more) => {
+      const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+      const data = new DataTransfer();
+      data.items.add(new File([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], "shot.png", { type: "image/png" }));
+      for (const [type, words] of Object.entries(more)) data.setData(type, words);
+      target.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    }, types);
+  await paste();
+  await expect(sheet.locator(".md-inset img")).toHaveCount(1);
+  expect(await saved()).toBe("# Plan\n\nBefore.![](image.png)\n");
+  expect(readFileSync(join(app.fixture.projectDir, "image.png")).subarray(1, 4).toString()).toBe("PNG");
+  await paste();
+  await expect(sheet.locator(".md-inset img")).toHaveCount(2);
+  // The cells of a spreadsheet come with a picture of themselves: they are words.
+  await paste({ "text/plain": "cells" });
+  await expect(sheet.getByText("cells")).toBeVisible();
+  expect(await saved()).toBe("# Plan\n\nBefore.![](image.png)![](image-2.png)cells\n");
+});

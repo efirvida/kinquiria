@@ -416,9 +416,12 @@ export const FILES_METHODS = {
       { range: object({ min: num(), max: num(), low: num(), high: num() }), exact: lit(true) },
     ),
   },
-  /** The view that a viewer draws of a file, a PNG in base 64, as a picture beside it, under the first name that is free. */
+  /**
+   * A picture in base 64 beside a file, under the first name that is free: the view that a viewer draws of it, with its name, or
+   * one that is pasted in a text, with `name`.
+   */
   "files.picture": {
-    params: object({ path: nonEmpty(), png: nonEmpty() }),
+    params: object({ path: nonEmpty(), picture: nonEmpty() }, { name: nonEmpty() }),
     result: object({ path: nonEmpty() }),
   },
   /** A text file as the last snapshot of the project has it; no `text` when it is not in one, or is not text. */

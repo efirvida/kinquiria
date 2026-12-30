@@ -52,6 +52,7 @@
 .md-page > div { max-width: 680px; margin: 0 auto; padding: var(--s-6) var(--s-5); font: 400 15px / 1.6 var(--font-serif); }
 /* The caret says where one writes: a frame around the whole page says no more. */
 .md-page > div:focus-visible { box-shadow: none; }
+.md-page .is-found { background: var(--primary-soft); color: var(--primary); box-shadow: inset 0 -1.5px 0 var(--primary); } .md-page .is-found.is-here { outline: 2px solid var(--primary); outline-offset: 1px; }
 .md-page pre { margin: 0 0 var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--radius-control); background: var(--sunken); }
 .md-page h2 { font-size: 24px; } .md-page h3 { margin: var(--s-5) 0 var(--s-2); font-size: 17px; } .md-page p, .md-page ol, .md-page ul { margin: 0 0 var(--s-3); }
 .md-page ol, .md-page ul { padding-left: 24px; } .md-page ol { list-style: decimal; } .md-page ul { list-style: disc; }

@@ -3601,6 +3601,10 @@ msgstr "{notRun, plural, one {# cell of the agent has not run} other {# cells of
 msgid "{now} of {most}"
 msgstr "{now} of {most}"
 
+#: src/renderer/viewers/markdown/page/usePageFind.tsx
+msgid "{now} of {total}"
+msgstr "{now} of {total}"
+
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "{number} of {total}"
 msgstr "{number} of {total}"
@@ -9666,8 +9670,8 @@ msgstr "Click the top of each bar of {name}. The arrow keys move the last one by
 msgid "Close"
 msgstr "Close"
 
+#: src/renderer/ui/FindBar.tsx
 #: src/renderer/viewers/csv/FindBar.tsx
-#: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Close (Esc)"
 msgstr "Close (Esc)"
 
@@ -9680,8 +9684,8 @@ msgstr "Close {label}"
 msgid "Close {name}"
 msgstr "Close {name}"
 
+#: src/renderer/ui/FindBar.tsx
 #: src/renderer/viewers/csv/FindBar.tsx
-#: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Close find"
 msgstr "Close find"
 
@@ -12810,6 +12814,7 @@ msgstr "Filters · {on}"
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 #: src/renderer/viewers/csv/FindBar.tsx
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/markdown/page/page-rows.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -12867,6 +12872,7 @@ msgstr "Find in cells"
 msgid "Find in the document"
 msgstr "Find in the document"
 
+#: src/renderer/ui/FindBar.tsx
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Find in this document"
 msgstr "Find in this document"
@@ -19406,8 +19412,8 @@ msgstr "New, not yet in a snapshot"
 msgid "Next"
 msgstr "Next"
 
+#: src/renderer/ui/FindBar.tsx
 #: src/renderer/viewers/csv/FindBar.tsx
-#: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Next (Enter)"
 msgstr "Next (Enter)"
 
@@ -19415,7 +19421,7 @@ msgstr "Next (Enter)"
 msgid "Next change"
 msgstr "Next change"
 
-#: src/renderer/views/reader/ReaderToolbar.tsx
+#: src/renderer/ui/FindBar.tsx
 msgid "Next match"
 msgstr "Next match"
 
@@ -19774,6 +19780,7 @@ msgid "No map, claim, note or conversation uses it."
 msgstr "No map, claim, note or conversation uses it."
 
 #: src/renderer/viewers/csv/FindBar.tsx
+#: src/renderer/viewers/markdown/page/usePageFind.tsx
 #: src/renderer/views/reader/Reader.tsx
 msgid "No match"
 msgstr "No match"
@@ -23394,8 +23401,8 @@ msgstr "Preview of LaTeX and Python in the chosen scheme and size"
 msgid "Previous"
 msgstr "Previous"
 
+#: src/renderer/ui/FindBar.tsx
 #: src/renderer/viewers/csv/FindBar.tsx
-#: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Previous (Shift+Enter)"
 msgstr "Previous (Shift+Enter)"
 
@@ -23403,7 +23410,7 @@ msgstr "Previous (Shift+Enter)"
 msgid "Previous change"
 msgstr "Previous change"
 
-#: src/renderer/views/reader/ReaderToolbar.tsx
+#: src/renderer/ui/FindBar.tsx
 msgid "Previous match"
 msgstr "Previous match"
 

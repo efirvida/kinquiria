@@ -30,6 +30,7 @@ import {
 import { addRowAfter, goToNextCell, isInTable, TableMap, tableEditing } from "prosemirror-tables";
 import { Decoration, DecorationSet } from "prosemirror-view";
 import { asMarkdown, lineInside } from "./as-markdown.ts";
+import { findPlugin } from "./find.ts";
 import type { Names } from "./read.ts";
 import { pageSchema } from "./schema.ts";
 
@@ -489,6 +490,7 @@ export const pagePlugins = (openLink: Command, hint: () => string, names: () => 
     }),
     keymap(baseKeymap),
     tableEditing(),
+    findPlugin(),
     history(),
   ];
 };

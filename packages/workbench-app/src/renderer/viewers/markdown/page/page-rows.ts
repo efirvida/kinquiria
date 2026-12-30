@@ -19,7 +19,11 @@ import { pageSchema } from "./schema";
 const { marks } = pageSchema;
 
 /** The right-click menu of the page: what a word processor has. In a table its rows and columns come first. */
-export function pageRows(page: PageHandle, state: EditorState): readonly MenuRow[] {
+export function pageRows(
+  page: PageHandle,
+  state: EditorState,
+  find: () => void,
+): readonly MenuRow[] {
   const run = (command: Command) => () => void page.run(command);
   const copied = (act: "cut" | "copy") => () => {
     page.focus();
@@ -64,5 +68,7 @@ export function pageRows(page: PageHandle, state: EditorState): readonly MenuRow
     { label: i18n._(msg`Bold`), keys: "Ctrl+B", run: run(toggleMark(marks.strong)) },
     { label: i18n._(msg`Emphasis`), keys: "Ctrl+I", run: run(toggleMark(marks.em)) },
     { label: i18n._(msg`Link…`), keys: "Ctrl+K", run: () => page.link() },
+    "-",
+    { label: i18n._(msg`Find`), keys: "Ctrl+F", run: find },
   ];
 }

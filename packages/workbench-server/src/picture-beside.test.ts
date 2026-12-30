@@ -9,12 +9,17 @@ test("the view of a file is a picture beside it, and no other file is written ov
   const dir = mkdtempSync(join(tmpdir(), "kq-beside-"));
   try {
     const png = Buffer.from("89504e470d0a1a0a", "hex").toString("base64");
-    const asked = { path: "wing.vtk", png };
+    const asked = { path: "wing.vtk", picture: png };
     assert.deepEqual(await pictureBeside(dir, asked), { path: "wing.png" });
     assert.deepEqual(await pictureBeside(dir, asked), { path: "wing-2.png" });
-    await assert.rejects(pictureBeside(dir, { ...asked, png: "bm90" }), /expected a PNG/);
+    await assert.rejects(pictureBeside(dir, { ...asked, picture: "bm90" }), /expected a PNG/);
     await assert.rejects(pictureBeside(dir, { ...asked, path: "../wing.vtk" }));
-    assert.deepEqual(readdirSync(dir).sort(), ["wing-2.png", "wing.png"]);
+    // One that is pasted has the name of what it is, and its kind is in its bytes.
+    const picture = Buffer.from("ffd8ffe0", "hex").toString("base64");
+    assert.deepEqual(await pictureBeside(dir, { path: "plan.md", picture, name: "../image" }), {
+      path: "image.jpg",
+    });
+    assert.deepEqual(readdirSync(dir).sort(), ["image.jpg", "wing-2.png", "wing.png"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

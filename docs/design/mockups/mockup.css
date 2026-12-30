@@ -1111,3 +1111,8 @@ body.is-fixed { overflow: hidden; }
 .command { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-1); padding: var(--s-1) var(--s-1) var(--s-1) var(--s-3); border-radius: var(--radius-control); background: var(--sunken); }
 .command code { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: all; }
 .command .btn { flex: none; }
+
+/* The find bar of a document that is read or written as a page: reader.html and files-text.html. */
+.rd-find { display: flex; align-items: center; gap: var(--s-1); flex: none; padding: var(--s-1) var(--s-3); border-bottom: 1px solid var(--border); background: var(--surface); }
+.rd-find .field { flex: 0 1 280px; }
+.rd-find .meta { min-width: 64px; margin: 0 var(--s-2); }

@@ -875,7 +875,7 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("mesh.values", { path: "box.vtk", field: height });
         await exercise("mesh.cut", { path: "box.vtk", axis: "z", at: 0.5, field: height });
         const png = "iVBORw0KGgo=";
-        await exercise("files.picture", { path: "box.vtk", png });
+        await exercise("files.picture", { path: "box.vtk", picture: png });
         const crate = {
           "@graph": [
             { "@id": "ro-crate-metadata.json", about: { "@id": "./" } },

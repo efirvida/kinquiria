@@ -50,7 +50,7 @@ export async function saveView(
   png: string,
 ): Promise<string | undefined> {
   try {
-    const { path: made } = await host.request("files.picture", { path, png });
+    const { path: made } = await host.request("files.picture", { path, picture: png });
     host.openAt(made, 1);
     return undefined;
   } catch (error) {

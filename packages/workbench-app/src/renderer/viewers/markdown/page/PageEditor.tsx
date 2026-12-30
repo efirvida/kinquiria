@@ -15,6 +15,7 @@ import {
 import { createPortal } from "react-dom";
 import { afterPiece, firstWords, linkAt, pagePlugins, writeAtEnd } from "./commands";
 import { DrawnPiece } from "./DrawnPiece";
+import { lookFor, lookNext } from "./find";
 import { OpenPiece } from "./OpenPiece";
 import { changedPage, docOfPage, readPage, sameNodes, textOfPage, withEnds } from "./page-text";
 import { pastedHtml } from "./pasted";
@@ -35,6 +36,9 @@ export interface PageHandle {
   paste(plain: boolean): void;
   selected(): string;
   focus(): void;
+  /** Marks where these words are, and shows the first from the caret on; none takes the marks away. */
+  find(words: string): void;
+  findNext(by: 1 | -1): void;
 }
 
 /** What is open to be changed: an address, or a piece that is written in its own way. */
@@ -95,6 +99,7 @@ export function PageEditor({
   follow,
   onState,
   onContextMenu,
+  onPicture,
   handle,
 }: {
   text: string;
@@ -107,6 +112,8 @@ export function PageEditor({
   follow(address: string): void;
   onState(state: EditorState): void;
   onContextMenu(at: { x: number; y: number }): void;
+  /** Keeps a picture beside the file, and says its name there; nothing when it could not. */
+  onPicture(picture: Blob): Promise<string | undefined>;
   handle: RefObject<PageHandle | null>;
 }) {
   const { t } = useLingui();
@@ -151,8 +158,25 @@ export function PageEditor({
     return true;
   };
 
-  const now = useRef({ text, onText, readOnly, follow, onState, openLink, open, names });
-  now.current = { text, onText, readOnly, follow, onState, openLink, open, names };
+  /** The pictures that are pasted or dropped are kept as files, one after another, and go where the caret is then. */
+  const putPictures = async (pictures: readonly Blob[]) => {
+    for (const picture of pictures) {
+      const name = await onPicture(picture);
+      const { current } = view;
+      if (name === undefined || current === null) continue;
+      const source = `![](${encodeURI(name)})`;
+      current.dispatch(
+        current.state.tr
+          .replaceSelectionWith(nodes.inset.create({ source, as: "image" }))
+          .scrollIntoView(),
+      );
+      current.focus();
+    }
+  };
+
+  const latest = { text, onText, readOnly, follow, onState, openLink, open, names, putPictures };
+  const now = useRef(latest);
+  now.current = latest;
 
   const [openAddress] = useState(() => (address: string) => now.current.follow(address));
   /** Takes what the file says now, when it was changed in another place. */
@@ -289,9 +313,27 @@ export function PageEditor({
         clipboardTextParser: (pasted, _, asPlain) =>
           asPlain ? (null as unknown as Slice) : sliceOf(pasted, now.current.names()),
         handlePaste(own, event) {
+          const pictures = picturesOf(event.clipboardData);
+          // A table of a spreadsheet, or words of a word processor, come with a picture of themselves.
+          if (pictures.length > 0 && !event.clipboardData?.types.includes("text/plain")) {
+            void now.current.putPictures(pictures);
+            return true;
+          }
           // An editor of code gives its colours as a page: its text is what was copied.
           if (!event.clipboardData?.types.includes("vscode-editor-data")) return false;
           return own.pasteText(event.clipboardData.getData("text/plain"));
+        },
+        handleDrop(own, event, _, moved) {
+          const pictures = picturesOf(event.dataTransfer);
+          if (moved || pictures.length === 0) return false;
+          event.preventDefault();
+          const at = own.posAtCoords({ left: event.clientX, top: event.clientY });
+          if (at)
+            own.dispatch(
+              own.state.tr.setSelection(TextSelection.near(own.state.doc.resolve(at.pos))),
+            );
+          void now.current.putPictures(pictures);
+          return true;
         },
         transformPastedHTML: pastedHtml,
         // A letter never takes a formula or another piece out: it goes after it.
@@ -406,7 +448,7 @@ export function PageEditor({
       const { current } = view;
       if (current === null) return;
       current.focus();
-      void pasteFrom(current, asPlain);
+      void pasteFrom(current, asPlain, putPictures);
     },
     selected() {
       const { state } = view.current ?? {};
@@ -415,6 +457,8 @@ export function PageEditor({
       return state.doc.textBetween(from, to, "\n", (leaf) => leaf.textContent);
     },
     focus: () => view.current?.focus(),
+    find: (words) => view.current?.dispatch(lookFor(view.current.state, words)),
+    findNext: (by) => view.current?.dispatch(lookNext(view.current.state, by)),
   }));
 
   const close = (command?: Command) => {
@@ -497,10 +541,19 @@ const pieceAt = (node: Node, pos: number): Opened => ({
   alone: node.isBlock,
 });
 
-async function pasteFrom(view: EditorView, plain: boolean): Promise<void> {
+const picturesOf = (data: DataTransfer | null): File[] =>
+  [...(data?.files ?? [])].filter(({ type }) => /^image\/(png|jpeg|gif|webp)$/.test(type));
+
+async function pasteFrom(
+  view: EditorView,
+  plain: boolean,
+  put: (pictures: readonly Blob[]) => Promise<void>,
+): Promise<void> {
   try {
     if (!plain) {
       const [item] = await navigator.clipboard.read();
+      if (item?.types.includes("image/png") && !item.types.includes("text/plain"))
+        return await put([await item.getType("image/png")]);
       if (item?.types.includes("text/html")) {
         view.pasteHTML(await (await item.getType("text/html")).text());
         return;

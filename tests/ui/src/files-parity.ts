@@ -730,6 +730,12 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
     },
     { prepare: withFormula },
   ),
+  text("markdown-find", async (page) => {
+    await protocol()(page);
+    await page.getByRole("textbox", { name: "protocol.md as a page" }).focus();
+    await page.keyboard.press("Control+f");
+    await page.keyboard.type("coupon");
+  }),
   text("menu-text", async (page) => {
     await openNotes(page);
     await page.locator(".ed-monaco .view-line").nth(12).click({ button: "right" });
