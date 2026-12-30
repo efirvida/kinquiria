@@ -31,6 +31,14 @@ export {
   type JobRequest,
 } from "./computer-tools.js";
 export {
+  type ConnectorAnswer,
+  type ConnectorPermission,
+  type ConnectorSeen,
+  type ConnectorsPort,
+  type ConnectorTool,
+  connectorTools,
+} from "./connector-tools.js";
+export {
   addAuthorOrcidAliases,
   decideAffiliationTool,
   decideAuthorPair,

@@ -129,18 +129,7 @@
             </div>
           </section>
           <details class="adv is-folded" id="adv">
-            <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Advanced</span><span class="meta hint">Other agents, memory</span></summary>
-            <details class="adv-row is-folded" id="agents">
-              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Other agents</span><span class="meta hint">1 connected</span></summary>
-              <div class="adv-body">
-<p class="meta">A connected agent can be chosen when you start a session. It asks you before each thing that needs permission, like the agent does.</p>
-            <ul class="rows card" aria-label="Other agents">
-              <li><div class="grow"><p class="row-title">Claude Code</p><p class="meta">Connected · uses its own account</p></div><div class="acts"><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="am-cc" aria-label="More for Claude Code" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu" id="am-cc" role="menu" aria-label="Claude Code" hidden><button class="menu-item" type="button" role="menuitem" data-say="Tested now: it works."><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Test the connection</button><button class="menu-item" type="button" role="menuitem" data-drop><svg class="i" aria-hidden="true"><use href="#i-link-off"/></svg>Disconnect</button></div></div></div></li>
-              <li><div class="grow"><p class="row-title">Gemini CLI <span class="tag">Found on this computer</span></p></div><div class="acts"><button class="btn btn-sm" type="button" data-say="Connected." aria-label="Connect Gemini CLI">Connect</button></div></li>
-            </ul>
-  <div class="adv-foot"><button class="btn btn-sm" type="button" data-open="dlg-agent"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add another agent…</button></div>
-              </div>
-            </details>
+            <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Advanced</span><span class="meta hint">Memory</span></summary>
             <details class="adv-row is-folded" id="memory">
               <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">What the agent remembers</span><span class="meta hint">12 about this project</span></summary>
               <div class="adv-body">
@@ -214,14 +203,6 @@
   <p class="meta result-line" id="pl-left">8 more were found that do not add models, and are not shown.</p>
   <p class="meta result-line">The search asks the npm registry. Installing never runs a plugin’s install scripts.</p>
   <div class="dialog-actions"><button class="btn btn-ghost" type="button" data-say="Choose the folder of the plugin."><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Add from a folder…</button><span class="grow"></span><button class="btn" type="button" data-close>Done</button></div>
-</section></div>
-<div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-agent" role="dialog" aria-modal="true" aria-labelledby="dlg-agent-t">
-  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-  <h2 class="dialog-title" id="dlg-agent-t">Add another agent</h2>
-  <p class="dlg-text">Any agent that speaks the Agent Client Protocol can be added.</p>
-  <label class="field-label" for="ag-name">Name</label><input class="input" id="ag-name" type="text" data-first>
-  <label class="field-label" for="ag-cmd">Command that starts it</label><input class="input mono" id="ag-cmd" type="text" placeholder="my-agent --acp">
-  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" data-close>Test and add</button></div>
 </section></div>
 <div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-memory" role="dialog" aria-modal="true" aria-labelledby="dlg-memory-t">
   <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>

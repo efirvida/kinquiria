@@ -2,7 +2,7 @@
    Parts by hash: #protocol, #screening (the start), #extraction, #flow. States: #new (a first protocol), #edit-protocol (makes
    version 3), #conflict (two decisions that differ), #earlier (decided with an earlier version of the protocol, to look at again), #exclude (the reason an exclusion needs), #full-text (the second stage), #cell-invalid (a quote that is not
    in the document), #add-works (works that no search found, chosen in the library) and #flow-elsewhere (the flow that counts them),
-   #retracted and #flow-retracted (an included work was retracted), #measured (how well the agent does, once it was measured). */
+   #retracted and #flow-retracted (an included work was retracted). */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id), { icon, esc, menu, contextMenu, dialog, agentTab, exportRows } = LibraryUI;
@@ -165,11 +165,9 @@
   /* ---------- protocol ---------- */
   const READERS = { one: 'You decide alone', agent: 'You decide, and the agent is the second reader', two: 'Two people decide' };
   const readers = '<select class="select" id="rv-readers" aria-label="Who decides"><option value="one">' + READERS.one + '</option><option value="agent" selected>' + READERS.agent + '</option><option value="two" disabled>' + READERS.two + ' (needs a second person in the project)</option></select>';
-  const score = measured => measured
-    ? '<details class="ref-fold rv-scores" open><summary>' + icon('chevron-right', 'i-sm twisty') + '<span class="label">How well the agent does</span><span class="meta">measured 2026-12-10</span></summary><p class="meta">On 50 works of <b>Bonded joints 2025</b>, decided by two people, with Claude Haiku 5.5.</p><table class="table" aria-label="How well the agent does, for each task"><thead><tr><th scope="col">Task</th><th scope="col">Found</th><th scope="col">Right</th><th scope="col">Failed</th></tr></thead><tbody>' + [['Screening', '17 of 18', '17 of 24', '1'], ['Material', '46 of 48', '46 of 46', '0'], ['Load ratio R', '39 of 44', '39 of 43', '2'], ['Specimens', '31 of 45', '31 of 40', '3'], ['Model', '40 of 47', '40 of 44', '0']].map(row => '<tr>' + row.map((c, i) => i ? '<td class="tnum">' + c + '</td>' : '<th scope="row">' + c + '</th>').join('') + '</tr>').join('') + '</tbody></table><p class="meta">Found: how many of the right answers it gave. Right: how many of its answers were right. Failed: works it gave no answer for. The run cost $0.84. <a href="#failed">See the 6 failed</a></p></details>'
-    : '<p class="meta">Its accuracy on this kind of question is <b>not measured</b>. It only suggests; the report says how often you changed it.</p>';
+  const score = '<p class="meta">Its accuracy on this kind of question is <b>not measured</b>. It only suggests; the report says how often you changed it.</p>';
   const VIEW = [['I', 'Studies fatigue of bonded joints'], ['I', 'Uses a cohesive-zone model'], ...Object.entries(CRITERIA)];
-  function drawProtocol(mode, measured) {
+  function drawProtocol(mode) {
     const edit = mode !== 'read', fresh = mode === 'new', list = VIEW.filter(([id]) => id !== 'I'), incl = VIEW.filter(([id]) => id === 'I');
     const field = (id, label, value, hint) => '<section><h2><label for="' + id + '">' + label + '</label></h2><textarea class="textarea" id="' + id + '" rows="2" placeholder="' + hint + '">' + (fresh ? '' : value) + '</textarea></section>';
     const QUESTION = 'How well do cohesive-zone models predict fatigue life of bonded composite joints?';
@@ -179,7 +177,7 @@
       '<section><h2>Include when</h2>' + lines(incl, 'Another reason to include') + '</section><section><h2>Exclude when</h2>' + lines(list, 'Another reason to exclude') + '</section>' +
       '<section><h2>Where to search</h2>' + (fresh ? '<p>' + ['OpenAlex', 'Crossref', 'arXiv', 'Semantic Scholar', 'PubMed'].map((name, i) => '<label class="lb-check"><input type="checkbox"' + (i ? '' : ' checked') + '>' + name + '</label>').join('') + '</p>' + '<input class="input" aria-label="Search words" placeholder="Search words, as in Discover">' : '<p>OpenAlex and Semantic Scholar: cohesive zone, fatigue, and bonded or adhesive. From 2010. <a href="discover-search.html">Open the search</a></p>') + '</section>' +
       '<section><h2>What to extract</h2>' + (fresh ? '' : '<ul class="rv-list is-fields">' + [['Material', 'Text. The adherends, not the adhesive'], ['Load ratio R', 'Number. Lowest over highest load'], ['Specimens', 'Number. Tested in fatigue'], ['Model', 'Cycle-wise, block-wise, rate-dependent or other']].map(([name, text]) => '<li><span>' + name + '</span><span>' + text + '</span></li>').join('') + '</ul>') + (edit ? '<div class="rv-add"><input class="input" aria-label="Another value to extract" placeholder="Another value to extract"><button class="btn btn-sm" type="button">Add</button></div>' : '') + '</section>' +
-      '<section><h2>Who decides</h2>' + (edit ? readers : '<p>' + READERS.agent + '.</p>') + score(measured) + '</section>' +
+      '<section><h2>Who decides</h2>' + (edit ? readers : '<p>' + READERS.agent + '.</p>') + score + '</section>' +
       '<div class="rv-acts">' + (edit ? '<button class="btn btn-primary" type="button" id="rv-save">' + (fresh ? 'Start the review' : 'Save as version 3') + '</button><button class="btn" type="button" id="rv-cancel">Cancel</button>' : '<button class="btn" type="button" id="rv-edit">' + icon('pencil') + 'Change…</button>') + '</div>' +
       (edit ? '' : '<details class="ref-fold"><summary>' + icon('chevron-right', 'i-sm twisty') + '<span class="label">Versions</span><span class="meta">2</span></summary><ul class="rv-list is-fields"><li><span>Version 2</span><span>2026-12-12, by you. Added E4. 174 decisions</span></li><li><span>Version 1</span><span>2026-12-04, by you. 38 decisions, looked at again in version 2</span></li></ul></details>') + '</div>';
     if ($('rv-edit')) $('rv-edit').onclick = () => { location.hash = 'edit-protocol'; };
@@ -227,7 +225,7 @@
   parts.forEach(button => { button.onclick = () => { if (location.hash === '#' + button.dataset.part) show_(); else location.hash = button.dataset.part; }; });
   function show_() {
     const hash = location.hash.slice(1), fresh = hash === 'new';
-    part = { protocol: 'protocol', new: 'protocol', 'edit-protocol': 'protocol', measured: 'protocol', extraction: 'extraction', 'cell-invalid': 'extraction', flow: 'flow', 'flow-retracted': 'flow', 'flow-elsewhere': 'flow' }[hash] || 'screening';
+    part = { protocol: 'protocol', new: 'protocol', 'edit-protocol': 'protocol', extraction: 'extraction', 'cell-invalid': 'extraction', flow: 'flow', 'flow-retracted': 'flow', 'flow-elsewhere': 'flow' }[hash] || 'screening';
     parts.forEach(button => { button.setAttribute('aria-pressed', String(button.dataset.part === part)); });
     ['protocol', 'screening', 'extraction', 'flow'].forEach(id => { $('part-' + id).hidden = id !== part; });
     $('rv-name').textContent = fresh ? 'New systematic review' : 'Cohesive zones in fatigue of bonded joints';
@@ -236,7 +234,7 @@
     document.querySelector('.rv-steps').hidden = fresh; $('lib-reviews').hidden = fresh;
     $('rv-none').textContent = fresh ? 'Its works appear here once the review starts.' : { protocol: 'Select a work in Screening to see it here.', screening: 'Select a work to see it here.', extraction: 'Select a value to see where it comes from.', flow: 'Select a number to see its works.' }[part];
     fill('');
-    if (part === 'protocol') drawProtocol(fresh ? 'new' : hash === 'edit-protocol' ? 'edit' : 'read', hash === 'measured');
+    if (part === 'protocol') drawProtocol(fresh ? 'new' : hash === 'edit-protocol' ? 'edit' : 'read');
     if (part === 'screening') { show = hash === 'conflict' || hash === 'earlier' ? hash : hash === 'retracted' ? 'include' : 'todo'; COUNTS.abstract.earlier = EARLIER; COUNTS.full.earlier = 27; current = hash === 'exclude' ? WORKS[4] : undefined; setStage(hash === 'full-text' || hash === 'retracted' ? 'full' : 'abstract'); drawWorks(); if (hash === 'exclude') decide('exclude'); }
     if (part === 'extraction') { cell = hash === 'cell-invalid' ? TABLE[3][2] : TABLE[0][3]; drawCells(); drawCell(); }
     if (part === 'flow') drawFlow();

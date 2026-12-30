@@ -83,6 +83,6 @@
     - button "Clean up 2.3 GB…"
     - img /Environments 6\.4 GB, tools \d+ MB, downloads kept 2\.3 GB/
     - text: /Environments 6\.4 GB Tools \d+ MB Downloads kept 2\.3 GB/
-  - group: Advanced More tools, file viewers, licences
+  - group: Advanced More tools, licences
 - contentinfo "Status bar":
   - button "2 running"

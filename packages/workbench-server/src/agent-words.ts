@@ -54,6 +54,7 @@ const ASKED = [
   "name",
   "statement",
   "text",
+  "tool",
 ];
 export function describeInput(input: unknown): string {
   if (!isPlainObject(input)) return "";

@@ -112,18 +112,7 @@
             </ul>
           </section>
           <details class="adv is-folded" id="adv">
-            <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Advanced</span><span class="meta hint">PDF readers, terms, publisher rules, connectors</span></summary>
-            <details class="adv-row is-folded" id="readers">
-              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">PDF readers</span><span class="meta hint">3, one for each purpose</span></summary>
-              <div class="adv-body">
-<p class="meta">Each part of a PDF is read by the reader that measured best for it, on 24 papers (Oct 27).</p>
-<div class="tbl"><table class="table is-wrap" aria-label="Which reader is used for what"><colgroup><col style="width:190px"><col><col style="width:250px"></colgroup><thead><tr><th scope="col">Part</th><th scope="col">Reader</th><th scope="col">Measured</th></tr></thead><tbody><tr><td>Text and headings</td><td>Built in</td><td></td></tr><tr><td>Tables</td><td>Built in</td><td>61 % found with a caption</td></tr><tr><td>Figures</td><td>Built in</td><td>61 % found with a caption</td></tr><tr><td>References</td><td>GROBID when installed, else built in</td><td>84 % matched by the built-in reader</td></tr><tr><td>Figures without a caption</td><td>None</td><td>Shown as “not classified” in each PDF</td></tr></tbody></table></div>
-            <ul class="rows card" aria-label="More readers">
-              <li data-setup="grobid" data-state="missing"></li>
-              <li><div class="grow"><p class="row-title">A reader outside this computer <span class="tag">Off</span></p><p class="meta">Sends the page you choose to a service. It asks each time, naming the service and what is sent.</p></div><div class="acts"><button class="btn btn-sm" type="button" data-open="dlg-remote" aria-label="Add a reader outside this computer">Add…</button></div></li>
-            </ul>
-              </div>
-            </details>
+            <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Advanced</span><span class="meta hint">Terms, publisher rules, connectors</span></summary>
             <details class="adv-row is-folded" id="terms">
               <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Terms and limits of each service</span><span class="meta hint">checked Dec 1</span></summary>
               <div class="adv-body">
@@ -141,16 +130,15 @@
   <div class="adv-foot"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Open the folder</button></div>
               </div>
             </details>
-            <details class="adv-row is-folded" id="variants">
-              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Keyword variants suggested by the model</span><span class="meta hint">92 % right, 46 of 50</span></summary>
-              <div class="adv-body">
-<p class="meta">Before suggested variants count in searches, 50 of them are checked by you. You accepted 46.</p><div class="adv-foot"><a class="btn btn-sm" href="keyword-review.html">Check more</a></div>
-              </div>
-            </details>
             <details class="adv-row is-folded" id="connectors">
-              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Connectors (MCP)</span><span class="meta hint">none</span></summary>
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Connectors (MCP)</span><span class="meta hint" data-s="">none</span><span class="meta hint" data-s="connected">2</span></summary>
               <div class="adv-body">
-<p class="meta">A connector gives the agent tools of another program. What it returns is marked as coming from outside.</p><div class="adv-foot"><button class="btn btn-sm" type="button" data-open="dlg-mcp"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add a connector…</button></div>
+<p class="meta">A connector gives the agent tools of another program. What it returns is marked as coming from outside.</p>
+<ul class="rows card" aria-label="Your connectors" data-s="connected">
+  <li><div class="grow"><p class="row-title">Materials</p><p class="meta"><span class="mono">uvx materials-mcp</span> · 3 tools</p></div><div class="acts"><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="mc-m" aria-label="More for Materials" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu" id="mc-m" role="menu" aria-label="Materials" hidden><button class="menu-item" type="button" role="menuitem" data-say="Tested now: it works."><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Test</button><button class="menu-item" type="button" role="menuitem" data-drop><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Remove</button></div></div></div></li>
+  <li><div class="grow"><p class="row-title">Lab archive</p><p class="meta"><span class="mono">https://archive.lab.example/mcp</span> · 6 tools</p><p class="meta"><span class="warn-line"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>It asks you to sign in again: choose Test in its menu, in Settings, Library and sources.</span></p></div><div class="acts"><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="mc-a" aria-label="More for Lab archive" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu" id="mc-a" role="menu" aria-label="Lab archive" hidden><button class="menu-item" type="button" role="menuitem" data-say="Tested now: it works."><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Test</button><button class="menu-item" type="button" role="menuitem" data-drop><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Remove</button></div></div></div></li>
+</ul>
+<div class="adv-foot"><button class="btn btn-sm" type="button" data-open="dlg-mcp"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add a connector…</button></div>
               </div>
             </details>
           </details>
@@ -170,25 +158,27 @@
   <p class="meta result-line">Kept in a file only you can read. The agent can see that a key exists, never the key.</p>
   <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" data-close>Test and save</button></div>
 </section></div>
-<div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-remote" role="dialog" aria-modal="true" aria-labelledby="dlg-remote-t">
-  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-  <h2 class="dialog-title" id="dlg-remote-t">A reader outside this computer</h2>
-  <p class="dlg-text">Pages you send leave this computer. The application asks each time, and remembers nothing.</p>
-  <label class="field-label" for="rem-url">Address of the service</label><input class="input mono" id="rem-url" type="url" placeholder="https://reader.example.org" data-first>
-  <label class="field-label" for="rem-key">Key (if it needs one)</label><input class="input mono" id="rem-key" type="password">
-  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" data-close>Test and add</button></div>
-</section></div>
 <div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-mcp" role="dialog" aria-modal="true" aria-labelledby="dlg-mcp-t">
   <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   <h2 class="dialog-title" id="dlg-mcp-t">Add a connector</h2>
   <label class="field-label" for="mcp-name">Name</label><input class="input" id="mcp-name" type="text" data-first>
-  <label class="field-label" for="mcp-cmd">Command or address</label><input class="input mono" id="mcp-cmd" type="text">
+  <label class="field-label" for="mcp-cmd">Command or address</label><input class="input mono" id="mcp-cmd" type="text" aria-describedby="mcp-note">
+  <div data-mcp="web" hidden><label class="field-label" for="mcp-key">Key, if it asks for one</label><input class="input mono" id="mcp-key" type="password" autocomplete="off" placeholder="Paste the key"></div>
+  <div data-mcp="here" hidden><label class="field-label" for="mcp-env">Variables, if it needs them</label><textarea class="textarea mono" id="mcp-env" rows="2" placeholder="NAME=value, one in each line"></textarea></div>
+  <p class="meta result-line" id="mcp-note">The command that starts it on this computer, or its https:// address.</p>
+  <p class="meta" id="mcp-wait" role="status" hidden>Sign in on the page that opened in your browser. This goes on when you finish.</p>
   <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" data-close>Test and add</button></div>
 </section></div>
 <script src="setup-items.js"></script>
 <script>
-/* #key opens the key form; #stale shows an index that is behind; #meaning=confirm, #grobid=downloading… (setup-items.js). */
+/* #key opens the key form; #stale shows an index that is behind; #meaning=confirm,  (setup-items.js). */
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-of]'); if (b) document.getElementById('key-of').textContent = b.dataset.of; }, true);
+/* #connected: with connectors. #dlg-mcp&mcp=web, #dlg-mcp&mcp=here and #dlg-mcp&mcp=wait: what an address and a command ask for, and the page to sign in. */
+const mcp = document.getElementById('mcp-cmd'), mcpKind = () => { const v = mcp.value.trim(), kind = /^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? 'web' : v ? 'here' : '';
+  document.querySelectorAll('[data-mcp]').forEach((e) => { e.hidden = e.dataset.mcp !== kind; });
+  document.getElementById('mcp-note').textContent = kind === 'web' ? 'What the agent sends to it goes to this address. If it needs an account, its page opens in your browser.' : kind === 'here' ? 'It runs on this computer with your account: add only what you trust.' : 'The command that starts it on this computer, or its https:// address.'; };
+mcp.addEventListener('input', mcpKind);
+{ const kind = /mcp=(\w+)/.exec(location.hash)?.[1]; if (kind) { mcp.value = kind === 'here' ? 'uvx materials-mcp' : 'https://archive.lab.example/mcp'; document.getElementById('mcp-name').value = kind === 'here' ? 'Materials' : 'Lab archive'; mcpKind(); document.getElementById('mcp-wait').hidden = kind !== 'wait'; } }
 document.getElementById('src-env').addEventListener('change', (e) => { const k = document.getElementById('src-key'); k.type = e.target.checked ? 'text' : 'password'; k.placeholder = e.target.checked ? 'Name of the variable' : 'Paste the key'; });
 </script>
 <script src="settings.js"></script>

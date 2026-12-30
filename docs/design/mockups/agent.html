@@ -257,6 +257,13 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
             </section><section class="dialog is-inline" role="group" aria-labelledby="permission-title" data-card="permission" hidden>
               <div class="dialog-head"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><div><h2 class="dialog-title" id="permission-title">May the agent connect to data.mendeley.com?</h2><p class="dialog-note">The calculation it wants to run next needs it.</p></div></div><div class="dialog-field ag-remember"><label class="field-label" for="permission-next">Next time</label><select class="select" id="permission-next"><option>Ask every time</option><option>Allow this site in this session</option><option>Always allow this site in this project</option></select></div>
               <div class="dialog-actions"><button class="btn" type="button" data-said="Not allowed. The agent goes on without it.">Deny</button><button class="btn btn-primary" type="button" data-said="Allowed: data.mendeley.com">Allow</button></div>
+            </section><section class="dialog is-inline" role="group" aria-labelledby="connector-title" data-card="connector" hidden>
+              <div class="dialog-head"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><div><h2 class="dialog-title" id="connector-title">May the agent use find_material of Materials?</h2><p class="dialog-note">It is another program: this is what goes to it, and what it answers is marked as coming from outside.</p></div></div>
+              <pre class="ag-command"><code>{
+  "name": "E-glass / epoxy, 0/90"
+}</code></pre>
+              <div class="dialog-field ag-remember"><label class="field-label" for="connector-next">Next time</label><select class="select" id="connector-next"><option>Ask every time</option><option>Allow this tool in this session</option><option>Always allow this tool in this project</option></select></div>
+              <div class="dialog-actions"><button class="btn" type="button" data-said="Not allowed. The agent goes on without it.">Deny</button><button class="btn btn-primary" type="button" data-said="Allowed: find_material">Allow</button></div>
             </section></div>
         </div></div>
         <div class="s-composer"><div class="col"><div class="composer-box" data-composer="research">
@@ -431,7 +438,7 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
   var TITLES = { analysis: 'Research session', research: 'Research session', literature: 'Literature search', grounded: 'Grounded research session', review: 'Independent review', start: 'New session', outside: 'Claude Code' };
   var STATES = {
     analysis: ['analysis', 'file'], file: ['analysis', 'file'], note: ['analysis', 'note'], command: ['analysis', 'command'], again: ['analysis', 'again'], job: ['analysis', 'job'], there: ['analysis', 'there'], copy: ['analysis', 'copy'], send: ['analysis', 'send'], results: ['analysis', ''],
-    research: ['research', 'import'], question: ['research', 'question'], 'import': ['research', 'import'], change: ['research', 'change'], permission: ['research', 'permission'],
+    research: ['research', 'import'], question: ['research', 'question'], 'import': ['research', 'import'], change: ['research', 'change'], permission: ['research', 'permission'], connector: ['research', 'connector'],
     literature: ['literature', ''], repeat: ['literature', 'repeat'], grounded: ['grounded'], unsourced: ['grounded'], retracted: ['grounded'], 'make-note': ['grounded'], meaning: ['grounded'],
     review: ['review', 'checks'], checks: ['review', 'checks'], start: ['start'], outside: ['outside'], empty: ['start'], about: ['analysis', 'file'], edit: ['analysis', 'file'], apart: ['analysis', 'file'], mention: ['grounded'], attached: ['analysis', 'file']
   };

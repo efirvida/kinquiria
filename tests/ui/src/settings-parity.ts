@@ -49,6 +49,9 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings sources model", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#meaning=confirm", press: "Download the search model…" },
   { screen: "Settings sources key", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#dlg-key", press: "Add a key for Scopus" },
   { screen: "Settings sources advanced", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#terms&publishers", folds: ["adv", "terms", "publishers"] },
+  { screen: "Settings sources connectors", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#connected&connectors", folds: ["adv", "connectors"] },
+  { screen: "Settings sources connector web", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#connectors&dlg-mcp&mcp=web", folds: ["adv", "connectors"], press: "Add a connector…" },
+  { screen: "Settings sources connector here", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#connectors&dlg-mcp&mcp=here", folds: ["adv", "connectors"], press: "Add a connector…" },
   { screen: "Settings notebooks", mockup: "settings-notebooks.html", route: "#/settings/notebooks" },
   { screen: "Settings notebooks advanced", mockup: "settings-notebooks.html", route: "#/settings/notebooks", mockupHash: "#mirror", folds: ["adv", "mirror"] },
   { screen: "Settings latex", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&latex-tools", folds: ["adv", "latex-tools"] },
@@ -244,6 +247,10 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
     // A key whose variable is empty is one that is not used, as the refused key of the mockup.
     await app.call("sources.credentials.set", { name: "WOS_API_KEY", credential: { kind: "environment", name: "WOS_KEY_OF_THE_LAB" } });
   }
+  if (screen === "Settings sources connectors") {
+    const one = (name: string, target: string, tools: number, more = {}) => ({ id: `${name}-1`, name, target, tools: Array.from({ length: tools }, (_, at) => `tool_${at}`), ...more });
+    await writeFile(join(dirname(app.fixture.registry), "connectors.json"), JSON.stringify({ connectors: [one("Materials", "uvx materials-mcp", 3), one("Lab archive", "https://archive.lab.example/mcp", 6, { problem: "It asks you to sign in again: choose Test in its menu, in Settings, Library and sources." })] }));
+  }
   if (screen.startsWith("Settings notebooks")) {
     await app.call("settings.set", { scope: "user", key: "notebook.idleSeconds", value: 3600 });
     await app.call("settings.set", { scope: "project", key: "notebook.idleSeconds", value: 1800 });
@@ -285,6 +292,11 @@ export async function driveSettings(page: Page, screen: string, byHand?: () => P
     await expect(page.getByRole("alert")).toContainText("This text was changed in the file");
   }
   if (state?.press !== undefined) await page.getByRole("button", { name: state.press, exact: true }).click();
+  if (screen.startsWith("Settings sources connector ")) {
+    const here = screen.endsWith("here");
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill(here ? "Materials" : "Lab archive");
+    await page.getByRole("textbox", { name: "Command or address" }).fill(here ? "uvx materials-mcp" : "https://archive.lab.example/mcp");
+  }
   // The texts are counted before the dialog opens.
   if (/voice (own|follows)$/.test(screen)) {
     // The manuscripts of the project are listed apart from those that have a text of their own.

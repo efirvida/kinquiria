@@ -697,6 +697,59 @@ test("a task row carries how long the work took, once it ends", () => {
   );
 });
 
+test("a tool of another program that is allowed in the project is not asked about again, whatever is sent; another tool is", () => {
+  const ask = (tool: string, sent: string) => ({
+    action: "dialog" as const,
+    request: {
+      kind: "confirm" as const,
+      title: "t",
+      message: "m",
+      permission: { kind: "connector" as const, connector: "site-1", name: "Site", tool, sent },
+    },
+    answer: true,
+  });
+  return withRig(
+    scriptAgent({
+      version: 1,
+      steps: [
+        { action: "prompt", text: "*" },
+        { action: "event", event: { type: "turn_start" } },
+        ask("find", "1"),
+        ask("find", "2"),
+        ask("write", "1"),
+        { action: "event", event: { type: "turn_end" } },
+      ],
+    }),
+    async (rig) => {
+      const asked = () => rig.events.filter((e) => e.event === "agent.dialog");
+      const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
+      await rig.call("agent.prompt", { sessionId, text: "go" });
+      for (const [count, scope] of [
+        [1, "project"],
+        [2, undefined],
+      ] as const) {
+        await rig.until(() => asked().length === count);
+        const last = asked().at(-1)?.data as { dialogId: string } | undefined;
+        await rig.call("agent.dialog.answer", {
+          sessionId,
+          dialogId: String(last?.dialogId),
+          answer: scope === undefined ? true : { approved: true, remember: { scope } },
+        });
+      }
+      await rig.until(() => lastState(rig, sessionId) === "idle");
+      assert.equal(asked().length, 2);
+      const [kept] = (await rig.call("notebook.permissions.list", {})).permissions;
+      assert.deepEqual([kept?.kind, kept?.tool], ["connector", "site-1/find"]);
+      await rig.call("notebook.permissions.forget", {
+        kind: "connector",
+        scope: "project",
+        tool: "site-1/find",
+      });
+      assert.deepEqual((await rig.call("notebook.permissions.list", {})).permissions, []);
+    },
+  );
+});
+
 test("a permission given for the session is not asked again in it, one for the project not even in another, and nothing like it is let through", () => {
   const command = (reads: string[]) => ({
     kind: "command" as const,

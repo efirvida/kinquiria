@@ -27,7 +27,8 @@ export type ModelState =
   | { readonly state: "ready"; readonly local: boolean }
   | { readonly state: "loading" | "checking" | "failed"; readonly reason: string };
 const LOOPBACK = ["127.0.0.1", "localhost", "[::1]"];
-const onThisComputer = (baseUrl: string): boolean => LOOPBACK.includes(new URL(baseUrl).hostname);
+export const onThisComputer = (baseUrl: string): boolean =>
+  LOOPBACK.includes(new URL(baseUrl).hostname);
 
 /** Sign-in with a subscription account. Real implementation: the driver's Pi OAuth, tokens in an owner-only file. */
 export interface SubscriptionPort {

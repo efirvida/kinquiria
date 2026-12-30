@@ -9,6 +9,7 @@ import { dirname, join } from "node:path";
 import type { CatalogEntry } from "@kinquiria/driver/catalog";
 import { appConfigHome, appDataHome, credentialsFile, listPrice } from "@kinquiria/harness";
 import { lookForVersion } from "./app-version.js";
+import { createConnectors } from "./connectors.js";
 import { createCredentialsStore } from "./credentials.js";
 import { createDisk } from "./disk.js";
 import { createDispatcher, createListeners, type WorkbenchServer } from "./dispatch.js";
@@ -199,6 +200,12 @@ export function createApplicationServices(
     emit: updated,
   });
   // The Engram that keeps what the agent remembers (ADR-0024).
+  const connectors = createConnectors({
+    configDir,
+    secretsPath: join(dirname(credentialsPath), "connector-keys.json"),
+    online: () => options.providerNetwork?.online() ?? false,
+    emit,
+  });
   const engram = createEngram({
     home: join(dataDir, "tools", "engram"),
     data: join(dataDir, "memory"),
@@ -354,6 +361,7 @@ export function createApplicationServices(
       await lean.remove();
       return {};
     },
+    ...connectors.handlers,
     "memory.engram.download": (params: P<"memory.engram.download">) => engram.download(params),
     "memory.engram.cancel": (params: P<"memory.engram.cancel">) => engram.cancel(params),
     "memory.engram.remove": async () => {
@@ -452,6 +460,7 @@ export function createApplicationServices(
     pandoc,
     lean,
     engram,
+    connectors,
     environments,
     usage,
     async close(): Promise<void> {
@@ -462,6 +471,7 @@ export function createApplicationServices(
       await pandoc.close();
       await lean.close();
       await engram.close();
+      await connectors.close();
     },
   };
 }

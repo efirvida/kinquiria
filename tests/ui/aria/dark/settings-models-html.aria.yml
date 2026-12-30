@@ -216,6 +216,16 @@
   - region "Usage this month":
     - heading "Usage this month" [level=2]
     - group: /\d+\.\d+ M tokens · about \$\d+\.\d+ by kind of work/
-  - group: Advanced Other agents, memory
+  - region "Work from another program":
+    - heading "Work from another program" [level=2]
+    - paragraph: Claude Code, Codex, OpenCode and others can work with this project from their own window. What they read here goes to the service that each one uses.
+    - paragraph: What they may do
+    - paragraph: Nothing in this project is given to another program.
+    - combobox "What they may do":
+      - option "Nothing" [selected]
+      - option "Read"
+      - option "Read and suggest"
+      - option "Read, suggest and run analyses"
+  - group: Advanced Memory
 - contentinfo "Status bar":
   - button "2 running"

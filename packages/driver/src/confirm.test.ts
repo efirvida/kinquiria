@@ -160,3 +160,9 @@ test("a line and a copy of another computer are shown whole, or not taken for a 
   assert.deepEqual(permissionOffer({ permission: there }), there);
   assert.equal(permissionOffer({ permission: { ...copy, bytes: "2" } }), undefined);
 });
+
+test("a tool of another program is shown with what is sent to it, or not taken for a permission", () => {
+  const use = { kind: "connector", connector: "a-1", name: "A", tool: "find", sent: "{}" };
+  assert.deepEqual(permissionOffer({ permission: { ...use, leftOut: 0 } }), use);
+  assert.equal(permissionOffer({ permission: { ...use, sent: { a: 1 } } }), undefined);
+});

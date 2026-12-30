@@ -6,6 +6,7 @@
  * answer is the only way a permission is ever granted. Edits and runs are remembered separately.
  */
 import type { JobPermission } from "./computer-tools.js";
+import type { ConnectorPermission } from "./connector-tools.js";
 import type { CopyPermission, LinePermission } from "./folder-tools.js";
 import type { AnalysesPermission } from "./results-check-tools.js";
 
@@ -75,7 +76,12 @@ export interface NotebookConfirmUi {
   permit?(
     title: string,
     message: string,
-    permission: AnalysesPermission | JobPermission | LinePermission | CopyPermission,
+    permission:
+      | AnalysesPermission
+      | ConnectorPermission
+      | JobPermission
+      | LinePermission
+      | CopyPermission,
   ): Promise<boolean>;
 }
 

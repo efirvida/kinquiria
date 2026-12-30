@@ -95,6 +95,7 @@ const ICON: Record<Sort, IconName> = {
   proof: "check-circle",
   jobs: "list-checks",
   "send-job": "terminal",
+  outside: "external",
   other: "sparkle",
 };
 
@@ -144,6 +145,8 @@ function wordsOf(sort: Sort, steps: readonly ToolItem[], running: boolean): stri
       return running
         ? t`Proposing a job for another computer`
         : t`Proposed a job for another computer`;
+    case "outside":
+      return running ? t`Asking another program` : t`Asked another program`;
     case "other":
       return running ? t`Working in the project` : t`Worked in the project`;
   }

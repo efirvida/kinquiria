@@ -6,9 +6,11 @@ import type { AskModel, MemoryAddress, ModelRegistryLike, WorkRoute } from "@kin
 import {
   type CommandEnvironment,
   type ComputersPort,
+  type ConnectorsPort,
   citedExtension,
   commandEnvironmentExtension,
   computerTools,
+  connectorTools,
   type FoldersPort,
   folderTools,
   type GroundedPort,
@@ -165,6 +167,8 @@ export function configuredAgent(options: {
   proofPort?: () => Promise<ProofPort | undefined>;
   /** Other computers (ADR-0087). Nothing while the person has added none. */
   computersPort?: () => ComputersPort | undefined;
+  /** The tools of other programs (ADR-0116). Nothing while the person has added none. */
+  connectorsPort?: () => ConnectorsPort | undefined;
   /** Where the memory of the project answers (ADR-0024). */
   memory?: (() => Promise<MemoryAddress>) | undefined;
   /** Their folders where the person works (ADR-0108). Nothing while there is none. */
@@ -264,6 +268,7 @@ export function configuredAgent(options: {
                       manuscript: options.manuscriptPort?.(conversation.said, conversation.model),
                       suggestions: options.suggestionPort?.(() => conversation.id),
                       reading: options.readingTools?.(conversation),
+                      connectors: options.connectorsPort?.(),
                       cites: conversation.cites,
                     }
                   : {}),
@@ -351,6 +356,7 @@ export function piExtension(ports: {
   scripts?: ScriptPort | undefined;
   proofs?: ProofPort | undefined;
   computers?: ComputersPort | undefined;
+  connectors?: ConnectorsPort | undefined;
   folders?: FoldersPort | undefined;
   commands?: (() => CommandEnvironment | undefined) | undefined;
   permissions?: NotebookPermissions | undefined;
@@ -366,6 +372,7 @@ export function piExtension(ports: {
     scripts,
     proofs,
     computers,
+    connectors,
     folders,
     commands,
     permissions,
@@ -387,6 +394,7 @@ export function piExtension(ports: {
         scripts,
       ),
     proofs && readingExtension(proofTools(proofs)),
+    connectors && readingExtension(connectorTools(connectors)),
     computers && readingExtension(computerTools(computers)),
     folders && readingExtension(folderTools(folders)),
     commands && commandEnvironmentExtension(commands),

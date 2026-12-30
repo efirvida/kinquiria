@@ -17,6 +17,13 @@ export function permissionWords({
       note: t`The calculation it wants to run next needs it.`,
     };
   }
+  if (permission.kind === "connector") {
+    const { name, tool } = permission;
+    return {
+      title: t`May the agent use ${tool} of ${name}?`,
+      note: t`It is another program: this is what goes to it, and what it answers is marked as coming from outside.`,
+    };
+  }
   if (permission.kind === "analyses") {
     const analyses = permission.analyses.join(", ");
     return {

@@ -129,6 +129,7 @@ function Permission({
       command: t`Allow this command in this session`,
       site: t`Allow this site in this session`,
       analyses: t`Allow it in this session`,
+      connector: t`Allow this tool in this session`,
       job: undefined,
       line: undefined,
       copy: undefined,
@@ -149,6 +150,21 @@ function Permission({
         <pre className="ag-command">
           <code>{permission.command}</code>
         </pre>
+      )}
+      {permission?.kind === "connector" && (
+        <>
+          <pre className="ag-command">
+            <code>{permission.sent}</code>
+          </pre>
+          {permission.leftOut !== undefined && (
+            <p className="meta">
+              {plural(permission.leftOut, {
+                one: "# more line is not shown",
+                other: "# more lines are not shown",
+              })}
+            </p>
+          )}
+        </>
       )}
       {permission?.kind === "job" && <JobSent job={permission} />}
       {permission?.kind === "copy" && permission.moved === true && <Moved />}
@@ -181,6 +197,9 @@ function Permission({
             <option value="session">{inSession}</option>
             {permission.kind === "site" && (
               <option value="project">{t`Always allow this site in this project`}</option>
+            )}
+            {permission.kind === "connector" && (
+              <option value="project">{t`Always allow this tool in this project`}</option>
             )}
           </select>
         </div>

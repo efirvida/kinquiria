@@ -226,7 +226,8 @@ test.describe("with a scripted agent", () => {
 
     await send(page, PROMPT);
     // agent.html groups a whole turn under one head: the person's message, one agent block, the dialog.
-    const items = convo(page).locator(".col > *");
+    // The offer to search by meaning comes when the computer has said what it has, and is tried on its own.
+    const items = convo(page).locator(".col > :not(.ag-offer)");
     await expect(items).toHaveCount(3);
     await expect(items).toContainText([
       PROMPT,

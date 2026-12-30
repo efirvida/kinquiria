@@ -12,6 +12,7 @@ import { citationsMethods } from "./citations-methods.js";
 import { CITING_METHODS } from "./citing-methods.js";
 import { COLUMNS_EVENTS, COLUMNS_METHODS } from "./columns-methods.js";
 import { COMPUTERS_EVENTS, COMPUTERS_METHODS } from "./computers-methods.js";
+import { CONNECTORS_EVENTS, CONNECTORS_METHODS } from "./connectors-methods.js";
 import { DEPOSIT_EVENTS, DEPOSIT_METHODS } from "./deposit-methods.js";
 import { DISCOVER_EVENTS, DISCOVER_METHODS, discoverWork } from "./discover-methods.js";
 import { ENVIRONMENTS_EVENTS, ENVIRONMENTS_METHODS } from "./environments-methods.js";
@@ -107,6 +108,7 @@ export const METHODS = {
   ...PROVIDERS_METHODS,
   ...SCRIPTS_METHODS,
   ...COMPUTERS_METHODS,
+  ...CONNECTORS_METHODS,
   ...JOBS_METHODS,
   ...SETTINGS_METHODS,
   ...SHARING_METHODS,
@@ -160,6 +162,7 @@ export const EVENTS = {
   ...PROVIDERS_EVENTS,
   ...SCRIPTS_EVENTS,
   ...COMPUTERS_EVENTS,
+  ...CONNECTORS_EVENTS,
   ...FOLDERS_EVENTS,
   ...JOBS_EVENTS,
   ...RESULTS_CHECK_EVENTS,

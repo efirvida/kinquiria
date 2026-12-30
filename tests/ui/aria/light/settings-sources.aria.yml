@@ -58,4 +58,4 @@
       - paragraph: Search by meaning
       - paragraph: Finds passages that say the same in other words, or in another language. Without it, search matches words only.
       - button "Download the search model…": Download…
-- group: Advanced Terms, publisher rules
+- group: Advanced Terms, publisher rules, connectors

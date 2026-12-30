@@ -73,3 +73,10 @@ The list of allowances still named elements that were drawn and that no unit was
 | Accepting evidence that the agent marked in a PDF (*Review* of the reader) | "Find evidence in this PDF" asks the agent, which answers with the words and their page. The person reads the passage there and uses it as evidence with the bar that every passage has, so there is one way and not two. |
 | The page of two readings of a claim, side by side | The panel of reviewers (ADR-0079) does it with readers that do not see each other and a third that compares them. |
 | The open problems inside a theme | They are in Claims, once. A theme says how many its references state and leads to them (ADR-0017). |
+| A list of sites and of folders for the commands of the agent | Every command says which files and which sites it uses, and the person is asked with them in front (ADR-0042). A list that stays would give to commands of tomorrow what nobody read. An answer can still be remembered, and forgotten, in the same page. |
+| "How isolation works" | Its first line says what is isolated and what is not, and the application checks again by itself. |
+| Which reader reads each part of a PDF; a reader outside this computer | The application has one reader, and what it could not read is said in the PDF itself. A printed table and a formula are read by the model that the person already uses, asked each time. |
+| "Keyword variants suggested by the model", in Settings | It is work on the vocabulary and is in Library, where the suggestions are. |
+| "How well the agent does" in a review | It needs works that two people decided, which one person's project does not have. The protocol says that it is not measured, and the report how often the person changed what the agent said. |
+| "Other agents" | Another program works with a project from its own window, and what it may do is in the same page (ADR-0083). |
+| File viewers to install | Those there are come with the application: a file opens, and nothing is installed first. |

@@ -209,7 +209,7 @@ type Answer = Methods["notebook.permissions.list"]["result"]["permissions"][numb
 /** What an answer allows, in words: "Run cells in fatigue.ipynb". */
 function useAnswerWords() {
   const { t } = useLingui();
-  return ({ kind, scope, notebook = "", site = "" }: Answer): string => {
+  return ({ kind, scope, notebook = "", site = "", tool = "" }: Answer): string => {
     const name = notebook.split("/").at(-1) ?? notebook;
     const where =
       scope === "notebook"
@@ -228,6 +228,10 @@ function useAnswerWords() {
         return t`Edit scripts ${where}`;
       case "restart":
         return t`Restart the kernel ${where}`;
+      case "connector": {
+        const [program = "", use = ""] = tool.split(/\/(.*)/s);
+        return t`Use ${use} of ${program.replace(/-[0-9a-f]{6}$/, "")} ${where}`;
+      }
       case "site":
         return t`Connect to ${site} ${where}`;
     }
@@ -256,12 +260,13 @@ function Remembered() {
   };
   const forget = (gone: { answers?: readonly Answer[]; places?: readonly Place[] }) =>
     void run(async () => {
-      for (const { kind, scope, notebook, site } of gone.answers ?? [])
+      for (const { kind, scope, notebook, site, tool } of gone.answers ?? [])
         await bridge.request("notebook.permissions.forget", {
           kind,
           scope,
           ...(notebook === undefined ? {} : { notebook }),
           ...(site === undefined ? {} : { site }),
+          ...(tool === undefined ? {} : { tool }),
         });
       if (gone.places !== undefined && gone.places.length > 0)
         await bridge.request("settings.set", {

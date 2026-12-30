@@ -78,6 +78,15 @@ export type PermissionOffer =
       leftOut?: number;
       moved?: boolean;
     }
+  /** A tool of another program, and what is sent to it. */
+  | {
+      kind: "connector";
+      connector: string;
+      name: string;
+      tool: string;
+      sent: string;
+      leftOut?: number;
+    }
   /** Something of there, copied into the project; with `there`, of the project to there. */
   | {
       kind: "copy";

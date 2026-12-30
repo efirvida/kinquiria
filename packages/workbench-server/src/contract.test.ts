@@ -242,6 +242,8 @@ const needsKernel = (name: string) =>
   name.startsWith("console.") ||
   name.startsWith("jobs.") ||
   name.startsWith("computers.") ||
+  // connectors.test.ts calls them over programs that stand in for the real ones.
+  name.startsWith("connectors.") ||
   // The files of another computer: far-folders.test.ts reads them from one that answers here.
   name.startsWith("folders.") ||
   [

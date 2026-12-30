@@ -152,6 +152,23 @@ function copyOffer(offer: Record<string, unknown>): PermissionOffer | undefined 
     : undefined;
 }
 
+function connectorOffer(offer: Record<string, unknown>): PermissionOffer | undefined {
+  const { connector, name, tool, sent, leftOut } = offer;
+  return typeof connector === "string" &&
+    typeof name === "string" &&
+    typeof tool === "string" &&
+    typeof sent === "string"
+    ? {
+        kind: "connector",
+        connector,
+        name,
+        tool,
+        sent,
+        ...(typeof leftOut === "number" && leftOut > 0 ? { leftOut } : {}),
+      }
+    : undefined;
+}
+
 /** What a tool said its permission is about, or `undefined` when it said nothing or it is malformed. */
 export function permissionOffer(options: unknown): PermissionOffer | undefined {
   const offer = isRecord(options) ? options.permission : undefined;
@@ -163,6 +180,7 @@ export function permissionOffer(options: unknown): PermissionOffer | undefined {
   if (offer.kind === "job") return jobOffer(offer);
   if (offer.kind === "line") return lineOffer(offer);
   if (offer.kind === "copy") return copyOffer(offer);
+  if (offer.kind === "connector") return connectorOffer(offer);
   const { kind, command, seconds, reads, writes, sites } = offer;
   if (kind !== "command" || typeof command !== "string" || typeof seconds !== "number")
     return undefined;

@@ -110,37 +110,6 @@
               <li><div class="grow"><p class="row-title">Go to Analysis to open a notebook</p><p class="meta">Without asking</p></div><div class="acts"><button class="btn btn-sm btn-ghost" type="button" data-drop aria-label="Forget: go to Analysis to open a notebook">Forget</button></div></li>
             </ul>
           </section>
-          <details class="adv is-folded" id="adv">
-            <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Advanced</span><span class="meta hint">Hosts, folders, how isolation works</span></summary>
-            <details class="adv-row is-folded" id="hosts">
-              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Hosts the agent’s commands can reach</span><span class="meta hint">5</span></summary>
-              <div class="adv-body">
-            <ul class="rows card" aria-label="Hosts">
-              <li><div class="grow"><p class="row-title">pypi.org</p><p class="meta">Python packages · included</p></div></li>
-              <li><div class="grow"><p class="row-title">conda.anaconda.org</p><p class="meta">Packages of conda-forge · included</p></div></li>
-              <li><div class="grow"><p class="row-title">api.crossref.org</p><p class="meta">Data of a DOI · included</p></div></li>
-              <li><div class="grow"><p class="row-title">arxiv.org</p><p class="meta">Added by you, Oct 14</p></div><div class="acts"><button class="btn btn-sm btn-ghost" type="button" data-drop aria-label="Remove arxiv.org">Remove</button></div></li>
-              <li><div class="grow"><p class="row-title">zenodo.org</p><p class="meta">The agent asked, you allowed it on Oct 22: a dataset</p></div><div class="acts"><button class="btn btn-sm btn-ghost" type="button" data-drop aria-label="Remove zenodo.org">Remove</button></div></li>
-            </ul><p class="meta">Any other host is blocked, and the agent asks you.</p><div class="adv-foot"><button class="btn btn-sm" type="button" data-open=dlg-host><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add a host…</button></div>
-              </div>
-            </details>
-            <details class="adv-row is-folded" id="folders">
-              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Folders the agent’s commands can use</span><span class="meta hint">2</span></summary>
-              <div class="adv-body">
-            <ul class="rows card" aria-label="Folders">
-              <li><div class="grow"><p class="row-title"><span class="mono">~/research/blade-fatigue-study</span></p><p class="meta">This project · read and write</p></div></li>
-              <li><div class="grow"><p class="row-title"><span class="mono">~/data/shared</span></p><p class="meta">Added by you, Oct 3, for this project · read only</p></div><div class="acts"><button class="btn btn-sm btn-ghost" type="button" data-drop aria-label="Remove ~/data/shared">Remove</button></div></li>
-              <li><div class="grow"><p class="row-title"><span class="mono">~/.ssh</span>, <span class="mono">~/.aws</span></p><p class="meta">Keys and passwords · never, even inside a folder you add</p></div><div class="acts"><span class="always"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Never</span></div></li>
-            </ul><div class="adv-foot"><button class="btn btn-sm" type="button" data-say="Choose a folder. It is added to read only."><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Add a folder…</button></div>
-              </div>
-            </details>
-            <details class="adv-row is-folded" id="how">
-              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">How isolation works</span><span class="meta hint">checked today at 09:12</span></summary>
-              <div class="adv-body">
-<dl class="ask-facts"><div><dt>Program</dt><dd>bubblewrap 0.9.0</dd></div><div><dt>Network</dt><dd>only through the list of hosts</dd></div><div><dt>Files</dt><dd>only the folders in the list</dd></div></dl><p class="meta">Calls to your model provider are made by the application itself and are not in the list of hosts.</p><div class="adv-foot"><button class="btn btn-sm" type="button" data-say="Checked now: it works."><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Check again</button></div>
-              </div>
-            </details>
-          </details>
         </div>
       </div>
     </main>
@@ -149,13 +118,6 @@
   <footer class="statusbar" aria-label="Status bar"><div></div><div></div></footer>
 </div>
 
-<div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-host" role="dialog" aria-modal="true" aria-labelledby="dlg-host-t">
-  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-  <h2 class="dialog-title" id="dlg-host-t">Add a host</h2>
-  <label class="field-label" for="host-name">Host</label><input class="input mono" id="host-name" type="text" placeholder="data.example.org" data-first>
-  <label class="field-label" for="host-why">Why (optional)</label><input class="input" id="host-why" type="text">
-  <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" data-close>Add</button></div>
-</section></div>
 <div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-isolate" role="dialog" aria-modal="true" aria-labelledby="dlg-isolate-t">
   <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   <h2 class="dialog-title" id="dlg-isolate-t">Let the agent’s commands run isolated</h2>

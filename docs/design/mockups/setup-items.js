@@ -24,9 +24,7 @@
     meaning: { name: 'the search model', title: 'Search by meaning', need: 'Finds passages that say the same in other words, or in another language. Without it, search matches words only.', ready: 'All 2,351 passages are prepared',
       what: 'The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it. Your library is prepared while you work.', from: 'huggingface.co', size: '218 MB', choices: MODELS, without: 'Until then, search matches words only.' },
     lean: { name: 'Lean', title: 'Proofs', need: 'Checking a derivation needs Lean and Mathlib, its library of mathematics.', ready: 'Lean 4.37.1 with Mathlib · in the application’s folder', own: 'Lean 4.37.1 · your own copy, never changed by the application',
-      what: 'Lean checks a derivation step by step, from the hypotheses you write to the conclusion. It says nothing about whether the hypotheses hold for your data.', from: 'github.com and the store of Mathlib', size: '1.1 GB', disk: '10.3 GB', without: 'Until then, Lean files open as text.' },
-    grobid: { name: 'GROBID', title: 'GROBID', need: 'Reads the reference list of a PDF best. Runs on this computer.', ready: 'Runs on this computer',
-      what: 'GROBID reads a PDF into sections and references. It runs on this computer; nothing is uploaded.', from: 'github.com', size: '640 MB', disk: '1.4 GB', without: 'Until then, the built-in reader is used.' },
+      what: 'Lean checks a derivation step by step, from the hypotheses you write to the conclusion. It says nothing about whether the hypotheses hold for your data.', from: 'github.com and the store of Mathlib', size: '1.1 GB', disk: '10.3 GB', without: 'Until then, Lean files open as text.' }
   };
   const icon = (n) => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const rows = [...document.querySelectorAll('[data-setup]')];

@@ -67,6 +67,7 @@ import type {
   Methods,
   WorkKind,
 } from "./methods.js";
+import type { Always } from "./notebook-permissions.js";
 import { citedIn, databasesOf, type ReadItem, readBy, readOrigins } from "./origins.js";
 import type { WorkbenchEvent } from "./protocol.js";
 import { WORK_LABELS } from "./routing.js";
@@ -202,6 +203,17 @@ const toolOf = (name: string, input?: unknown) => {
   return { tool: clean(name), does, ...(place === undefined ? {} : { place }) };
 };
 
+type Offer = NonNullable<Extract<DialogRequest, { kind: "confirm" }>["permission"]>;
+/** What can be allowed for good in the project. */
+const alwaysOf = (asked: Offer): Always | undefined =>
+  asked.kind === "site"
+    ? { kind: "site", site: asked.site }
+    : asked.kind === "connector"
+      ? { kind: "connector", tool: `${asked.connector}/${asked.tool}` }
+      : undefined;
+/** What an answer for the session covers. */
+const allowedOf = (asked: Offer): string => JSON.stringify(alwaysOf(asked) ?? asked);
+
 export function createAgentService(options: {
   agent: AgentOptions | undefined;
   now: () => Date;
@@ -209,8 +221,8 @@ export function createAgentService(options: {
   /** Where conversations are kept between runs; without it they live only as long as the server. */
   sessionsDir?: string;
   sessionRun?(sessionId: string): AgentSession["run"];
-  /** The sites the person lets the agent reach from this project (ADR-0052); without it, each is asked. */
-  sites?: { allowsSite(site: string): boolean; grantSite(site: string): unknown };
+  /** What the person lets the agent use for good in this project (ADR-0052); without it, each is asked. */
+  sites?: { allowsAlways(what: Always): boolean; grantAlways(what: Always): unknown };
   /** The libraries and notes a grounded session can answer from. Absent: no session can be grounded. */
   sources?: GroundedSources;
   /** The name of a kept figure or table, for an answer that names it. A claim is named by its id. */
@@ -838,13 +850,17 @@ export function createAgentService(options: {
     }
   };
 
-  /** What the person allowed is that command with those files and sites, or that site; nothing like it. */
+  /**
+   * What the person allowed is that command with those files and sites, that site, or that tool of another program whatever is
+   * sent to it; nothing like it.
+   */
   const permitted = (session: Session, request: DialogRequest): boolean => {
     const asked = request.kind === "confirm" ? request.permission : undefined;
     if (asked === undefined) return false;
+    const always = alwaysOf(asked);
     return (
-      session.allowed.has(JSON.stringify(asked)) ||
-      (asked.kind === "site" && options.sites?.allowsSite(asked.site) === true)
+      session.allowed.has(allowedOf(asked)) ||
+      (always !== undefined && options.sites?.allowsAlways(always) === true)
     );
   };
   const remember = (session: Session, request: DialogRequest, answer: DialogAnswer): void => {
@@ -860,8 +876,9 @@ export function createAgentService(options: {
     )
       return;
     const scope = answer.remember?.scope;
-    if (scope === "session") session.allowed.add(JSON.stringify(asked));
-    if (scope === "project" && asked.kind === "site") options.sites?.grantSite(asked.site);
+    if (scope === "session") session.allowed.add(allowedOf(asked));
+    const always = alwaysOf(asked);
+    if (scope === "project" && always !== undefined) options.sites?.grantAlways(always);
   };
 
   const onDialog =

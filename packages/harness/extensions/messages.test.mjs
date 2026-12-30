@@ -13,6 +13,7 @@ const packages = join(here, "../..");
 /** Where an object may hold fields that the schema does not name, and what checks them instead. */
 const OPEN = {
   "capability_call $.arguments": "the schema of the tool that is called",
+  "connectors_call $.arguments": "the program that is called, with the schema that it gives in connectors_read",
   "evidence_verify_locator $.locator.selectors[]": "validateLocator",
   "ledger_record_checks $.checks[]": "validateCheck",
   "library_sources $.where": "the filter reader, which names the field or the operator it does not know",
@@ -35,7 +36,7 @@ async function allTools() {
   harness.notebookExtension(port, {}, port)(pi);
   harness.manuscriptExtension(port)(pi);
   harness.suggestionExtension(port)(pi);
-  harness.readingExtension([...harness.claimTools(port), ...harness.keptTools(port)])(pi);
+  harness.readingExtension([...harness.claimTools(port), ...harness.keptTools(port), ...harness.connectorTools(port)])(pi);
   return [...tools.values()];
 }
 

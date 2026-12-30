@@ -100,6 +100,15 @@ const commandScript = asks(
   },
   true,
 );
+const connectorScript = asks(
+  {
+    kind: "confirm",
+    title: "Use find_material of Materials?",
+    message: "This is sent to it.",
+    permission: { kind: "connector", connector: "materials-1", name: "Materials", tool: "find_material", sent: '{\n  "name": "E-glass / epoxy, 0/90"\n}' },
+  },
+  true,
+);
 const runScript = asks(
   {
     kind: "confirm",
@@ -240,6 +249,7 @@ const STATES: Record<string, State> = {
   works: { session: LIMIT, last: [LIMIT, offers(PROPOSED)], hash: "#import" },
   question: research,
   command: { session: LIMIT, last: [LIMIT, commandScript], hash: "#permission" },
+  connector: { session: LIMIT, last: [LIMIT, connectorScript], hash: "#connector" },
   run: { session: FIT, fit: runScript, hash: "#command" },
   again: { session: FIT, fit: againScript, hash: "#again" },
   job: { session: FIT, fit: jobScript(PACKAGES), hash: "#job" },
@@ -361,7 +371,7 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
       await row(page, state.session);
       await expect(page.getByRole("heading", { level: 1, name: state.session, exact: true })).toBeVisible();
     }
-    if (state.last !== undefined) await expect(page.getByRole("group", { name: /load ratio|mendeley/ }).or(page.getByRole("region", { name: /fatigue limit of|qc\.py|to your library/ }))).toBeVisible();
+    if (state.last !== undefined) await expect(page.getByRole("group", { name: /load ratio|mendeley|find_material/ }).or(page.getByRole("region", { name: /fatigue limit of|qc\.py|to your library/ }))).toBeVisible();
     if (state.busy === true) {
       await ask(app, "Units of the coupons");
       const last = page.getByRole("option").filter({ hasText: "Units of the coupons" });

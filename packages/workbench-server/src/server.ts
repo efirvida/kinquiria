@@ -1313,6 +1313,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
         memory: options.memory === undefined ? engram.address : undefined,
         proofPort: proofs.port,
         computersPort: remote.port,
+        connectorsPort: application.connectors.port,
         foldersPort: remote.foldersPort,
         commandEnvironment: () => environments.commandEnvironment(),
         ...agentPorts,

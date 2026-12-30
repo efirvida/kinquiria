@@ -309,6 +309,17 @@ const permission = tagged("kind", {
     sites: array(str()),
   }),
   site: object({ kind: lit("site"), site: nonEmpty() }),
+  // A tool of another program (ADR-0116): `sent` is what goes to it.
+  connector: object(
+    {
+      kind: lit("connector"),
+      connector: nonEmpty(),
+      name: nonEmpty(),
+      tool: nonEmpty(),
+      sent: str(),
+    },
+    { leftOut: int() },
+  ),
   analyses: object({ kind: lit("analyses"), analyses: array(str()) }),
   // A job for another computer (ADR-0087): `code` is what runs there, and `moved` that a file changed since it was asked.
   job: object(

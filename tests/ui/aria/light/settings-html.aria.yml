@@ -104,6 +104,5 @@
         - paragraph: Go to Analysis to open a notebook
         - paragraph: Without asking
         - 'button "Forget: go to Analysis to open a notebook"'
-  - group: Advanced Hosts, folders, how isolation works
 - contentinfo "Status bar":
   - button "2 running"

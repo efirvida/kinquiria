@@ -8,6 +8,7 @@ import { desktop, isDesktop } from "../../bridge/native";
 import { SetupItem } from "../../setup/SetupItem";
 import { useSetup } from "../../setup/useSetup";
 import { Icon } from "../../ui/Icon";
+import { Connectors } from "./Connectors";
 import {
   Advanced,
   Block,
@@ -670,9 +671,10 @@ export function Library() {
       <Services />
       <Contact />
       {!closed && <SearchIndex />}
-      <Advanced page="sources" hint={t`Terms, publisher rules`}>
+      <Advanced page="sources" hint={t`Terms, publisher rules, connectors`}>
         <Terms />
         {!closed && <PublisherRules />}
+        <Connectors />
       </Advanced>
     </>
   );

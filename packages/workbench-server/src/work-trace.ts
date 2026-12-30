@@ -15,6 +15,7 @@ export const WORK_DOES = [
   "proof",
   "jobs",
   "send-job",
+  "outside",
   "other",
 ] as const;
 export const WORK_PLACES = [
@@ -44,6 +45,7 @@ export const WORK_DONE = [
   "proof",
   "jobs",
   "send-job",
+  "outside",
   "build",
 ] as const;
 type Does = (typeof WORK_DOES)[number];
@@ -84,6 +86,7 @@ const TOOLS: readonly (readonly [RegExp, ToolWork])[] = [
   [/^(compute_execute|bash)$/, { does: "run" }],
   [/^proof_check$/, { does: "proof", step: "proof" }],
   [/^computers_read$/, { does: "jobs", step: "jobs" }],
+  [/^connectors_/, { does: "outside", step: "outside" }],
   [/^folders_read$/, look("files", "read")],
   [/^folders_run$/, { does: "run", step: "run-script" }],
   [/^folders_copy$/, { does: "write" }],

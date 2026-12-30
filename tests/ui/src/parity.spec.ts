@@ -300,7 +300,6 @@ for (const pair of [...screens, ...withoutModel]) {
       // A message that comes and goes on its own is not part of these pages; on a slow computer it is still there.
       if (placed !== undefined || pair.screen.startsWith("environments")) await page.addStyleTag({ content: ".workbench > .toasts { display: none; }" });
       await page.evaluate(() => document.fonts.ready);
-      if (process.env.PARITY_FOLDS) for (const side of [mockup, page]) await openFolds(side);
       // PARITY_SHOTS=<dir> saves the app and the mockup for a person to look at side by side.
       if (process.env.PARITY_SHOTS) {
         const slug = titleOf(pair).replaceAll(" ", "-");
@@ -313,6 +312,8 @@ for (const pair of [...screens, ...withoutModel]) {
         await page.screenshot({ path: join(process.env.PARITY_SHOTS, `${slug}-app-${info.project.name}.png`) });
         await mockup.screenshot({ path: join(process.env.PARITY_SHOTS, `${slug}-mockup-${info.project.name}.png`) });
       }
+      // After the pictures, which show the screen as it is found.
+      for (const side of [mockup, page]) await openFolds(side);
       const infoResult = await app.call("app.info", {}) as { projectName: string };
       const mock = await inventory(mockup, infoResult.projectName);
       const actual = await inventory(page, infoResult.projectName, { ...allMockupSymbols(), ...mock.symbols });

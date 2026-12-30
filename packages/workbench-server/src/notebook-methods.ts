@@ -328,11 +328,19 @@ export const NOTEBOOK_METHODS = {
       permissions: array(
         object(
           {
-            kind: oneOf(["run", "edit", "run-script", "edit-script", "restart", "site"]),
+            kind: oneOf([
+              "run",
+              "edit",
+              "run-script",
+              "edit-script",
+              "restart",
+              "site",
+              "connector",
+            ]),
             scope: oneOf(["notebook", "project", "everywhere"]),
             grantedAt: nonEmpty(),
           },
-          { notebook: nonEmpty(), site: nonEmpty() },
+          { notebook: nonEmpty(), site: nonEmpty(), tool: nonEmpty() },
         ),
       ),
     }),
@@ -340,10 +348,10 @@ export const NOTEBOOK_METHODS = {
   "notebook.permissions.forget": {
     params: object(
       {
-        kind: oneOf(["run", "edit", "run-script", "edit-script", "restart", "site"]),
+        kind: oneOf(["run", "edit", "run-script", "edit-script", "restart", "site", "connector"]),
         scope: oneOf(["notebook", "project", "everywhere"]),
       },
-      { notebook: nonEmpty(), site: nonEmpty() },
+      { notebook: nonEmpty(), site: nonEmpty(), tool: nonEmpty() },
     ),
     result: object({ forgotten: bool() }),
   },

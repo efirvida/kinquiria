@@ -32,6 +32,12 @@
     - button /\d+ %/
     - button /\d+ %/
     - button /\d+ %/
+  - paragraph: Letters of the interface
+  - paragraph: Menus, lists and panels. What you read and write keeps its own.
+  - group "Letters of the interface":
+    - button "IBM Plex Sans" [pressed]
+    - button "IBM Plex Serif"
+    - button "System"
   - group "Sample of the interface at the chosen size": Blade fatigue study 3 files manuscript.tex
 - region "Editor font size":
   - heading "Editor font size" [level=2]
@@ -60,4 +66,11 @@
     - text: "/\\\\section\\{Method\\} \\$\\\\sigma_a = 3\\.1\\$ % fit def load\\(n\\): \"B1\" \\d+ High contrast dark High contrast Dark background · Every colour at least 7:1/"
   - img "Preview of LaTeX and Python in the chosen scheme and size": "/manuscript\\.tex 1 % Fatigue life, coupon batch B1 2 \\\\begin\\{equation\\} 3 N_f = C\\\\,\\\\Delta\\\\sigma\\^\\{-m\\} \\\\label\\{eq:basquin\\} 4 \\\\end\\{equation\\} 5 See \\\\cite\\{basquin1910\\} and \\\\ref\\{eq:basquin\\}\\. fit\\.py 1 # Fit the S-N curve 2 def fit\\(cycles, stress\\): 3 m, c = np\\.polyfit\\(np\\.log10\\(cycles\\), stress, 1\\) 4 return \\{\"m\": m, \"c\": c, \"n\": \\d+\\}/"
   - paragraph: /Light, \d+ px\./
-- group: Advanced More colour schemes, reset
+- region "PDF pages":
+  - heading "PDF pages" [level=2]
+  - paragraph: Colours of the page
+  - paragraph: With a dark theme, pages turn dark too. Figures keep their colours, and so do exports and prints.
+  - group "Colours of PDF pages":
+    - button "Follow the theme" [pressed]
+    - button "As printed"
+- group: Advanced More colour schemes, high contrast, reset
