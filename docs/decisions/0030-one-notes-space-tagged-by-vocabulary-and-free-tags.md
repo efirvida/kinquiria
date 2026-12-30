@@ -150,3 +150,8 @@ Accepted here means the design intent is accepted (README of this folder). By th
 - **Free tags** are listed after the vocabulary's in the filters, under *Your own tags*. One that is only like a word of the vocabulary says so in Details.
 - **The proposed state** (decisions 3 and 9): the agent's tool `note_suggest_tags` writes `.kinquiria/proposals/note-tags.jsonl` and never the note. The person accepts or rejects each in Details. A suggestion goes when the words of the note change; a rejected one is not asked again.
 - **Promotion** (decision 4): *Add “x” to the vocabulary…* sends the tag to the review queue of the library (`vocabulary/tag-proposals.jsonl`). Accepting makes it a keyword of the library and of the project and ties the notes that have it; undoing withdraws the keyword and frees them.
+
+## As built, 2026-12-30
+
+- **The agent filters by tag** (decision 9): `workspace_search` takes `tags`, with words or without them, and gives the notes that have all of them. A tag is the same however it is written, and one of the vocabulary is found by its words.
+- **"Anchored source, claim or cell" (decision 11) has no filter of its own.** "Belongs to" filters by the kind, and the search finds the notes of one source, cell or file by its name, for the name of the place is searched with the text. A list of every source in Filters would be longer than the notes.

@@ -113,6 +113,23 @@ describe("workspace_search", () => {
     assert.ok(second.hits.length >= 5);
   });
 
+  it("filters notes by tag, whatever way the tag is written, with words or without", () => {
+    const note = (name: string, tags: string) =>
+      writeFileSync(
+        join(workspace, name),
+        `---\ntitle: ${name}\ntags: ${tags}\n---\nzebra words\n`,
+      );
+    note("notes/tagged-one.md", '["S-N curve","[[term:thesis/T-1|Fatigue]]"]');
+    note("notes/tagged-two.md", '["s-n curve"]');
+    const ids = (request: { query?: string; tags?: string[] }) =>
+      workspaceSearch({ ...where(), ...request }).hits.map((hit) => hit.id);
+    assert.deepEqual(ids({ tags: ["s-n Curve"] }), ["note:tagged-one", "note:tagged-two"]);
+    assert.deepEqual(ids({ tags: ["s-n curve", "fatigue"] }), ["note:tagged-one"]);
+    assert.deepEqual(ids({ query: "zebra", tags: ["fatigue"] }), ["note:tagged-one"]);
+    assert.deepEqual(ids({ query: "absent", tags: ["fatigue"] }), []);
+    assert.throws(() => ids({}), /at least one word/);
+  });
+
   it("filters by kind", () => {
     const out = workspaceSearch({ ...where(), query: "loading", kinds: ["proposal"] });
     assert.ok(out.hits.length >= 1);

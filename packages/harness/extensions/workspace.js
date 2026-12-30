@@ -32,10 +32,10 @@ function tool(name, label, description, properties, required, run) {
 export default function workspace(pi) {
   pi.registerTool(tool("workspace_search", "Search the workspace",
     "Search notes, proposals, claims and references. Returns one line per hit (id, kind, title, locator, revision), never content; use workspace_read for an item. Paginated with a cursor; 10 hits by default.",
-    { query: string, kinds, scope: { ...string, description: "A workspace-relative file or an id: only it and what links to or from it" }, limit: { type: "integer", minimum: 1, maximum: 50 }, cursor: string },
-    ["query"], (p) => {
+    { query: { ...string, description: "Words to look for. With tags it can be left out: every note that has them" }, kinds, tags: { type: "array", items: string, minItems: 1, uniqueItems: true, description: "Only notes that have all these tags" }, scope: { ...string, description: "A workspace-relative file or an id: only it and what links to or from it" }, limit: { type: "integer", minimum: 1, maximum: 50 }, cursor: string },
+    [], (p) => {
       const found = workspaceSearch(p);
-      return found.total > 0 ? found : { ...found, note: "Only notes, proposals, claims and kept references were searched, not the text of the project's files. A word or a citation key of a manuscript, a .bib or a script is found there with files_search." };
+      return found.total > 0 ? found : { ...found, note: p.tags ? "No note has all these tags and words. Fewer tags find more." : "Only notes, proposals, claims and kept references were searched, not the text of the project's files. A word or a citation key of a manuscript, a .bib or a script is found there with files_search." };
     }));
   pi.registerTool(tool("workspace_read", "Read a workspace item",
     "Read one workspace item under a token cap. A longer item is truncated and returns `next`, the part to ask for to continue. The result says which id and revision were read.",

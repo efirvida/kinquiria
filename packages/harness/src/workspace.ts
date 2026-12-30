@@ -14,7 +14,7 @@ import { join, relative } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import { slashed } from "@kinquiria/core/slashes";
-import { loadCatalogState } from "@kinquiria/library";
+import { loadCatalogState, readTagsField, tagKey, tagLabel } from "@kinquiria/library";
 import { publicNotesOf } from "./note-files.js";
 import { workspacePath } from "./pdf.js";
 import { listProposals } from "./proposals.js";
@@ -32,6 +32,8 @@ export interface WorkspaceItem {
   readonly text: string;
   /** Ids this item links to. */
   readonly links: readonly string[];
+  /** The tags of a note, in words. */
+  readonly tags?: readonly string[];
   /** Extra facts the context card counts (for a proposal: its target and status). */
   readonly meta?: Readonly<Record<string, string>>;
 }
@@ -184,6 +186,7 @@ function noteItem(root: string, notesDir: string, file: string, address = file):
             .map((l) => `> ${l}`)
             .join("\n")}\n\n${body}`,
     links: [...new Set(wikilinks(body))],
+    tags: readTagsField(/^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "").map(tagLabel),
   };
 }
 
@@ -411,8 +414,11 @@ export interface WorkspaceHit {
 /** One line per hit, best first; a cursor continues where the page ended. */
 export function workspaceSearch(
   request: WorkspaceWhere & {
-    readonly query: string;
+    /** With `tags` it can be left out: every note that has them. */
+    readonly query?: string;
     readonly kinds?: readonly WorkspaceKind[];
+    /** Only notes that have all of them (ADR-0030 decision 9). */
+    readonly tags?: readonly string[];
     /** A workspace-relative file, or an id: only that item and items linking to or from it. */
     readonly scope?: string;
     readonly limit?: number;
@@ -420,8 +426,10 @@ export function workspaceSearch(
   },
 ): { hits: readonly WorkspaceHit[]; total: number; next?: string } {
   const index = buildWorkspaceIndex(request);
-  const terms = [...new Set(words(request.query))];
-  if (terms.length === 0) throw new Error("query must contain at least one word");
+  const terms = [...new Set(words(request.query ?? ""))];
+  const tags = (request.tags ?? []).map(tagKey).filter((tag) => tag !== "");
+  if (terms.length === 0 && tags.length === 0)
+    throw new Error("query must contain at least one word, or tags at least one tag");
   const limit = Math.min(
     Math.max(1, Math.floor(request.limit ?? WORKSPACE_LIMITS.defaultHits)),
     WORKSPACE_LIMITS.maxHits,
@@ -439,7 +447,14 @@ export function workspaceSearch(
     );
   };
   const scored = index.items
-    .filter((item) => (!request.kinds || request.kinds.includes(item.kind)) && inScope(item))
+    .filter((item) => {
+      const own = item.tags?.map(tagKey) ?? [];
+      return (
+        (!request.kinds || request.kinds.includes(item.kind)) &&
+        tags.every((tag) => own.includes(tag)) &&
+        inScope(item)
+      );
+    })
     .map((item) => {
       const title = words(item.title);
       const body = words(item.text);
@@ -449,7 +464,7 @@ export function workspaceSearch(
       );
       return { item, score };
     })
-    .filter((s) => s.score > 0)
+    .filter((s) => terms.length === 0 || s.score > 0)
     .sort((a, b) => b.score - a.score || (a.item.id < b.item.id ? -1 : 1));
   const page = scored.slice(offset, offset + limit).map(({ item }) => ({
     id: item.id,
