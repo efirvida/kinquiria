@@ -80,15 +80,15 @@ export function installLatex({ family }: SystemName): string | undefined {
   }
 }
 
-/** What isolates the agent's commands; it exists on Linux only. */
+/** What isolates the agent’s commands, on Linux only: all three are asked for, or nothing runs isolated. */
 export function installBubblewrap({ family }: SystemName): string | undefined {
   switch (family) {
     case "fedora":
-      return "sudo dnf install bubblewrap";
+      return "sudo dnf install bubblewrap socat ripgrep";
     case "debian":
-      return "sudo apt install bubblewrap";
+      return "sudo apt install bubblewrap socat ripgrep";
     case "arch":
-      return "sudo pacman -S bubblewrap";
+      return "sudo pacman -S --needed bubblewrap socat ripgrep";
     default:
       return undefined;
   }

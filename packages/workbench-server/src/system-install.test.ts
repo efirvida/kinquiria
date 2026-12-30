@@ -31,6 +31,11 @@ test("each system gets the command of its own installer, and one that is not kno
   assert.equal(of("win32"), "winget install MiKTeX.MiKTeX");
   assert.equal(of("linux"), undefined);
   assert.equal(installBubblewrap(systemFrom("darwin")), undefined);
+  // Nothing runs isolated with one of the three missing.
+  assert.equal(
+    installBubblewrap(systemFrom("linux", MINT)),
+    "sudo apt install bubblewrap socat ripgrep",
+  );
 });
 
 test("what a LaTeX lacks is installed by who keeps that LaTeX: the system, or TeX Live's own manager", () => {

@@ -223,7 +223,7 @@ function useSteps(on: Readiness, setup: Setup): readonly Step[] {
                     text={
                       isolated
                         ? t`The agent’s commands run isolated.`
-                        : t`The application needs bubblewrap, a small program your system installs.`
+                        : t`The application needs three small programs of your system: bubblewrap, socat and ripgrep.`
                     }
                     end={isolated ? <Ready /> : <Again setup={setup} />}
                   />

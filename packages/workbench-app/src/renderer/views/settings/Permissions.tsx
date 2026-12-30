@@ -28,7 +28,10 @@ function IsolateSteps({ on, onClose }: { on: Readiness; onClose(): void }) {
             Ubuntu 24.04 and later forbid it. In a terminal:
           </Trans>
         ) : (
-          <Trans>The application needs bubblewrap, a small program your system installs.</Trans>
+          <Trans>
+            The application needs three small programs of your system: bubblewrap, socat and
+            ripgrep.
+          </Trans>
         )}
       </p>
       <ol className="set-steps">

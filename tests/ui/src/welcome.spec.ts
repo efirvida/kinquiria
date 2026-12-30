@@ -327,7 +327,7 @@ test("the first start goes step by step: the commands of this system, a LaTeX to
     await shot("guide-pdf-both");
     expect(JSON.parse(await readFile(join(computer.global, "settings.json"), "utf8")).values["manuscript.latex"]).toBe("application");
     await step(/Isolation/);
-    await expect(guide.locator(".command code")).toHaveText("sudo dnf install bubblewrap");
+    await expect(guide.locator(".command code")).toHaveText("sudo dnf install bubblewrap socat ripgrep");
     await shot("guide-isolation");
     // What is installed meanwhile in a terminal is found.
     await isolation(computer);

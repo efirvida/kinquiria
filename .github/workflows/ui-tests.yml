@@ -93,7 +93,7 @@ jobs:
       # Without it the application offers to set the computer up, as it should, and these tests are of one that is ready.
       - name: Install what isolates the commands of the agent
         run: |
-          sudo apt-get install -y bubblewrap
+          sudo apt-get install -y bubblewrap socat ripgrep
           # What the application says to do on this Ubuntu (setup/IsolationSteps.tsx), so it is tried here too.
           printf 'abi <abi/4.0>,\ninclude <tunables/global>\nprofile bwrap /usr/bin/bwrap flags=(unconfined) {\n  userns,\n}\n' | sudo tee /etc/apparmor.d/bwrap
           sudo systemctl reload apparmor

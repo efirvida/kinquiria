@@ -8233,6 +8233,8 @@ msgid "Checking for retractions"
 msgstr ""
 
 #: src/renderer/views/agent/AgentShell.tsx
+#: src/renderer/views/agent/Composer.tsx
+#: src/renderer/views/agent/ModelPick.tsx
 msgid "Checking the agent…"
 msgstr ""
 
@@ -26984,13 +26986,13 @@ msgstr ""
 msgid "The application keeps its own copies. Packages of a notebook are in its <0>environment</0>."
 msgstr ""
 
-#: src/renderer/setup/SetupGuide.tsx
-#: src/renderer/views/settings/Permissions.tsx
-msgid "The application needs bubblewrap, a small program your system installs."
-msgstr ""
-
 #: src/renderer/views/settings/Permissions.tsx
 msgid "The application needs bubblewrap. It is installed, and the system does not let it work: Ubuntu 24.04 and later forbid it. In a terminal:"
+msgstr ""
+
+#: src/renderer/setup/SetupGuide.tsx
+#: src/renderer/views/settings/Permissions.tsx
+msgid "The application needs three small programs of your system: bubblewrap, socat and ripgrep."
 msgstr ""
 
 #: src/renderer/views/files/menus.ts

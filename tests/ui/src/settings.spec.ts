@@ -370,7 +370,7 @@ test("Permissions says when commands cannot run isolated, how to fix it, and che
   const isolation = page.getByRole("list", { name: "Isolation" });
   await expect(isolation).toContainText("So the agent does not run commands.");
   await isolation.getByRole("button", { name: "Show how to fix it…" }).click();
-  await expect(page.getByRole("dialog", { name: "Let the agent’s commands run isolated" })).toContainText("sudo dnf install bubblewrap");
+  await expect(page.getByRole("dialog", { name: "Let the agent’s commands run isolated" })).toContainText("sudo dnf install bubblewrap socat ripgrep");
   await page.getByRole("button", { name: "Done" }).click();
   await isolation.getByRole("button", { name: "Check again" }).click();
   await expect(isolation).toContainText("Checked now: bubblewrap is still not installed.");

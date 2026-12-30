@@ -6,7 +6,7 @@
   const hash = decodeURIComponent(location.hash.slice(1)).split('&');
   const on = (hash.find((h) => h.startsWith('on=')) || 'on=fedora').slice(3);
   const SYSTEMS = {
-    fedora: { name: 'Fedora Linux 44', latex: 'sudo dnf install texlive-scheme-medium latexmk biber', biber: 'sudo dnf install biber', isolation: 'sudo dnf install bubblewrap' },
+    fedora: { name: 'Fedora Linux 44', latex: 'sudo dnf install texlive-scheme-medium latexmk biber', biber: 'sudo dnf install biber', isolation: 'sudo dnf install bubblewrap socat ripgrep' },
     macos: { name: 'macOS', latex: 'brew install --cask mactex-no-gui', biber: 'sudo tlmgr install biber' },
     windows: { name: 'Windows', latex: 'winget install MiKTeX.MiKTeX' },
     other: { name: 'NixOS', isolation: '' },
@@ -38,7 +38,7 @@
     { id: 'notebooks', label: 'Notebooks and scripts', title: 'Run notebooks and scripts', text: 'Python, R or Julia, each project with its own packages. Without it, notebooks open but cannot run.',
       body: () => `<ul class="setup-steps">${row('pixi', hash.includes('setup-done') ? 'own' : 'missing')}</ul>` },
     ...(linux ? [{ id: 'isolation', label: 'Isolation', title: 'Let the agent’s commands run isolated', text: 'The agent runs its commands where they can touch only your project. Without it, the agent does not run commands. Everything else works.',
-      body: () => (isolated ? `<ul class="setup-steps">${plain('Isolation', 'The agent’s commands run isolated.', ready)}</ul>` : `<ul class="setup-steps">${plain('Isolation', 'The application needs bubblewrap, a small program your system installs.', again)}</ul>${system.isolation ? `<p class="meta">Run this in a terminal and come back:</p>${command(system.isolation)}` : ''}`) }] : []),
+      body: () => (isolated ? `<ul class="setup-steps">${plain('Isolation', 'The agent’s commands run isolated.', ready)}</ul>` : `<ul class="setup-steps">${plain('Isolation', 'The application needs three small programs of your system: bubblewrap, socat and ripgrep.', again)}</ul>${system.isolation ? `<p class="meta">Run this in a terminal and come back:</p>${command(system.isolation)}` : ''}`) }] : []),
     { id: 'optional', label: 'Optional', title: 'Add these when you want them', text: 'They work on this computer, without the network. You can also add them later.', body: () => `<ul class="setup-steps">${row('ltex', 'missing')}${row('meaning', 'missing')}${row('memory', 'missing')}</ul>` },
   ];
   const isolated = !hash.includes('setup-isolation');
