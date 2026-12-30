@@ -54,8 +54,8 @@ function short(value: number, locale: string): string {
     : value.toLocaleString(locale, { maximumSignificantDigits: 4 });
 }
 
-/** The same number where it can be changed: as it is typed, with no separators. */
-const plain = (value: number): string => String(Number(value.toPrecision(5)));
+/** The limits of the colours, with the 7 figures that a number of 32 bits has: two runs are compared by them. */
+const plain = (value: number): string => String(Number(value.toPrecision(7)));
 
 /** A mesh (files-media.html #mesh, #mesh-cut, #mesh-plain): it is turned, coloured by its numbers, and cut across an axis. */
 export default function MeshViewer({ document, host }: ViewerProps) {
@@ -271,7 +271,7 @@ export default function MeshViewer({ document, host }: ViewerProps) {
       view,
       choice === undefined || known === undefined
         ? undefined
-        : { name: choice.label, from: short(known.min, "en"), to: short(known.max, "en") },
+        : { name: choice.label, from: plain(known.min), to: plain(known.max) },
     );
     draw();
     setProblem(await saveView(host, path, png));

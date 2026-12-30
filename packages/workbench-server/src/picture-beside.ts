@@ -1,12 +1,12 @@
 /** A picture kept beside a file of the project: a view of it that its viewer draws, or one that is pasted in a text. */
 import { writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { domainAsync, InvalidParams } from "./errors.js";
+import { domainAsync, refusal } from "./errors.js";
 import { errno } from "./file-io.js";
 import type { Methods } from "./methods.js";
 import { confineToProject } from "./project-path.js";
 
-const MOST_PICTURE = 32 * 1024 * 1024;
+const MOST_MB = 32;
 /** What the bytes are says how the file is called, whatever the program that gave them said. */
 const KINDS: readonly (readonly [extension: string, begins: RegExp])[] = [
   ["png", /^\x89PNG\r\n/],
@@ -24,8 +24,12 @@ export const pictureBeside = (
     const bytes = Buffer.from(picture, "base64");
     const start = bytes.toString("latin1", 0, 16);
     const extension = KINDS.find(([, begins]) => begins.test(start))?.[0];
-    if (bytes.length > MOST_PICTURE || extension === undefined)
-      throw new InvalidParams("params.picture: expected a PNG, JPEG, GIF or WebP");
+    if (extension === undefined)
+      throw refusal("rejected", "Only a PNG, JPEG, GIF or WebP picture can be put here.");
+    if (bytes.length > MOST_MB * 1024 * 1024)
+      throw refusal("rejected", "The picture is too large: it can have up to {most} MB.", {
+        most: MOST_MB,
+      });
     const stem = path.replace(/[^/]+$/, (own) =>
       name === undefined ? own.replace(/\.[^.]+$/, "") : basename(name),
     );

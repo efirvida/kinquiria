@@ -14,8 +14,14 @@ export interface Found {
   /** The one that is shown, from 0. */
   readonly at: number;
 }
-const NOTHING: Found = { query: "", hits: [], at: 0 };
-const key = new PluginKey<Found>("find");
+/** With what is drawn over the page, made again only when the finds or the page change. */
+export interface Kept extends Found {
+  readonly marks: DecorationSet;
+}
+const NOTHING: Kept = { query: "", hits: [], at: 0, marks: DecorationSet.empty };
+/** One letter is in a long text tens of thousands of times: this many are marked on each side of the one that is shown. */
+const MARKED = 1000;
+const key = new PluginKey<Kept>("find");
 export const foundIn = (state: EditorState | undefined): Found =>
   (state && key.getState(state)) ?? NOTHING;
 
@@ -25,7 +31,10 @@ function hitsIn(doc: Node, query: string): Hit[] {
   if (query.trim() === "") return hits;
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;
-    const words = node.textBetween(0, node.content.size, undefined, "\ufffc");
+    // A line that ends in the source is a blank on the page, and one place too.
+    const words = node.textBetween(0, node.content.size, undefined, ({ type }) =>
+      type.name === "soft_break" || type.name === "hard_break" ? " " : "\ufffc",
+    );
     for (const { start, end } of findMatches(words, query))
       hits.push({ from: pos + 1 + start, to: pos + 1 + end });
     return false;
@@ -33,31 +42,34 @@ function hitsIn(doc: Node, query: string): Hit[] {
   return hits;
 }
 
-export const findPlugin = (): Plugin<Found> =>
-  new Plugin<Found>({
+function marksOf(doc: Node, { hits, at }: Pick<Found, "hits" | "at">): DecorationSet {
+  if (hits.length === 0) return DecorationSet.empty;
+  const first = Math.max(0, at - MARKED);
+  return DecorationSet.create(
+    doc,
+    hits
+      .slice(first, at + MARKED)
+      .map(({ from, to }, i) =>
+        Decoration.inline(from, to, { class: first + i === at ? "is-found is-here" : "is-found" }),
+      ),
+  );
+}
+
+export const findPlugin = (): Plugin<Kept> =>
+  new Plugin<Kept>({
     key,
     state: {
       init: () => NOTHING,
       apply(tr, now) {
-        const next: Found = { ...now, ...tr.getMeta(key) };
-        if (next.query === now.query && !tr.docChanged) return next;
-        const hits = hitsIn(tr.doc, next.query);
-        return { ...next, hits, at: Math.max(0, Math.min(next.at, hits.length - 1)) };
+        const asked: Partial<Found> | undefined = tr.getMeta(key);
+        if (asked === undefined && (!tr.docChanged || now.query === "")) return now;
+        const next = { ...now, ...asked };
+        const hits = tr.docChanged ? hitsIn(tr.doc, next.query) : next.hits;
+        const found = { ...next, hits, at: Math.max(0, Math.min(next.at, hits.length - 1)) };
+        return { ...found, marks: marksOf(tr.doc, found) };
       },
     },
-    props: {
-      decorations: (state) => {
-        const { hits, at } = foundIn(state);
-        return hits.length === 0
-          ? null
-          : DecorationSet.create(
-              state.doc,
-              hits.map(({ from, to }, i) =>
-                Decoration.inline(from, to, { class: i === at ? "is-found is-here" : "is-found" }),
-              ),
-            );
-      },
-    },
+    props: { decorations: (state) => key.getState(state)?.marks },
   });
 
 /** Looks for this: the first one from the caret on is shown. */

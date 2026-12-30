@@ -21878,6 +21878,10 @@ msgstr "Only a PNG, a JPEG or an SVG can be a panel."
 msgid "Only a PNG, a JPEG or an SVG can go into a manuscript."
 msgstr "Only a PNG, a JPEG or an SVG can go into a manuscript."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Only a PNG, JPEG, GIF or WebP picture can be put here."
+msgstr "Only a PNG, JPEG, GIF or WebP picture can be put here."
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Only a search made of words can be saved. This one is kept in Your last searches."
 msgstr "Only a search made of words can be saved. This one is kept in Your last searches."
@@ -30599,6 +30603,10 @@ msgstr "the picture is too large"
 #: src/renderer/i18n/server-sentences.ts
 msgid "The picture is too large to be written."
 msgstr "The picture is too large to be written."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The picture is too large: it can have up to {most} MB."
+msgstr "The picture is too large: it can have up to {most} MB."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The picture of panel {letter} changed after you put it there. Take the new one, or put back the one it was."

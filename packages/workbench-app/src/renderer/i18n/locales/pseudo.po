@@ -21878,6 +21878,10 @@ msgstr ""
 msgid "Only a PNG, a JPEG or an SVG can go into a manuscript."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Only a PNG, JPEG, GIF or WebP picture can be put here."
+msgstr ""
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Only a search made of words can be saved. This one is kept in Your last searches."
 msgstr ""
@@ -30598,6 +30602,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The picture is too large to be written."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The picture is too large: it can have up to {most} MB."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts

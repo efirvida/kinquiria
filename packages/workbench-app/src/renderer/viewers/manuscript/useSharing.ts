@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useBridge, useEvent } from "../../bridge/bridge";
 import { desktop, isDesktop, saveFile } from "../../bridge/native";
 import { messageOf } from "../../bridge/refusal";
+import { base64Of } from "../../ui/base64";
 import type { DocumentHandle, HostApi } from "../types";
 
 export type ReceivedCopy = NonNullable<Methods["review.received"]["result"]["copy"]>;
@@ -52,14 +53,6 @@ export interface Sharing {
   /** A review that came back: what it says is added. Whether it could be. */
   take(file: File): Promise<boolean>;
 }
-
-const base64 = (file: File): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).replace(/^[^,]*,/, ""));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
 
 /** A manuscript that goes out in a file to be reviewed, and the review that comes back (ADR-0086, manuscript-history.html). */
 export function useSharing(
@@ -137,7 +130,7 @@ export function useSharing(
     async makeWord(model) {
       const made = await host.request("manuscript.word", {
         path,
-        ...(model === undefined ? {} : { model: await base64(model) }),
+        ...(model === undefined ? {} : { model: await base64Of(model) }),
       });
       const file = await saveFile(bridge, made.name, made.file);
       if (file === null) return false;
@@ -152,7 +145,7 @@ export function useSharing(
     },
     async take(file) {
       try {
-        const taken = await host.request("review.take", { file: await base64(file), path });
+        const taken = await host.request("review.take", { file: await base64Of(file), path });
         setNote({ kind: "returned", ...taken });
         reload();
         return true;

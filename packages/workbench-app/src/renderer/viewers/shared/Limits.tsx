@@ -14,7 +14,14 @@ function LimitField({
 }) {
   const [text, setText] = useState<string>();
   const done = () => {
-    const number = Number(text?.replace(",", "."));
+    // A comma is the point of a decimal number, but where there are both: then the first one only separates.
+    const number = Number(
+      text
+        ?.replace(/[.,](?=.*[.,])/g, (sign) =>
+          text.includes(",") && text.includes(".") ? "" : sign,
+        )
+        .replace(",", "."),
+    );
     setText(undefined);
     if (text?.trim() && Number.isFinite(number)) onSet(number);
   };
@@ -48,12 +55,14 @@ export function Limits({
   onSet(low: number, high: number): void;
 }) {
   const { t } = useLingui();
+  /** One that goes past the other takes it along: a range is moved by writing either of its ends first. */
+  const wide = high - low || 1;
   return (
     <>
       <LimitField
         label={t`Darkest`}
         written={write(low)}
-        onSet={(value) => value < high && onSet(value, high)}
+        onSet={(value) => onSet(value, value < high ? high : value + wide)}
       />
       <i
         className="ch-ramp drawn-ramp"
@@ -62,7 +71,7 @@ export function Limits({
       <LimitField
         label={t`Brightest`}
         written={write(high)}
-        onSet={(value) => value > low && onSet(low, value)}
+        onSet={(value) => onSet(value > low ? low : value - wide, value)}
       />
     </>
   );

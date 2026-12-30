@@ -5,6 +5,10 @@ import { FindBar } from "../../../ui/FindBar";
 import { foundIn } from "./find";
 import type { PageHandle } from "./PageEditor";
 
+/** Whether a key was pressed in this part: the bar, or what is open over the page. */
+const isIn = (event: KeyboardEvent, where: string): boolean =>
+  event.target instanceof Element && event.target.closest(where) !== null;
+
 /** Find in the page (files-text.html #markdown-find): the bar, and the keys that open, move and close it. */
 export function usePageFind(
   page: RefObject<PageHandle | null>,
@@ -28,8 +32,12 @@ export function usePageFind(
     open,
     onKeyDown(event) {
       const own = event.key.toLowerCase() === "f" && (event.ctrlKey || event.metaKey);
-      if (own && !event.altKey && !event.shiftKey) open();
-      else if (asked !== undefined && event.key === "Escape") close();
+      if (own && !event.altKey && !event.shiftKey) {
+        // In the bar, the words that are written there stay.
+        if (isIn(event, ".rd-find")) setAsked({});
+        else open();
+      } else if (asked !== undefined && event.key === "Escape" && !isIn(event, "[role=dialog]"))
+        close();
       else if (asked !== undefined && event.key === "F3")
         page.current?.findNext(event.shiftKey ? -1 : 1);
       else return;

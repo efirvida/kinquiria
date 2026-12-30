@@ -165,11 +165,16 @@ export function PageEditor({
       const { current } = view;
       if (name === undefined || current === null) continue;
       const source = `![](${encodeURI(name)})`;
-      current.dispatch(
-        current.state.tr
-          .replaceSelectionWith(nodes.inset.create({ source, as: "image" }))
-          .scrollIntoView(),
-      );
+      const drawn = nodes.inset.create({ source, as: "image" });
+      const { tr, selection } = current.state;
+      const { $from } = selection;
+      if ($from.parent.type.spec.code) {
+        // Code has no pictures: it goes in a paragraph of its own after it.
+        const after = $from.after();
+        tr.insert(after, nodes.paragraph.create(null, drawn));
+        tr.setSelection(TextSelection.create(tr.doc, after + 1 + drawn.nodeSize));
+      } else tr.replaceSelectionWith(drawn);
+      current.dispatch(tr.scrollIntoView());
       current.focus();
     }
   };
@@ -409,9 +414,10 @@ export function PageEditor({
         },
       },
     );
-    // A key that means something here means that alone: Ctrl+K is a link, and not the palette.
+    // A key that means something here means that alone: Ctrl+K is a link, and not the palette. Escape
+    // closes what is open around the page.
     mount.addEventListener("keydown", (event) => {
-      if (event.defaultPrevented) event.stopPropagation();
+      if (event.defaultPrevented && event.key !== "Escape") event.stopPropagation();
     });
     view.current = made;
     now.current.onState(made.state);

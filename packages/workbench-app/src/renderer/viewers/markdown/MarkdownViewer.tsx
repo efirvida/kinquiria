@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useBridge } from "../../bridge/bridge";
 import { openPage } from "../../bridge/native";
 import { messageOf } from "../../bridge/refusal";
+import { base64Of } from "../../ui/base64";
 import { Failure } from "../../ui/Failure";
 import { baseName, lineOf, pathFrom } from "../../ui/paths";
 import { TextEditor, type TextEditorHandle } from "../../ui/TextEditor";
@@ -130,15 +131,4 @@ export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {
       {tools.contextMenu}
     </>
   );
-}
-
-async function base64Of(blob: Blob): Promise<string> {
-  const read = new FileReader();
-  const ended = new Promise((resolve, reject) => {
-    read.onload = resolve;
-    read.onerror = () => reject(read.error);
-  });
-  read.readAsDataURL(blob);
-  await ended;
-  return String(read.result).replace(/^[^,]*,/, "");
 }

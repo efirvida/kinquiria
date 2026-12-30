@@ -332,6 +332,15 @@ test("words are found in the page, one after another, and the caret stays at the
   await expect(bar.getByRole("status")).toHaveText("4 of 4");
   await page.keyboard.type("less");
   await expect(bar.getByRole("status")).toHaveText("No match");
+  // Ctrl+F again keeps the words, and Escape closes what is open over the page before the bar.
+  await page.keyboard.press("Control+f");
+  await expect(bar.getByRole("searchbox")).toHaveValue("stepless");
+  await sheet.locator(".md-inset").click();
+  const formula = page.getByRole("dialog");
+  await expect(formula).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(formula).toHaveCount(0);
+  await expect(bar).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(bar).toHaveCount(0);
   await expect(sheet.locator(".is-found")).toHaveCount(0);
@@ -361,4 +370,16 @@ test("a picture that is pasted is kept beside the file and shown where the caret
   await paste({ "text/plain": "cells" });
   await expect(sheet.getByText("cells")).toBeVisible();
   expect(await saved()).toBe("# Plan\n\nBefore.![](image.png)![](image-2.png)cells\n");
+});
+
+test("a picture pasted in code goes after it, and the code stays whole", async ({ page, app }) => {
+  const { sheet, saved } = await opened(page, app, "```python\nabcdef\nx = 1\n```\n\nAfter.\n");
+  await sheet.getByText("abcdef").click();
+  await sheet.evaluate((target) => {
+    const data = new DataTransfer();
+    data.items.add(new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], "shot.png", { type: "image/png" }));
+    target.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect(sheet.locator(".md-inset")).toHaveCount(1);
+  expect(await saved()).toBe("```python\nabcdef\nx = 1\n```\n\n![](image.png)\n\nAfter.\n");
 });

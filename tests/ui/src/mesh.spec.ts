@@ -58,14 +58,16 @@ test("a mesh is turned, coloured by any of its numbers, and cut to see inside", 
   await foot(page).getByLabel("Colour").selectOption("Peel stress, MPa");
   expect(await seen(page)).toBe(first);
   expect(bare).not.toBe(first);
-  // The same colours for the same numbers in two runs: the limits are written by hand, and one that cannot be is left out.
+  // The same colours for the same numbers in two runs: the limits are written by hand, and one that goes past the other takes it along.
   const all = await greatest!.inputValue();
   await greatest!.fill("20");
   await greatest!.press("Enter");
   expect(await seen(page)).not.toBe(first);
-  await least!.fill("90");
+  await expect(greatest!).toHaveValue("20");
+  await least!.fill("101325");
   await least!.press("Enter");
-  await expect(least!).toHaveValue("0.0243");
+  await expect(least!).toHaveValue("101325");
+  await expect(greatest!).toHaveValue("101345");
   await more(page, "More for this file");
   await choose(page, "Scale: min–max");
   await expect(greatest!).toHaveValue(all);
