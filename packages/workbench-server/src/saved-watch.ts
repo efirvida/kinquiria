@@ -4,6 +4,7 @@
  * person makes, with the same words and the same sources. Nothing enters a library.
  */
 import type { SavedSearch } from "@kinquiria/harness";
+import { createRegularLook, type Pace } from "./regular-look.js";
 
 const HOUR = 60 * 60 * 1000;
 export const WEEK = 7 * 24 * HOUR;
@@ -20,44 +21,22 @@ export function isDue(
   return now - Date.parse(checkedAt ?? ts) >= WEEK;
 }
 
-export function createSavedWatch(options: {
-  now: () => Date;
-  saved(): readonly SavedSearch[];
-  run(id: string): Promise<unknown>;
-  /** How long after the project opens the first look is, and then between looks. */
-  first?: number;
-  every?: number;
-}) {
-  let closed = false;
-  let timer: NodeJS.Timeout | undefined;
-  let working: Promise<void> = Promise.resolve();
-
-  /** Runs what is due, one after the other. A search that fails keeps its own failure, and the next ones still run. */
-  const look = async (): Promise<void> => {
-    const due = options.saved().filter((search) => isDue(search, options.now().getTime()));
-    for (const { id } of due) {
-      if (closed) return;
-      await options.run(id).catch(() => undefined);
-    }
-  };
-  const plan = (after: number) => {
-    if (closed) return;
-    timer = setTimeout(() => {
-      working = look()
-        .catch(() => undefined)
-        .then(() => plan(options.every ?? HOUR));
-    }, after);
-    // Waiting for next week keeps nothing open.
-    timer.unref();
-  };
-  plan(options.first ?? 30_000);
-
-  return {
-    look,
-    async close(): Promise<void> {
-      closed = true;
-      clearTimeout(timer);
-      await working;
+export function createSavedWatch(
+  options: Pace & {
+    now: () => Date;
+    saved(): readonly SavedSearch[];
+    run(id: string): Promise<unknown>;
+  },
+) {
+  return createRegularLook({
+    ...options,
+    /** Runs what is due, one after the other. A search that fails keeps its own failure, and the next ones still run. */
+    look: async (closed) => {
+      const due = options.saved().filter((search) => isDue(search, options.now().getTime()));
+      for (const { id } of due) {
+        if (closed()) return;
+        await options.run(id).catch(() => undefined);
+      }
     },
-  };
+  });
 }

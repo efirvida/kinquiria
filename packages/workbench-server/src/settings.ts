@@ -63,6 +63,7 @@ const defaults: Record<string, Value> = {
   "manuscript.pieces": true,
   "computers.stay": false,
   "library.complete": true,
+  "library.retractions": true,
   "updates.look": true,
   "sources.contactEmail": "",
   "person.name": "",

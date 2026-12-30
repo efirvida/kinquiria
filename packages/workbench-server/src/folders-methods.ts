@@ -10,6 +10,7 @@ import {
   bool,
   type Infer,
   int,
+  lit,
   nonEmpty,
   num,
   object,
@@ -168,12 +169,16 @@ export const FOLDERS_METHODS = {
   /** The folders of other computers that this project works in, and the computers that can have one. */
   "folders.list": {
     params: object({}),
-    result: object({
-      folders: array(farFolder),
-      computers: array(nonEmpty()),
-      /** Of them, those that give a machine for the folder, with the kinds that can be asked for. */
-      machines: array(object({ computer: nonEmpty(), kinds: array(machineKind) })),
-    }),
+    result: object(
+      {
+        folders: array(farFolder),
+        computers: array(nonEmpty()),
+        /** Of them, those that give a machine for the folder, with the kinds that can be asked for. */
+        machines: array(object({ computer: nonEmpty(), kinds: array(machineKind) })),
+      },
+      /** The settings of the project say that nothing of it goes to another computer. */
+      { stays: lit(true) },
+    ),
   },
   /** What folders are in one of a computer, to choose one. With no path, the one where the person begins there. */
   "folders.look": {

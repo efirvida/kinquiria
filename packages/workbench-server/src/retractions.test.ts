@@ -271,3 +271,87 @@ test("a work whose title says that it was retracted is reported, with no notice 
       title,
     );
 });
+
+const DAY = 24 * 60 * 60 * 1000;
+const FAST = { first: 5, every: 5 };
+const automatic = async (call: Call) =>
+  ((await call("tasks.list", {})).tasks as RetractionTask[]).filter(
+    (one) => one.kind === "retraction_check" && one.automatic === true,
+  );
+const settled = async (call: Call) => {
+  for (;;) {
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    const tasks = await automatic(call);
+    if (tasks.every(({ state }) => state !== "queued" && state !== "running")) return tasks;
+  }
+};
+
+test("the references are asked about by themselves, and again only when a month has passed", async () => {
+  const net = network({ crossref: "yes", openalex: "no" });
+  let now = Date.UTC(2026, 9, 1);
+  await withHarness(
+    async ({ call }) => {
+      const [first, ...more] = await settled(call);
+      assert.equal(first?.state, "done");
+      assert.equal(more.length, 0, "once");
+      const { pending } = await call("library.retractions.list", {});
+      assert.deepEqual(
+        pending.map((one) => one.qualifiedRef),
+        [REF],
+        "a report waits for the person, as when they ask",
+      );
+      const asked = net.asked.length;
+      assert.ok(asked > 0);
+
+      now += 29 * DAY;
+      assert.equal((await settled(call)).length, 1);
+      assert.equal(net.asked.length, asked);
+
+      now += 2 * DAY;
+      assert.equal((await settled(call)).length, 2);
+      assert.equal(net.asked.length, 2 * asked, "every one again");
+
+      await call("settings.set", { scope: "user", key: "library.retractions", value: false });
+      now += 40 * DAY;
+      assert.equal((await settled(call)).length, 2, "turned off, nothing is asked");
+    },
+    { http: net.client, now: () => new Date(now), retractionWatch: FAST },
+  );
+});
+
+test("when nobody answers, the ones that failed rest for a day and nothing is recorded", async () => {
+  const net = network({ crossref: "down", openalex: "down" });
+  let now = Date.UTC(2026, 9, 1);
+  await withHarness(
+    async ({ call }) => {
+      const before = await call("library.retractions.preview", {});
+      const tasks = await settled(call);
+      assert.ok(tasks.length > 0 && tasks.every(({ state }) => state === "failed"));
+      assert.ok(tasks.every(({ progress }) => (progress?.done ?? 0) <= 3));
+      assert.deepEqual(await call("library.retractions.preview", {}), before);
+      // Every reference had its turn, and none has a second one on the same day.
+      let count = tasks.length;
+      for (;;) {
+        const next = (await settled(call)).length;
+        if (next === count) break;
+        count = next;
+      }
+      const asked = net.asked.length;
+      await settled(call);
+      assert.equal(net.asked.length, asked);
+      now += DAY + 1;
+      await settled(call);
+      assert.ok(net.asked.length > asked);
+    },
+    { http: net.client, now: () => new Date(now), retractionWatch: FAST },
+  );
+});
+
+test("nothing is asked by itself where the network is not granted", async () => {
+  await withHarness(
+    async ({ call }) => {
+      assert.deepEqual(await settled(call), []);
+    },
+    { retractionWatch: FAST },
+  );
+});

@@ -175,11 +175,12 @@ export function Notebooks() {
         <div className="card rows">
           <SwitchSetting
             name="computers.stay"
-            label={t`Do not send jobs to other computers`}
+            label={t`Keep this project on this computer`}
             note={
               <Trans>
-                For data that may not leave this computer. It is about jobs: what the agent reads
-                still goes to its model.
+                For data that may not leave it. No job, file or cell goes to another computer; what
+                is there already can be read and copied here. What the agent reads still goes to its
+                model.
               </Trans>
             }
           />

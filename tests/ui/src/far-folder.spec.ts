@@ -351,3 +351,23 @@ test("a very large file stays there until it is asked for", async ({ page, app }
   await expect(page.getByRole("grid", { name: "sweep.csv" })).toBeVisible({ timeout: 60_000 });
   await expect(main(page).getByText("52,000 rows")).toBeVisible();
 });
+
+test("a project that stays on this computer opens no other folder, and what is in one goes nowhere but here", async ({ page, app }) => {
+  const there = await study(page, app);
+  await choose(page);
+  await farTree(page, "fit_sn.py").click();
+  await expect(main(page).getByText("print('there')")).toBeVisible();
+  await app.call("settings.set", { scope: "project", key: "computers.stay", value: true });
+  await page.reload();
+  await farTree(page, "fit_sn.py").click();
+  await expect(main(page).getByText("print('there')")).toBeVisible();
+  await page.locator(".an-place:not(.an-mods)").click();
+  const menu = page.getByRole("menu", { name: "Where the analysis is" });
+  await expect(menu.getByRole("menuitem", { name: "A folder of another computer…" })).toBeDisabled();
+  await expect(menu.getByText("The settings of this project keep it on this computer.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await type(page, "# more");
+  await page.keyboard.press("Control+s");
+  await expect(main(page).getByText(/nothing of it goes to another computer/)).toBeVisible();
+  expect(readFileSync(join(there, "fit_sn.py"), "utf8")).toBe("print('there')\n");
+});

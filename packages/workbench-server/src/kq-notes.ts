@@ -75,7 +75,12 @@ export function noteBody(
   if (printed !== undefined) {
     const { own, quote, code, url } = printed;
     if (quote !== undefined) {
-      const text = code ? linesAsTex(quote, asTex) : quote.split(/\n\s*\n/).map(asTex).join("\\par ");
+      const text = code
+        ? linesAsTex(quote, asTex)
+        : quote
+            .split(/\n\s*\n/)
+            .map(asTex)
+            .join("\\par ");
       return { ok: true, body: `\\begin{quote}${text}\\end{quote}` };
     }
     const text = own.map(asTex).join("\\par ");

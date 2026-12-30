@@ -45,7 +45,7 @@ A button that runs a script there does not answer it. On a cluster nothing runs 
 
 11. **The agent works in the environment of the file**, under the same permissions as on this computer. It never has a shell there. A job is still asked about each time.
 
-12. **A project that stays on this computer** cannot use an environment elsewhere, and the list says why.
+12. **A project that stays on this computer** cannot use an environment elsewhere, and the list says why. *(Built 2026-12-30 for all that goes: opening a folder, saving, copying, running, the Python and the terminal of there, by a person or by the agent. What is there already can still be read, copied here, stopped and deleted: a person who turns this on has to be able to bring their results. Until that day only jobs were refused.)*
 
 13. **Each kind of remote service is a plugin.** Slurm, a computer with no queue and Google Colab are the first three, and have no privilege: what the application does with them, it does through the contract below. Adding PBS, SGE, Kubernetes, Modal or a cloud is adding a folder with its plugin and its tests, and one line in the registry. Nothing else in the server, in the interface or in the agent changes.
 

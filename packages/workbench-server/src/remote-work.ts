@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
 import { type ComputersOptions, createComputers } from "./computers.js";
 import type { FarJob } from "./computers-methods.js";
+import { refusal } from "./errors.js";
 import { createFarAnalyses } from "./far-analyses-port.js";
 import { createFarCopies, type FarCopiesOptions } from "./far-copies.js";
 import { createFarFolders } from "./far-folders.js";
@@ -31,6 +32,32 @@ export interface RemoteWorkOptions {
   readonly limits: FarNotebooksOptions["limits"];
   /** What the jobs need of the analysis of the project. */
   readonly analysis: Pick<ComputersOptions, "code" | "files" | "packs" | "stays" | "waiting">;
+}
+
+/** What reaches the Python of a folder with something of the project, or begins it there. */
+const GOES_TO_PYTHON: ReadonlySet<Methods["folders.python"]["params"]["method"]> = new Set([
+  "notebook.save",
+  "notebook.run",
+  "notebook.input",
+  "notebook.restart",
+  "scripts.run",
+  "console.run",
+  "console.input",
+  "console.restart",
+] as const);
+
+/** The same service, where these acts are refused while `refuse` throws. */
+function guarded<S extends object>(service: S, acts: readonly (keyof S)[], refuse: () => void): S {
+  const same = { ...service };
+  for (const act of acts) {
+    const does = service[act] as (...given: unknown[]) => unknown;
+    // The answer is a promise in all of them, so the refusal is one too.
+    same[act] = (async (...given: unknown[]) => {
+      refuse();
+      return does(...given);
+    }) as S[keyof S];
+  }
+  return same;
 }
 
 export function createRemoteWork({
@@ -86,7 +113,19 @@ export function createRemoteWork({
     emit: (job) => emit({ event: "task.updated", data: { task: farTask(job) } }),
   });
 
-  const farFolders = createFarFolders({
+  const stays = () => analysis.stays?.() === true;
+  /**
+   * Nothing of a project that stays on this computer goes to another one, by a person or by the agent (ADR-0108, decision 12).
+   * What is there already can still be read, brought, stopped and deleted.
+   */
+  const mayGo = () => {
+    if (stays())
+      throw refusal(
+        "rejected",
+        "The settings of this project say that nothing of it goes to another computer.",
+      );
+  };
+  const everyFolder = createFarFolders({
     listFile: join(layoutPath(projectDir, "jobs"), "folders.json"),
     computers: computers.withFiles,
     open: computers.filesOf,
@@ -102,13 +141,15 @@ export function createRemoteWork({
     now,
   });
 
+  const farFolders = guarded(everyFolder, ["add", "write", "create"], mayGo);
+
   const farViews = createFarViews({
     dir: join(layoutPath(projectDir, "jobs"), "seen"),
     at: farFolders.at,
     reading: (data) => emit({ event: "folders.reading", data }),
   });
 
-  const farRuns = createFarRuns({
+  const everyRun = createFarRuns({
     dir: join(layoutPath(projectDir, "jobs"), "in-folders"),
     folder: farFolders.find,
     head: farFolders.head,
@@ -118,7 +159,9 @@ export function createRemoteWork({
     changed: (id) => emit({ event: "folders.changed", data: { id } }),
   });
 
-  const farCopies = createFarCopies({
+  const farRuns = guarded(everyRun, ["run"], mayGo);
+
+  const everyCopy = createFarCopies({
     projectDir,
     folder: farFolders.find,
     at: farFolders.at,
@@ -128,9 +171,11 @@ export function createRemoteWork({
     copied: (data) => emit({ event: "folders.copied", data }),
   });
 
+  const farCopies = guarded(everyCopy, ["send"], mayGo);
+
   const toldPython: FarNotebooksOptions["told"] = (id, event, data) =>
     emit({ event: "folders.python", data: { id, event, data } });
-  const farNotebooks = createFarNotebooks({
+  const everyNotebook = createFarNotebooks({
     projectDir,
     folders: farFolders,
     place: computers.sessionsOf,
@@ -143,12 +188,30 @@ export function createRemoteWork({
     told: toldPython,
   });
 
-  const farTerminals = createFarTerminals({
+  const farNotebooks: typeof everyNotebook = {
+    ...everyNotebook,
+    async python(params) {
+      if (GOES_TO_PYTHON.has(params.method)) mayGo();
+      return everyNotebook.python(params);
+    },
+    forAgent(id) {
+      const its = everyNotebook.forAgent(id);
+      return {
+        ...its,
+        service: guarded(its.service, ["save", "run"], mayGo),
+        begin: guarded(its, ["begin"], mayGo).begin,
+      };
+    },
+  };
+
+  const everyTerminal = createFarTerminals({
     folder: farFolders.find,
     place: computers.toolsOf,
     said: (data) => emit({ event: "folders.said", data }),
     ended: (data) => emit({ event: "folders.hungup", data }),
   });
+
+  const farTerminals = guarded(everyTerminal, ["open", "type"], mayGo);
 
   /** What is open on a computer ends while it can still be reached in the way that it was. */
   const leave = async (computer: string): Promise<void> => {
@@ -157,7 +220,10 @@ export function createRemoteWork({
   };
 
   const handlers = {
-    "folders.list": () => farFolders.list(),
+    "folders.list": () => ({
+      ...farFolders.list(),
+      ...(stays() ? { stays: true as const } : {}),
+    }),
     "folders.look": (params) => farFolders.look(params),
     "folders.add": (params) => farFolders.add(params),
     "folders.modules": (params) => farFolders.modules(params),

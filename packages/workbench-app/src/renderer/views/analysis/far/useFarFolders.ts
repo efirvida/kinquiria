@@ -178,6 +178,8 @@ export function useFarFolders(enabled: boolean) {
     computers: list.data?.computers ?? [],
     /** Those that give a machine for the folder. */
     machines: list.data?.machines ?? [],
+    /** The settings of the project keep it on this computer: no other folder is opened, and nothing goes to these. */
+    stays: list.data?.stays === true,
     reload: list.reload,
     /** The chosen folder; with nothing, the analysis is in the project. */
     session,

@@ -135,6 +135,8 @@ const passTask = <K extends string, C extends Record<string, Schema<number>>>(ki
     },
     {
       progress: object({ done: int(), total: int(), counts: object(counts) }),
+      /** The application began it by itself: nobody waits for it. */
+      automatic: lit(true),
       error: str(),
       /** It failed because the network is off for this project. */
       offline: lit(true),

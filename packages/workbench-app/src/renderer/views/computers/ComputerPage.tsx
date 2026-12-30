@@ -325,7 +325,7 @@ export function ComputerPage({
               <Icon name="lock" />
               <span>
                 <Trans>
-                  No job is sent from this project: its settings say so.{" "}
+                  Nothing of this project goes to another computer: its settings say so.{" "}
                   <a className="cite" href={HREF["settings-notebooks"]}>
                     Change it in Settings
                   </a>

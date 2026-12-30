@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-26
 **Status:** Accepted (intent, 2026-12-10, acceptance review; built in part on 2026-12-24, see the note at the end). History: Proposed (no spike run)
-**Implementation:** partial (2026-12-30): retraction checks the person starts, and saved searches looked at every week for what is new and what changed. See the notes at the end.
+**Implementation:** built (2026-12-30): retraction checks the person starts and that run again every month, and saved searches looked at every week for what is new and what changed. See the notes at the end.
 **Supersedes:** —
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0008](0008-external-discovery-connector.md); [ADR-0010](0010-acquisition-and-enrichment.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md)
 
@@ -133,7 +133,15 @@ Of the list above, the schedule and the records whose descriptors changed are st
 - **A work that is in a library counts here**, though it never counts as new. Its reference is not changed: what the library says is the person's.
 - They wait in *For you* on the same row as the new works, and are no news once the list was opened.
 
-A source gives what it says of a work only when a search asks it, so a change is seen when a search that is watched finds the work again. The schedule of the retraction check is still not built.
+A source gives what it says of a work only when a search asks it, so a change is seen when a search that is watched finds the work again. The schedule of the retraction check is still not built (it is since the next note).
+
+## Note 2026-12-30: the check runs by itself every month
+
+- **Each reference with a DOI is asked about again when a month has passed** since anybody asked, while the application is open. A retraction comes years after the publication and takes the sources weeks to report, so asking more often says nothing more.
+- **At most 200 references each hour**, kept as one record, so a large library neither fills the project nor presses the sources.
+- **It says nothing when it finds nothing.** A report waits in *For you* as before, and only the person decides. It is listed while it runs and can be stopped; then it rests for a day.
+- **When three in a row get no answer it stops.** Those rest for a day, and nothing is recorded about them: "last checked" stays the day when somebody answered.
+- **A person can turn it off**: *Check for retractions every month*, in Settings, Library and sources, for all the projects or for one. It is on, for the reason of ADR-0010 decision 2: only the DOI is sent.
 
 ## Measured on 2026-12-27 and 28: how often the databases report a retraction
 

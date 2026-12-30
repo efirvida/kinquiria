@@ -18,7 +18,7 @@ import { isHost, sshShell, sshWords, wrongIn } from "./remote-shell.js";
 import { remoteServices } from "./services/registry.js";
 import { endedOf, jobScript, queuesOf, stopScript } from "./slurm.js";
 import { sshPlace } from "./ssh-place.js";
-import { withHarness } from "./test-support.js";
+import { errorOf, withHarness } from "./test-support.js";
 
 type Harness = Parameters<Parameters<typeof withHarness>[0]>[0];
 const NAME = "campus-cluster";
@@ -755,6 +755,41 @@ print("sent:", sorted(os.listdir(".")))
       await h.call("settings.set", { scope: "project", key: "computers.stay", reset: true });
       const id = await send(h);
       await until(h, id, ({ state }) => state === "finished");
+    }));
+
+  it("lets nothing of a project that stays reach a folder of there, and what is there can still be read", () =>
+    withCluster(async (h, cluster) => {
+      const there = join(cluster, "home", "joint");
+      await mkdir(there, { recursive: true });
+      await writeFile(join(there, "fit.py"), "print(1)\n");
+      const { folder } = await h.call("folders.add", { computer: NAME, path: there });
+      const { id } = folder;
+      const read = await h.call("folders.read", { id, path: "fit.py" });
+      await h.call("settings.set", { scope: "project", key: "computers.stay", value: true });
+      assert.equal((await h.call("folders.list", {})).stays, true);
+
+      const save = { id, path: "fit.py", text: "print(2)\n", baseRevision: read.revision };
+      const python = (method: string, params: object) =>
+        h.raw("folders.python", { id, method, params } as never);
+      const cells = { path: "a.ipynb", cells: [], baseRevision: null };
+      const refused = [
+        h.raw("folders.add", { computer: NAME, path: cluster }),
+        h.raw("folders.write", save as never),
+        h.raw("folders.create", { id, path: "new.py" } as never),
+        h.raw("folders.send", { copy: "c", id, path: "data/coupons.csv", to: "data" } as never),
+        h.raw("folders.run", { id, path: "fit.py", line: "python3 fit.py" }),
+        h.raw("folders.terminal", { id, cols: 80, rows: 24 }),
+        python("notebook.save", cells),
+        python("console.run", { console: "main", source: "1" }),
+      ];
+      for (const [at, answer] of (await Promise.all(refused)).entries())
+        assert.match(errorOf(answer).message, /nothing of it goes to another computer/, String(at));
+      assert.equal(readFileSync(join(there, "fit.py"), "utf8"), "print(1)\n");
+      assert.deepEqual(readdirSync(there), ["fit.py"]);
+
+      assert.equal((await h.call("folders.read", { id, path: "fit.py" })).revision, read.revision);
+      await h.call("folders.bring", { copy: "b", id, path: "fit.py", to: "data" });
+      assert.ok(existsSync(join(h.fixture.projectDir, "data/fit.py")));
     }));
 
   it("is offered to the agent only when there is one, with what would be sent and none of the person's other jobs", async () => {

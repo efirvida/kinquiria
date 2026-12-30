@@ -193,6 +193,15 @@ export function retractionStandings(
   return standings;
 }
 
+/** When each reference was last asked about, whatever the answer was. */
+export function retractionsAskedAt(state: RetractionState): ReadonlyMap<string, string> {
+  const asked = new Map<string, string>();
+  for (const { ts, answers, unknown = [] } of state.retractionChecks ?? [])
+    for (const sourceId of [...answers.map((one) => one.sourceId), ...unknown])
+      if (ts > (asked.get(sourceId) ?? "")) asked.set(sourceId, ts);
+  return asked;
+}
+
 /** The references a person accepted as retracted. */
 export const retractedSourceIds = (state: RetractionState): ReadonlySet<string> =>
   new Set(

@@ -629,6 +629,8 @@ export function useForYou(): ForYou {
     if (one.kind === "task") {
       const { task } = one;
       if (task.kind === "enrichment" && task.automatic === true) return completed(task, one);
+      // What it found has a row of its own, and one that found nobody is tried again by itself.
+      if (task.kind === "retraction_check" && task.automatic === true) return [];
       const name = nameOf(task);
       const failed = task.state === "failed";
       const how = failed ? t`Failed` : task.state === "cancelled" ? t`Cancelled` : t`Done`;

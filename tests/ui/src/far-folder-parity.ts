@@ -22,7 +22,7 @@ const withColab = (state: State) => inColab(state) || state.startsWith("choose-c
 const SCRIPT = "scripts/mesh_levels.slurm";
 
 const STATES = [
-  "rest", "menu-place", "menu-newfile", "file-menu", "new-file", "rename", "changed", "conflict", "not-saved", "too-long", "no-text", "table", "picture", "opening", "large", "opening-large", "silent", "nothing-open",
+  "rest", "menu-place", "place-stays", "menu-newfile", "file-menu", "new-file", "rename", "changed", "conflict", "not-saved", "too-long", "no-text", "table", "picture", "opening", "large", "opening-large", "silent", "nothing-open",
   "run-going", "run-waiting", "run-finished", "run-failed", "run-refused", "runs-silent", "menu-run", "run-with", "stop-run",
   "terminal", "terminal-asking", "terminal-ended", "terminal-runs",
   "new-batch", "script-options", "script-queues", "script-modules", "script-refused",
@@ -128,6 +128,7 @@ export async function answerFolders(page: Page, state: State): Promise<void> {
           folders: [...(inColab(state) ? [OF_COLAB] : []), { ...FOLDER, modules: MODULES[state] ?? FOLDER.modules }],
           computers: state === "choose-none" ? [] : [...(withColab(state) ? [COLAB] : []), NAME, "lab-tower"],
           machines: withColab(state) ? MACHINES : [],
+          ...(state === "place-stays" ? { stays: true } : {}),
         };
       case "folders.machine":
         return never();
@@ -234,6 +235,7 @@ async function drive(page: Page, state: State): Promise<void> {
   };
   switch (state) {
     case "menu-place":
+    case "place-stays":
     case "colab-place":
       return side(page).locator(".an-place:not(.an-mods)").click();
     case "modules":

@@ -85,6 +85,7 @@ export function PlaceButton({
   const { t } = useLingui();
   const { session, folders } = far;
   const folder = session?.folder;
+  const stays = t`The settings of this project keep it on this computer.`;
   const rows = (): readonly MenuRow[] => [
     {
       label: t`This project`,
@@ -100,7 +101,12 @@ export function PlaceButton({
       run: () => far.choose(one.id),
     })),
     "-",
-    { label: t`A folder of another computer…`, icon: "monitor", run: () => asks.ask("choose") },
+    {
+      label: t`A folder of another computer…`,
+      icon: "monitor",
+      ...(far.stays ? { reason: stays } : { run: () => asks.ask("choose") }),
+    },
+    ...(far.stays ? [{ note: stays }] : []),
     ...(folder === undefined
       ? []
       : [

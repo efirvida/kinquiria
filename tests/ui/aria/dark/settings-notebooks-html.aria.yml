@@ -74,9 +74,9 @@
         - paragraph: For jobs that need more than this computer. The first two are reached with ssh, and Colab with your Google account.
         - link "Manage computers":
           - /url: computers.html
-    - paragraph: Do not send jobs to other computers
-    - paragraph: "For data that may not leave this computer. It is about jobs: what the agent reads still goes to its model."
-    - switch "Do not send jobs to other computers"
+    - paragraph: Keep this project on this computer
+    - paragraph: For data that may not leave it. No job, file or cell goes to another computer; what is there already can be read and copied here. What the agent reads still goes to its model.
+    - switch "Keep this project on this computer"
   - region "Proofs":
     - heading "Proofs" [level=2]
     - list "Proofs":

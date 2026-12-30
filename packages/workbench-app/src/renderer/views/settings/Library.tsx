@@ -413,6 +413,27 @@ function NewReferences() {
   );
 }
 
+function Retractions() {
+  const { t } = useLingui();
+  return (
+    <Block id="retractions" title={t`Retractions`}>
+      <div className="card rows">
+        <SwitchSetting
+          name="library.retractions"
+          label={t`Check for retractions every month`}
+          note={
+            <Trans>
+              Crossref and OpenAlex are asked again about each reference with a DOI, while the
+              application is open. Only its DOI is sent. What they report waits for you in For you,
+              with what rests on it; a correction is shown in the details of the reference.
+            </Trans>
+          }
+        />
+      </div>
+    </Block>
+  );
+}
+
 function Contact() {
   const { t } = useLingui();
   return (
@@ -692,6 +713,7 @@ export function Library() {
       </PageHead>
       <Services />
       <NewReferences />
+      <Retractions />
       <Contact />
       {!closed && <SearchIndex />}
       <Advanced page="sources" hint={t`Terms, publisher rules, connectors`}>

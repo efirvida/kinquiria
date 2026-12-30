@@ -218,6 +218,8 @@ export interface WorkbenchServerOptions extends ApplicationOptions {
   completeRestMs?: number;
   /** When the searches that are watched every week are looked at (milliseconds); tests make it short. */
   savedWatch?: { first?: number; every?: number };
+  /** When the references are asked about a retraction by themselves; a test makes it short. */
+  retractionWatch?: { first?: number; every?: number };
   /** The client for full-text lookups: longer waits than Discover's, and a failed request is one location failing. */
   lookupHttp?: HttpClient;
   /** The workbench's browser, from Electron's main process: a robot check is the person's to pass. */
@@ -439,6 +441,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     emit: (task) => emit({ event: "task.updated", data: { task } }),
     ...(options.browser ? { browser: options.browser } : {}),
   });
+  /** A build that may not go online has nobody to ask. */
+  const asksByItself = (setting: "library.complete" | "library.retractions") =>
+    options.http !== undefined &&
+    settings.get({ scope: "project" }).values[setting]?.value === true;
   const enrichment = createEnrichmentService({
     http: options.http ?? refusingHttp(),
     now,
@@ -446,10 +452,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     writable: library.writableTargets,
     changed,
     emit: (task) => emit({ event: "task.updated", data: { task } }),
-    // A build that may not go online has nobody to ask.
-    automatic: () =>
-      options.http !== undefined &&
-      settings.get({ scope: "project" }).values["library.complete"]?.value === true,
+    automatic: () => asksByItself("library.complete"),
     delayMs: options.completeDelayMs,
     restMs: options.completeRestMs,
   });
@@ -1244,6 +1247,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     nameOf: sourceName,
     changed,
     emit: (task) => emit({ event: "task.updated", data: { task } }),
+    automatic: () => asksByItself("library.retractions"),
+    watch: options.retractionWatch,
   });
   const dois = createDoiMatchService({
     http: options.http ?? refusingHttp(),

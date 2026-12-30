@@ -191,10 +191,11 @@
   const sep = null;
   const item = (label, o = {}) => ({ label, ...o });
   const ASKING = item('Ask the agent', { icon: 'sparkle', agent: true, sub: [item('Explain this', { act: 'agent' }), item('Fix the error', { act: 'agent' }), item('Ask something else…', { act: 'agent' })] });
+  const STAYS = 'The settings of this project keep it on this computer.';
   const MENUS = {
     new: ['New', () => [item('New script', { icon: 'file-code', key: 'Ctrl+Alt+N', href: 'analysis.html' }), item('New notebook', { icon: 'notebook', href: 'notebook.html#blank' }), sep, item('Open from the project…', { icon: 'folder-open', href: 'files.html' })]],
     // Where the analysis is (ADR-0108, decision 14): the project, or a folder of another computer.
-    place: ['Where the analysis is', () => [item('This project', { radio: true, on: kind !== 'folder' && !window.AnalysisFar, href: 'analysis.html' }), item('scarf-joint', { radio: true, on: kind === 'folder' || !!window.AnalysisFar, hint: 'campus-cluster', href: 'analysis-folder.html' }), sep, item('A folder of another computer…', { icon: 'monitor', act: 'choose', href: kind === 'folder' ? '' : 'analysis-folder.html#choose' }), ...(kind === 'folder' ? [item('Take scarf-joint out of the list…', { icon: 'trash', act: 'take-out' })] : [])]],
+    place: ['Where the analysis is', () => [item('This project', { radio: true, on: kind !== 'folder' && !window.AnalysisFar, href: 'analysis.html' }), item('scarf-joint', { radio: true, on: kind === 'folder' || !!window.AnalysisFar, hint: 'campus-cluster', href: 'analysis-folder.html' }), sep, ...(location.hash === '#place-stays' ? [item('A folder of another computer…', { icon: 'monitor', off: STAYS }), { note: STAYS }] : [item('A folder of another computer…', { icon: 'monitor', act: 'choose', href: kind === 'folder' ? '' : 'analysis-folder.html#choose' })]), ...(kind === 'folder' ? [item('Take scarf-joint out of the list…', { icon: 'trash', act: 'take-out' })] : [])]],
     run: ['Ways to run', () => isScript && window.AnalysisFar
       // As a program of there; and its blocks, in the session that stays.
       ? [item('Run', { icon: 'play', key: 'F5' }), item('Run with…', { icon: 'sliders' }), sep, item('Run this block', { icon: 'square', key: 'Ctrl+Enter' }), item('Run block and go on', { icon: 'arrow-down', key: 'Shift+Enter' }), item('Run selection or line', { icon: 'type', key: 'F9' })]
@@ -239,6 +240,7 @@
       b.className = 'menu-item'; if (r.href) b.href = r.href; else b.type = 'button';
       const role = r.radio ? 'menuitemradio' : r.check ? 'menuitemcheckbox' : 'menuitem';
       b.setAttribute('role', role); b.tabIndex = -1;
+      if (r.off) { b.setAttribute('aria-disabled', 'true'); b.title = r.off; }
       if (role !== 'menuitem') b.setAttribute('aria-checked', String(!!r.on));
       b.innerHTML = (r.check ? `<span class="box">${icon('check')}</span>` : r.radio ? icon('check', r.on ? '' : 'an-off') : r.icon ? icon(r.icon, r.agent ? 'ico-agent' : '') : '<span class="an-gap"></span>') + `<span class="grow">${r.label}</span>` + (r.hint ? `<span class="hint">${r.hint}</span>` : '') + (r.key ? `<kbd>${esc(r.key)}</kbd>` : '') + (r.sub ? icon('chevron-right', 'i-sm') : '');
       if (r.sub) { b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); b.sub = r.sub; b.name = r.label; b.dataset.label = r.label; }
@@ -379,7 +381,7 @@
   /* ---------- States ---------- */
   const tab = (id) => () => showTab(id);
   Object.assign(acts, {
-    agent: tab('panel-agent'), results: tab('panel-results'),
+    agent: tab('panel-agent'), results: tab('panel-results'), 'place-stays': () => go('menu-place'),
     ask() { drawAgent('ask'); showTab('panel-agent'); if (acts.show) acts.show(); }, 'ask-edit'() { drawAgent('ask-edit'); showTab('panel-agent'); if (acts.show) acts.show(); },
     ...(isScript ? { 'ask-moved'() { drawAgent('ask-moved'); showTab('panel-agent'); if (acts.show) acts.show(); }, 'ask-new'() { drawAgent('ask-new'); showTab('panel-agent'); if (acts.show) acts.show(); } } : {}),
     'far-agent': tab('panel-agent'), 'far-ask'() { drawAgent('far-ask'); showTab('panel-agent'); },
