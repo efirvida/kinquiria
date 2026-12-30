@@ -10,6 +10,7 @@ import { field } from "./fits-fixture.ts";
 import { clamp, specimen } from "./mesh-fixture.ts";
 import { adhesin, binders } from "./molecule-fixture.ts";
 import { samplePdf } from "./manuscript-build-fake.ts";
+import { keepVersions } from "./manuscript-parity.ts";
 
 /** The first rows of files.html as files-table.js has them (columns: coupon_id … temp_c); an empty cell is shown as NA. */
 const SHOWN = [
@@ -370,6 +371,19 @@ async function openTable(page: Page): Promise<void> {
   await orderByCycles(page);
   await cell(page, 2, 2).click();
 }
+/** Two versions of the notes, one with a name; what is on screen has one space more. */
+const versionsOfNotes = (app: LibraryApp) =>
+  keepVersions(app, async (history, ago) => {
+    const path = "data/batch-notes.txt";
+    const bytes = Buffer.from(BATCH_NOTES);
+    ago(1, 16, 5);
+    await history.wrote(path, undefined, Buffer.from(BATCH_NOTES.replace("5 Hz", "4 Hz")), "you");
+    ago(1, 18, 40);
+    await history.name([{ path, bytes }], { name: "First campaign" });
+    ago(0, 0, 20);
+    await history.wrote(path, undefined, bytes, "you");
+  });
+const dockTab = (page: Page, name: string) => page.getByRole("complementary", { name: "Dock" }).getByRole("tab", { name });
 /** files-text.html as it is drawn: the notes have text that is not saved, and the caret is on line 13. */
 async function openNotes(page: Page): Promise<void> {
   await openFiles(page, "data/batch-notes.txt", "data/coupons.csv", "data/batch-notes.txt");
@@ -674,6 +688,18 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
     await changedOutside(page);
     await button(page, "Compare").click();
     await page.getByRole("region", { name: "Compared with the other version" }).getByText("2 differences").waitFor();
+  }),
+  text("versions", async (page, app) => {
+    await versionsOfNotes(app);
+    await openNotes(page);
+    await dockTab(page, "Versions").click();
+  }),
+  text("version-compared", async (page, app) => {
+    await versionsOfNotes(app);
+    await openNotes(page);
+    await dockTab(page, "Versions").click();
+    await page.getByRole("listitem").filter({ hasText: "16:05" }).getByRole("button").first().click();
+    await page.getByRole("region", { name: "Compared with its version “16:05”" }).getByText("1 difference").waitFor();
   }),
   text("split", beside),
   text("split-down", async (page) => {

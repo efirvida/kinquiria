@@ -339,7 +339,7 @@ msgstr "{0, plural, one {# field was} other {# fields were}} updated from the re
 #. placeholder {0}: holds.figures
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 #: src/renderer/viewers/manuscript/TalkDialog.tsx
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "{0, plural, one {# figure} other {# figures}}"
 msgstr "{0, plural, one {# figure} other {# figures}}"
 
@@ -722,7 +722,7 @@ msgid "{0, plural, one {# table} other {# tables}}"
 msgstr "{0, plural, one {# table} other {# tables}}"
 
 #. placeholder {0}: covers.texts
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "{0, plural, one {# text file} other {# text files}}"
 msgstr "{0, plural, one {# text file} other {# text files}}"
 
@@ -749,7 +749,7 @@ msgstr "{0, plural, one {# variant} other {# variants}}"
 #. placeholder {0}: space.versions
 #. placeholder {1}: space.files
 #. placeholder {2}: formatBytes(space.bytes)
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "{0, plural, one {# version} other {# versions}} of {1, plural, one {# file} other {# files}} take {2} in this project."
 msgstr "{0, plural, one {# version} other {# versions}} of {1, plural, one {# file} other {# files}} take {2} in this project."
 
@@ -891,7 +891,7 @@ msgid "{0, plural, one {The agent made # decision as second reader, and you chan
 msgstr "{0, plural, one {The agent made # decision as second reader, and you changed {changed}.} other {The agent made # decisions as second reader, and you changed {changed}.}}"
 
 #. placeholder {0}: covers.bibliographies
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "{0, plural, one {the bibliography} other {# bibliographies}}"
 msgstr "{0, plural, one {the bibliography} other {# bibliographies}}"
 
@@ -1716,11 +1716,11 @@ msgstr "{added, plural, one {# PDF added to its reference.} other {# PDFs added 
 msgid "{added, plural, one {# reference} other {# references}} added to {0}."
 msgstr "{added, plural, one {# reference} other {# references}} added to {0}."
 
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 msgid "{added, plural, one {# word added} other {# words added}}"
 msgstr "{added, plural, one {# word added} other {# words added}}"
 
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 msgid "{added, plural, one {# word added} other {# words added}}, {removed} removed"
 msgstr "{added, plural, one {# word added} other {# words added}}, {removed} removed"
 
@@ -3623,7 +3623,7 @@ msgstr "{offered, plural, one {# work proposed for an open problem} other {# wor
 
 #. placeholder {0}: formatBytes(space.old.bytes)
 #. placeholder {1}: space.named
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "{old, plural, one {# version} other {# versions}}, {0}. The {1} with a name stay."
 msgstr "{old, plural, one {# version} other {# versions}}, {0}. The {1} with a name stay."
 
@@ -4053,7 +4053,7 @@ msgstr "{remaining, plural, one {# more is left for another time.} other {# more
 msgid "{removed, plural, one {# repeated row removed} other {# repeated rows removed}}"
 msgstr "{removed, plural, one {# repeated row removed} other {# repeated rows removed}}"
 
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 msgid "{removed, plural, one {# word removed} other {# words removed}}"
 msgstr "{removed, plural, one {# word removed} other {# words removed}}"
 
@@ -8103,15 +8103,15 @@ msgstr "Before anyone reads, this is run again in a copy of the project: {names}
 msgid "Before each job"
 msgstr "Before each job"
 
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 msgid "Before going back"
 msgstr "Before going back"
 
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 msgid "Before submitting"
 msgstr "Before submitting"
 
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 msgid "Before the changes of the agent"
 msgstr "Before the changes of the agent"
 
@@ -8461,7 +8461,7 @@ msgstr "Can the design answer it?"
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/viewers/manuscript/TalkDialog.tsx
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 #: src/renderer/views/agent/Composer.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
@@ -8763,7 +8763,7 @@ msgstr "Change every one like this"
 msgid "Change it"
 msgstr "Change it"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Change its name…"
 msgstr "Change its name…"
 
@@ -8859,7 +8859,7 @@ msgstr "Changed by you"
 msgid "Changed for this project"
 msgstr "Changed for this project"
 
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 msgid "Changed outside Kinquiria"
 msgstr "Changed outside Kinquiria"
 
@@ -9669,7 +9669,7 @@ msgstr "Click the top of each bar of {name}. The arrow keys move the last one by
 #: src/renderer/viewers/manuscript/LabelPeek.tsx
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 #: src/renderer/viewers/manuscript/RecordsDialog.tsx
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/files/KeptAsk.tsx
 #: src/renderer/views/files/menus.ts
@@ -11732,7 +11732,7 @@ msgstr "Each set of rules shows where it came from and when."
 msgid "Each term goes to the library whose references use it. Nothing has changed yet."
 msgstr "Each term goes to the library whose references use it. Nothing has changed yet."
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Each time you save, the text of that moment is kept here. You can compare it and go back to it."
 msgstr "Each time you save, the text of that moment is kept here. You can compare it and go back to it."
 
@@ -12135,7 +12135,7 @@ msgstr "Every reference of this library has a theme."
 msgid "Every report is kept as its own check, also where they disagree."
 msgstr "Every report is kept as its own check, also where they disagree."
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Every save is kept. After a day, one for each hour; after a week, one for each day. Those with a name stay."
 msgstr "Every save is kept. After a day, one for each hour; after a week, one for each day. Those with a name stay."
 
@@ -13713,7 +13713,7 @@ msgstr "GitHub is asked which one is the newest. Nothing of you or your projects
 msgid "github.com and the store of Mathlib"
 msgstr "github.com and the store of Mathlib"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Give it a name…"
 msgstr "Give it a name…"
 
@@ -13750,12 +13750,12 @@ msgstr "Give the review back"
 msgid "Given by"
 msgstr "Given by"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Go back"
 msgstr "Go back"
 
 #. placeholder {0}: row.title
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Go back to “{0}”?"
 msgstr "Go back to “{0}”?"
 
@@ -13767,7 +13767,7 @@ msgstr "Go back to {back}"
 msgid "Go back to {back}: {label}"
 msgstr "Go back to {back}: {label}"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Go back to it…"
 msgstr "Go back to it…"
 
@@ -15691,7 +15691,7 @@ msgstr "It is made with pixi, from conda-forge, in the application’s own folde
 msgid "It is marked as yours. Add it to references from their Details."
 msgstr "It is marked as yours. Add it to references from their Details."
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "It is never thinned out."
 msgstr "It is never thinned out."
 
@@ -15816,13 +15816,17 @@ msgstr "It is written when you say why."
 msgid "It keeps no numbers to compare."
 msgstr "It keeps no numbers to compare."
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "It keeps the whole manuscript as it is now: {all}. It is never thinned out."
 msgstr "It keeps the whole manuscript as it is now: {all}. It is never thinned out."
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "It keeps the whole manuscript as it is now. It is never thinned out."
 msgstr "It keeps the whole manuscript as it is now. It is never thinned out."
+
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
+msgid "It keeps this text as it is now. It is never thinned out."
+msgstr "It keeps this text as it is now. It is never thinned out."
 
 #. placeholder {0}: files.length
 #: src/renderer/views/computers/ComputerDialogs.tsx
@@ -16400,6 +16404,11 @@ msgstr "Its variables are gone; the text and the console are here. The next run 
 msgid "Its variables are gone; the text and the outputs are here. The next run starts it again, from a clean start."
 msgstr "Its variables are gone; the text and the outputs are here. The next run starts it again, from a clean start."
 
+#. placeholder {0}: against.name
+#: src/renderer/views/files/Compare.tsx
+msgid "its version “{0}”"
+msgstr "its version “{0}”"
+
 #: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "Its versions are not those of the project, so a result may not come out the same. It is left as it is."
 msgstr "Its versions are not those of the project, so a result may not come out the same. It is left as it is."
@@ -16660,7 +16669,7 @@ msgstr "Kept as a new work."
 msgid "Kept as plain keywords, because their term goes to another library"
 msgstr "Kept as plain keywords, because their term goes to another library"
 
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 msgid "Kept by Kinquiria, {time}"
 msgstr "Kept by Kinquiria, {time}"
 
@@ -18712,7 +18721,7 @@ msgstr "Monday to Friday"
 msgid "Monospace"
 msgstr "Monospace"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/analysis/JobDialog.tsx
 #: src/renderer/views/analysis/toolbar.tsx
@@ -18784,7 +18793,7 @@ msgid "More columns"
 msgstr "More columns"
 
 #. placeholder {0}: row.title
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "More for {0}"
 msgstr "More for {0}"
 
@@ -19016,7 +19025,7 @@ msgid "My view"
 msgstr "My view"
 
 #: src/renderer/viewers/manuscript/SignDialog.tsx
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/analysis/JobDialog.tsx
@@ -19087,12 +19096,12 @@ msgstr "Name or type"
 msgid "Name something of the project"
 msgstr "Name something of the project"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Name this version"
 msgstr "Name this version"
 
 #: src/renderer/viewers/manuscript/menus.ts
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Name this version…"
 msgstr "Name this version…"
 
@@ -21603,7 +21612,7 @@ msgstr "Notifications"
 msgid "now"
 msgstr "now"
 
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 msgid "Now"
 msgstr "Now"
 
@@ -22357,7 +22366,7 @@ msgstr "Open it"
 msgid "Open it again"
 msgstr "Open it again"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Open it beside the text"
 msgstr "Open it beside the text"
 
@@ -22365,7 +22374,7 @@ msgstr "Open it beside the text"
 msgid "Open it here"
 msgstr "Open it here"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Open it in another tab"
 msgstr "Open it in another tab"
 
@@ -24493,8 +24502,8 @@ msgstr "remote server cluster SSH Slurm HPC Colab"
 #: src/renderer/setup/SetupItem.tsx
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/viewers/markdown/page/OpenPiece.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/discover/Builder.tsx
@@ -24590,7 +24599,7 @@ msgstr "Remove tag {tag}"
 msgid "Remove the key"
 msgstr "Remove the key"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Remove the name"
 msgstr "Remove the name"
 
@@ -24606,7 +24615,7 @@ msgstr "Remove the series"
 msgid "Remove the table"
 msgstr "Remove the table"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Remove those without a name older than 30 days"
 msgstr "Remove those without a name older than 30 days"
 
@@ -25754,7 +25763,7 @@ msgstr "Save the graph as a picture"
 msgid "Save the list as…"
 msgstr "Save the list as…"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Save the name"
 msgstr "Save the name"
 
@@ -26654,7 +26663,7 @@ msgstr "Send to review"
 msgid "Sent {sent}."
 msgstr "Sent {sent}."
 
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 msgid "Sent for review"
 msgstr "Sent for review"
 
@@ -26937,7 +26946,7 @@ msgstr "Show"
 
 #: src/renderer/ui/Diff.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Show all"
 msgstr "Show all"
 
@@ -27490,11 +27499,11 @@ msgstr "Space between lines"
 msgid "Space down"
 msgstr "Space down"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Space the versions use"
 msgstr "Space the versions use"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Space they use…"
 msgstr "Space they use…"
 
@@ -28812,7 +28821,7 @@ msgstr "the agent"
 
 #: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/Keywords.tsx
 #: src/renderer/views/notes/NotesFilters.tsx
@@ -30132,7 +30141,7 @@ msgstr "The last review that ended is shown, and the text may have changed after
 msgid "The last run of everything"
 msgstr "The last run of everything"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "The last save has no version: the folder of the project could not be written ({notKept})."
 msgstr "The last save has no version: the folder of the project could not be written ({notKept})."
 
@@ -30478,7 +30487,7 @@ msgstr "The old files stay where they are until you put them away."
 msgid "The old keywords and terms show here after you move them."
 msgstr "The old keywords and terms show here after you move them."
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "The old versions are gone"
 msgstr "The old versions are gone"
 
@@ -31348,7 +31357,7 @@ msgstr "The text"
 msgid "The text and the PDF keep {0} until you choose another."
 msgstr "The text and the PDF keep {0} until you choose another."
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "The text becomes what it was then. The text of now stays in the list as one more version, so you can return to it."
 msgstr "The text becomes what it was then. The text of now stays in the list as one more version, so you can return to it."
 
@@ -31382,7 +31391,7 @@ msgstr "The text holds the name of the table and not its numbers."
 msgid "the text is too long"
 msgstr "the text is too long"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "The text is what it was then"
 msgstr "The text is what it was then"
 
@@ -31587,7 +31596,7 @@ msgstr "The whole source"
 msgid "The whole text"
 msgstr "The whole text"
 
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 msgid "the whole text, its figures and its bibliography"
 msgstr "the whole text, its figures and its bibliography"
 
@@ -31799,7 +31808,7 @@ msgstr "There are no values yet."
 msgid "There are no words here to comment on."
 msgstr "There are no words here to comment on."
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "There are none."
 msgstr "There are none."
 
@@ -33186,7 +33195,7 @@ msgstr "This theme"
 msgid "This theme does not exist any more."
 msgstr "This theme does not exist any more."
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "This version has a name now"
 msgstr "This version has a name now"
 
@@ -33422,7 +33431,7 @@ msgstr "To the right"
 msgid "To year"
 msgstr "To year"
 
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 #: src/renderer/views/notes/NotesFilters.tsx
 msgid "Today"
 msgstr "Today"
@@ -34473,7 +34482,7 @@ msgstr "What changed in {title}"
 msgid "What changed since <0>{title}</0>"
 msgstr "What changed since <0>{title}</0>"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "What changed since then"
 msgstr "What changed since then"
 
@@ -35166,7 +35175,7 @@ msgstr "Which services the agent uses, and which model does what. Changes apply 
 msgid "Which theorem proves {label}?"
 msgstr "Which theorem proves {label}?"
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Which versions"
 msgstr "Which versions"
 
@@ -35295,7 +35304,7 @@ msgstr "Width: shared references"
 msgid "With a dark theme, pages turn dark too. Figures keep their colours, and so do exports and prints."
 msgstr "With a dark theme, pages turn dark too. Figures keep their colours, and so do exports and prints."
 
-#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "With a name"
 msgstr "With a name"
 
@@ -35974,7 +35983,7 @@ msgstr "Yes: this work was retracted"
 msgid "Yes."
 msgstr "Yes."
 
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 #: src/renderer/views/startup/recent.ts
 msgid "Yesterday"
 msgstr "Yesterday"
@@ -35996,7 +36005,7 @@ msgid "you"
 msgstr "you"
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 #: src/renderer/views/agent/Conversation.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/Keywords.tsx
@@ -36229,11 +36238,11 @@ msgstr "You, {date}"
 msgid "You, {date}, with version {version} of the protocol"
 msgstr "You, {date}, with version {version} of the protocol"
 
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 msgid "You, {time}"
 msgstr "You, {time}"
 
-#: src/renderer/viewers/manuscript/useVersions.ts
+#: src/renderer/viewers/shared/versions/useVersions.ts
 msgid "You, the agent"
 msgstr "You, the agent"
 

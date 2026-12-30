@@ -67,6 +67,16 @@
     $('.ms-bar').insertAdjacentHTML('afterend', `<div class="rd-find" role="search" aria-label="Find in this document"><div class="field">${icon('search')}<input class="input" type="search" aria-label="Find in this document" placeholder="Find in this document" value="coupon"></div><span class="meta tnum" role="status">1 of 2</span>${b('chevron-left', 'Previous match', 'Previous (Shift+Enter)')}${b('chevron-right', 'Next match', 'Next (Enter)')}${b('x', 'Close find', 'Close (Esc)')}</div>`);
     let n = 0; $$('.md-page p, .md-page li').forEach((p) => { p.innerHTML = p.innerHTML.replace(/coupon/g, (w) => `<span class="is-found${n++ ? '' : ' is-here'}">${w}</span>`); }); $('.rd-find input').focus(); };
 
+  /* The versions of any text, as those of a manuscript (manuscript-history.html). */
+  const versions = (chosen) => {
+    const V = [['Today', [['Now', 'You', false]]], ['Yesterday', [['First campaign', 'You, 18:40', true], ['16:05', 'You · 137 words added', false]]]];
+    $('#tab-versions').hidden = false;
+    $('#versions').innerHTML = `<div class="hs-head"><button class="btn btn-sm" type="button">${icon('plus')}Name this version…</button><span class="grow"></span><button class="btn btn-sm btn-ghost" type="button" aria-haspopup="menu" aria-expanded="false">Show all${icon('chevron-down', 'i-sm')}</button></div>`
+      + V.map(([day, rows]) => `<h3 class="hs-day">${day}</h3><ul class="hs-list" aria-label="${day}">${rows.map(([name, what, named]) => `<li class="hs-row" aria-current="${name === chosen}"><button type="button"><span class="t">${named ? icon('bookmark', 'i-sm') : ''}${name}</span><span class="meta">${what}</span></button>${name === 'Now' ? '' : `<button class="btn btn-sm btn-ghost btn-icon" type="button" aria-label="More for ${name}" title="More">${icon('more')}</button>`}</li>`).join('')}</ul>`).join('')
+      + '<p class="meta hs-foot">Every save is kept. After a day, one for each hour; after a week, one for each day. Those with a name stay.</p>';
+    FilesDock('versions');
+  };
+
   Files.states({
     edit: () => {},
     conflict, compare: () => { conflict(); theirs(); },
@@ -76,6 +86,7 @@
     markdown: () => show('md'), 'markdown-empty': () => { show('md'); $('.md-page > div').innerHTML = '<p class="meta">Write here. # makes a heading, - a list and $ a formula.</p>'; }, 'markdown-source': () => show('md', 'source'), 'markdown-split': () => show('md', 'split'),
     'markdown-style': () => { show('md'); $('#md-style').click(); }, 'markdown-table': () => { show('md'); $('#md-style span').textContent = 'Text'; contextAt($('.md-page td'), pageRows(true), 'Text'); }, 'markdown-link': link, 'markdown-formula': formula, 'markdown-find': find,
     'menu-text': () => contextAt($('.is-cur .lc'), textRows(), 'Text'), 'menu-status': () => $('#sb-pos').click(), 'menu-more': () => $('#more').click(),
+    versions: () => versions('Now'), 'version-compared': () => { Files.compare($('.main'), { other: 'its version “16:05”', places: [{ line: 13, rows: [...same(10, 12), ['-', 13, line(13).replace('5 Hz', '<del class="tc by-1">4 Hz</del>')], ['+', 13, line(13).replace('5 Hz', '<ins class="tc by-1">5 Hz </ins>')], ...same(14, 16)] }] }); versions('16:05'); },
     details: () => FilesDock('details'), agent: () => FilesDock('agent'),
-  }, () => { $$('.fx-ask').forEach((d) => d.remove()); Files.closeMenu(false); $('#notices').innerHTML = ''; FilesDock('details'); show('notes'); });
+  }, () => { $$('.fx-ask').forEach((d) => d.remove()); Files.closeMenu(false); $('#notices').innerHTML = ''; $('#tab-versions').hidden = true; FilesDock('details'); show('notes'); });
 })();

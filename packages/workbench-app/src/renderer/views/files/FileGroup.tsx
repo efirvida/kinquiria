@@ -42,6 +42,12 @@ export function useOpenFile(documents: DocumentStore, path: string | undefined) 
   return { document, error, viewer, described };
 }
 
+/** A file whose text is compared, and with what. */
+export interface Compared {
+  readonly path: string;
+  readonly with: Against;
+}
+
 /** What the page around the groups does for the checks that are open in them. */
 export interface CheckActs {
   of(path: string): CheckState;
@@ -64,6 +70,8 @@ export function FileGroup({
   onSelect,
   onMenu,
   onAsk,
+  compared,
+  onCompare,
 }: {
   group: Group;
   documents: DocumentStore;
@@ -83,6 +91,9 @@ export function FileGroup({
     opener: HTMLElement;
   }): void;
   onAsk(path: string, task: string | undefined): void;
+  /** The file whose text is compared, and with what. */
+  compared: Compared | undefined;
+  onCompare(compared: Compared | undefined): void;
 }) {
   const { t } = useLingui();
   /** The tab on screen is the check of this manuscript, and not a file. */
@@ -95,12 +106,11 @@ export function FileGroup({
   } = useOpenFile(documents, active !== undefined && isFileTab(active) ? active : undefined);
   /** The files whose rule could not be followed, and the person knows. */
   const [rulesSeen, setRulesSeen] = useState<ReadonlySet<string>>(new Set());
-  const [compared, setCompared] = useState<{ readonly path: string; readonly with: Against }>();
   const [picking, setPicking] = useState(false);
   if (active === undefined) return null;
 
   const compare = (against: Against | undefined) =>
-    setCompared(against === undefined ? undefined : { path: active, with: against });
+    onCompare(against === undefined ? undefined : { path: active, with: against });
   const compareRow: MenuRow = {
     label: t`Compare with`,
     ...(doc?.text === undefined

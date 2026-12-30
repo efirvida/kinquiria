@@ -6,9 +6,9 @@ import { dateText } from "../../ui/day";
 import { Field } from "../../ui/Field";
 import { Icon } from "../../ui/Icon";
 import { clock } from "../../ui/when";
+import type { Versions } from "../shared/versions/useVersions";
 import type { HostApi } from "../types";
 import { COMMENT_FILES, NoWordsError, wordsOfFile } from "./comments-file";
-import type { Versions } from "./useVersions";
 import { useWork } from "./useWork";
 
 /** The question both have, and its answer: the agent is asked in the conversation of the file, about the file as it is saved. */

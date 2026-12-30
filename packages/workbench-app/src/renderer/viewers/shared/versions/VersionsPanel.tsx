@@ -2,12 +2,12 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, useEffect, useState } from "react";
-import { Ask } from "../../ui/Ask";
-import { Choice } from "../../ui/Choice";
-import { Icon } from "../../ui/Icon";
-import { MenuButton, type MenuRow } from "../../ui/Menu";
-import { formatBytes } from "../../ui/paths";
-import type { HostApi } from "../types";
+import { Ask } from "../../../ui/Ask";
+import { Choice } from "../../../ui/Choice";
+import { Icon } from "../../../ui/Icon";
+import { MenuButton, type MenuRow } from "../../../ui/Menu";
+import { formatBytes } from "../../../ui/paths";
+import type { HostApi } from "../../types";
 import { NOW, type VersionRow, type Versions } from "./useVersions";
 
 /** What is asked about a version: a name for the text of now or for one of the list, going back to one, or the space of all. */
@@ -136,7 +136,7 @@ export function VersionsPanel({
   );
 }
 
-/** The windows of the versions, over the manuscript. */
+/** The windows of the versions, over the text. */
 export function VersionDialog({
   ask,
   versions,
@@ -246,6 +246,11 @@ export function VersionDialog({
   const typed = name.trim();
   const save = () =>
     typed !== "" && run(versions.name(typed, ask.row?.id), t`This version has a name now`);
+  // A script or a note is its own text and no more.
+  const alone =
+    covers === undefined
+      ? !/\.(tex|md)$/i.test(path)
+      : covers.texts <= 1 && covers.bibliographies + covers.figures === 0;
   const parts = covers && [
     plural(covers.texts, { one: "# text file", other: "# text files" }),
     ...(covers.bibliographies > 0
@@ -263,9 +268,11 @@ export function VersionDialog({
       note={
         !ofNow
           ? t`It is never thinned out.`
-          : all === undefined
-            ? t`It keeps the whole manuscript as it is now. It is never thinned out.`
-            : t`It keeps the whole manuscript as it is now: ${all}. It is never thinned out.`
+          : alone
+            ? t`It keeps this text as it is now. It is never thinned out.`
+            : all === undefined
+              ? t`It keeps the whole manuscript as it is now. It is never thinned out.`
+              : t`It keeps the whole manuscript as it is now: ${all}. It is never thinned out.`
       }
       onCancel={onClose}
       actions={[

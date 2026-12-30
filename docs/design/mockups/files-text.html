@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="files-text.css">
 
 <link rel="stylesheet" href="files-shell.css">
+<link rel="stylesheet" href="manuscript-history.css">
 <link rel="stylesheet" href="files-viewers.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
@@ -25,7 +26,7 @@
      text      #edit (default) #conflict #compare #split #split-down #too-large #rule #find
      markdown  #markdown (as a page, written in it) #markdown-empty #markdown-source #markdown-split #markdown-style #markdown-table #markdown-link #markdown-formula #markdown-find
      menus     #menu-text #menu-status #menu-more
-     dock      #details #agent       and those of files-shell.js (#tree-menu #new-file #rename #delete #tab-menu #close #close-many #save-failed #search-files #replace-files…).  -->
+     dock      #details #agent #versions (once a save of it was kept) #version-compared       and those of files-shell.js (#tree-menu #new-file #rename #delete #tab-menu #close #close-many #save-failed #search-files #replace-files…).  -->
 <body>
 <script>Files.chrome();</script>
 <div class="app">
@@ -58,9 +59,11 @@
       <div class="tabbar" role="tablist" aria-label="Dock panels">
         <button class="tab" data-kind="agent" role="tab" data-tab="agent" id="tab-agent" aria-controls="panel-agent" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
         <button class="tab" role="tab" data-tab="details" id="tab-details" aria-controls="panel-details" type="button"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Details</button>
+        <button class="tab" role="tab" data-tab="versions" id="tab-versions" aria-controls="panel-versions" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-history"/></svg>Versions</button>
       </div>
       <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" data-panel="agent" data-about="batch-notes.txt"><p class="fx-empty"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><br>Ask about this file, or ask for a change. Changes come back as suggestions.</p></div>
       <div class="dock-body" role="tabpanel" id="panel-details" aria-labelledby="tab-details" data-panel="details"><div class="dock-scroll" id="details"></div></div>
+      <div class="dock-body" role="tabpanel" id="panel-versions" aria-labelledby="tab-versions" data-panel="versions"><div class="dock-scroll" id="versions"></div></div>
     </aside>
   </div>
 

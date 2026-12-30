@@ -126,6 +126,43 @@ test("compare with the last snapshot and with another file", async ({ page, app 
   await expect(side(page, "Compared with data/batch-notes.txt")).toContainText("difference");
 });
 
+test("the versions of a script: what changed since one, going back to it, and a name for it", async ({ page, app }) => {
+  const at = seed(app);
+  writeFileSync(at("data/fit.py"), "slope = 2\n");
+  await openApp(page, app, "#/files");
+  await openFiles(page, "data/fit.py");
+  const dock = page.getByRole("complementary", { name: "Dock" });
+  await expect(dock.getByRole("tab", { name: "Details" })).toBeVisible();
+  // Nothing was saved yet: there is nothing to go back to.
+  await expect(dock.getByRole("tab", { name: "Versions" })).toHaveCount(0);
+  await editor(page, "fit.py").focus();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("offset = 1");
+  await page.keyboard.press("Control+s");
+  await dock.getByRole("tab", { name: "Versions" }).click();
+
+  const old = dock.getByRole("listitem").filter({ hasNotText: "Now" }).last();
+  await old.getByRole("button").first().click();
+  const compared = page.getByRole("region", { name: /^Compared with its version/ });
+  await expect(compared).toContainText("1 difference");
+  await expect(old).toHaveAttribute("aria-current", "true");
+
+  // What is written and not saved is kept before going back.
+  await old.getByRole("button", { name: /^More for/ }).click();
+  await choose(page, "Go back to it…");
+  await page.getByRole("button", { name: "Go back", exact: true }).click();
+  await expect(compared).toHaveCount(0);
+  await expect.poll(() => readFileSync(at("data/fit.py"), "utf8")).toBe("slope = 2\n");
+  await expect(dock.getByRole("listitem").filter({ hasText: "Before going back" })).toBeVisible();
+
+  await dock.getByRole("button", { name: "Name this version…" }).click();
+  const asked = page.getByRole("dialog");
+  await expect(asked).toContainText("It keeps this text as it is now.");
+  await asked.getByRole("textbox").fill("First fit");
+  await page.keyboard.press("Enter");
+  await expect(dock.getByRole("listitem").filter({ hasText: "First fit" })).toBeVisible();
+});
+
 test("replace in files: only what is chosen, a file that is open stays unsaved, and Undo takes it back", async ({ page, app }) => {
   const at = seed(app);
   await openApp(page, app, "#/files");
@@ -226,7 +263,7 @@ test("code is written with what an editor of code has: places by name, the words
   await editor(page, "protocol.txt").focus();
   await page.keyboard.press("F1");
   const help = page.getByRole("dialog", { name: "Help" });
-  await expect(help.getByRole("button", { name: "How to write a paper" })).toBeVisible();
+  await expect(help.getByRole("button", { name: "What each file opens as" })).toBeVisible();
   await page.keyboard.type("go to line");
   await expect(help.locator("dt")).toHaveText(["Go to line…"]);
   await help.getByRole("button", { name: "Close" }).click();

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Block, changesSince, readable } from "../src/renderer/viewers/manuscript/readable.ts";
+import { type Block, readable } from "../src/renderer/viewers/manuscript/readable.ts";
+import { changesSince } from "../src/renderer/viewers/shared/versions/changes.ts";
 
 const TEXT = String.raw`\documentclass{article}
 \title{Fatigue of joints}

@@ -32,6 +32,8 @@ import { useKept } from "../../ui/useKept";
 import type { Shown } from "../shared/PdfGutter";
 import { TextBody } from "../shared/text/TextBody";
 import { useTextTools } from "../shared/text/useTextTools";
+import { useVersions } from "../shared/versions/useVersions";
+import { type VersionAsk, VersionDialog, VersionsPanel } from "../shared/versions/VersionsPanel";
 import type { ViewerProps } from "../types";
 import { BuildButton } from "./BuildButton";
 import { pdfOf, problemsOf, stateOf } from "./build";
@@ -72,6 +74,7 @@ import { SignDialog } from "./SignDialog";
 import { isSentence, isStale, paragraphAt, placeOnScreen } from "./suggestion";
 import { TalkDialog } from "./TalkDialog";
 import type { Comment } from "./types";
+import { useCitedNames } from "./useCitedNames";
 import { type Around, type Typed, useCompletions } from "./useCompletions";
 import { useGrammar } from "./useGrammar";
 import { useManuscript } from "./useManuscript";
@@ -79,8 +82,6 @@ import { useReferenceList } from "./useReferenceList";
 import { type SuggestionItem, useReview, useReviewData } from "./useReview";
 import { useSharing } from "./useSharing";
 import { useSuggesting } from "./useSuggesting";
-import { useCitedNames, useVersions } from "./useVersions";
-import { type VersionAsk, VersionDialog, VersionsPanel } from "./VersionsPanel";
 import { asksAgent } from "./Writing";
 
 /** What the pointer rests on, and where it is on the screen. */

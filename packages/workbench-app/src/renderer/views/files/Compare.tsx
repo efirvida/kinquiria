@@ -7,8 +7,14 @@ import { differences } from "../../ui/diff-rows";
 import { Failure } from "../../ui/Failure";
 import type { DocumentHandle, HostApi } from "../../viewers/types";
 
-/** What the open text is compared with: the file on disk, the last snapshot of the project, how a table came, or another file. */
-export type Against = "disk" | "snapshot" | "came" | { readonly path: string };
+/** What the open text is compared with: the file on disk, the last snapshot of the project, how a table came, another
+ * file, or one of its versions. */
+export type Against =
+  | "disk"
+  | "snapshot"
+  | "came"
+  | { readonly path: string }
+  | { readonly version: string; readonly name: string };
 
 /** The other text; `undefined` when there is none to compare with. */
 async function read(
@@ -22,6 +28,8 @@ async function read(
     const first = named.find(({ own }) => own === "as-came");
     return first && (await request("history.read", { path, id: first.id })).text;
   }
+  if (typeof against === "object" && "version" in against)
+    return (await request("history.read", { path, id: against.version })).text;
   const other = against === "disk" ? path : against.path;
   const { content } = await request("files.read2", { path: other, as: "text" });
   return content !== undefined && "text" in content ? content.text : undefined;
@@ -59,7 +67,9 @@ export function Compare({
       : against === "came"
         ? t`the file as it came`
         : against !== "disk"
-          ? against.path
+          ? "version" in against
+            ? t`its version “${against.name}”`
+            : against.path
           : document.conflict === undefined
             ? t`what is saved`
             : t`the other version`;

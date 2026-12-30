@@ -33,8 +33,9 @@ import type { Asking } from "./check/CheckPage";
 import { useChecks } from "./check/useCheck";
 import { FileAgent, useFileAgent } from "./FileAgent";
 import { FileDetails } from "./FileDetails";
-import { FileGroup, tabsPrefix, useOpenFile } from "./FileGroup";
+import { type Compared, FileGroup, tabsPrefix, useOpenFile } from "./FileGroup";
 import { FileTree, type TreeNaming } from "./FileTree";
+import { FileVersions, useHasVersions } from "./FileVersions";
 import {
   aside,
   besides,
@@ -193,6 +194,7 @@ export function FilesShell({
   // What the open viewer adds to the side panel, the head, the dock and the status bar (ADR-0060 §4).
   const [lives, setLives] = useState<Partial<Record<GroupId, LiveContributions>>>({});
   const live = lives[current];
+  const [compared, setCompared] = useState<Partial<Record<GroupId, Compared>>>({});
   const { ask: askAgent, inSession } = agent;
   // The person asked the agent from a menu: its tab is shown, also when the dock is hidden.
   const askAbout = useCallback(
@@ -732,6 +734,8 @@ export function FilesShell({
   };
 
   const review = live?.review;
+  const textPath = doc?.text === undefined || live?.versions !== undefined ? undefined : doc.path;
+  const versioned = useHasVersions(textPath);
   const dockTabs: readonly TabSpec<DockTab>[] = [
     { id: "agent", label: t`Agent`, icon: "sparkle" },
     ...(live?.work === undefined
@@ -746,7 +750,7 @@ export function FilesShell({
     ...(live?.notes === undefined
       ? []
       : [{ id: "notes", label: t`Notes`, icon: "sticky-note" } as const]),
-    ...(live?.versions === undefined
+    ...(live?.versions === undefined && !versioned
       ? []
       : [{ id: "versions", label: t`Versions`, icon: "history" } as const]),
   ];
@@ -1010,6 +1014,8 @@ export function FilesShell({
                   onSelect={openPath}
                   onMenu={setMenu}
                   onAsk={askAbout}
+                  compared={compared[group.id]}
+                  onCompare={(next) => setCompared((all) => ({ ...all, [group.id]: next }))}
                 />
               )}
             />
@@ -1067,7 +1073,26 @@ export function FilesShell({
               <FileDetails document={doc} viewer={viewer} live={live} leaveFor={leaveFor} />
             ) : (
               <div className="dock-scroll">
-                {dockTab === "versions" ? live?.versions?.panel : review?.panel}
+                {dockTab !== "versions"
+                  ? review?.panel
+                  : (live?.versions?.panel ??
+                    (doc && (
+                      <FileVersions
+                        key={doc.path}
+                        document={doc}
+                        host={hosts[current]}
+                        against={
+                          compared[current]?.path === doc.path ? compared[current]?.with : undefined
+                        }
+                        onCompare={(next) =>
+                          setCompared((all) => ({
+                            ...all,
+                            [current]: next && { path: doc.path, with: next },
+                          }))
+                        }
+                        say={setSaid}
+                      />
+                    )))}
               </div>
             )}
           </div>

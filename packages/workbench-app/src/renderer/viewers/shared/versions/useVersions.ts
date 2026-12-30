@@ -1,15 +1,12 @@
-import { citedIn } from "@kinquiria/formats";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg, plural } from "@lingui/core/macro";
-import { useEffect, useMemo, useState } from "react";
-import { messageOf, useEvent, useRequest } from "../../bridge/bridge";
-import { i18n } from "../../i18n/language";
-import { dateText } from "../../ui/day";
-import { clock } from "../../ui/when";
-import type { DocumentHandle, HostApi } from "../types";
-import { authorOf } from "./citations";
-import { sourceOf } from "./Details";
-import { changesSince } from "./readable";
+import { useMemo, useState } from "react";
+import { messageOf, useEvent, useRequest } from "../../../bridge/bridge";
+import { i18n } from "../../../i18n/language";
+import { dateText } from "../../../ui/day";
+import { clock } from "../../../ui/when";
+import type { DocumentHandle, HostApi } from "../../types";
+import { changesSince } from "./changes";
 
 type Listed = Methods["history.list"]["result"];
 type Kept = Listed["versions"][number];
@@ -129,27 +126,7 @@ export function daysOf({ versions, named }: Listed, now: Date, onlyNamed: boolea
   return days;
 }
 
-/** What is read in place of the keys of the sources, while a comparison is on screen: "Okonkwo et al., 2019". */
-export function useCitedNames(host: HostApi, text: string | undefined) {
-  const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
-  const keys = text === undefined ? "" : citedIn(text).join(",");
-  useEffect(() => {
-    if (keys === "") return;
-    let left = false;
-    void Promise.all(
-      keys.split(",").map(async (key): Promise<[string, string]> => {
-        const row = await sourceOf(host, key).catch(() => null);
-        return [key, (row && [authorOf(row), row.year].filter(Boolean).join(", ")) || key];
-      }),
-    ).then((found) => left || setNames(new Map(found)));
-    return () => {
-      left = true;
-    };
-  }, [host, keys]);
-  return names;
-}
-
-/** The versions of one manuscript: the list, the one it is compared with, and what can be done with them. */
+/** The versions of one text: the list, the one it is compared with, and what can be done with them. */
 export function useVersions(host: HostApi, document: DocumentHandle, text: string) {
   const { path } = document;
   const list = useRequest("history.list", { path });
@@ -207,7 +184,7 @@ export function useVersions(host: HostApi, document: DocumentHandle, text: strin
     goBack: (id: string) =>
       attempt(async () => {
         await document.save();
-        const { revision } = await host.request("manuscript.read", { path });
+        const { revision } = await host.request("files.read2", { path, as: "text" });
         await host.request("history.restore", { path, id, baseRevision: revision });
         await document.reload();
         setCompared(undefined);

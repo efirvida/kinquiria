@@ -1123,19 +1123,35 @@ export async function seedReferencesParity(app: LibraryApp): Promise<void> {
 }
 
 
-/** The versions of manuscript-history.html: the paper as it was at each moment, by the application's own store. */
-export async function seedVersions(app: LibraryApp, options: { now?: Date; old?: boolean } = {}): Promise<void> {
-  const projectDir = app.fixture.projectDir;
-  const text = saved(app);
-  const now = options.now ?? new Date();
+type Ago = (days: number, hour: number, minute: number) => void;
+/** Versions of texts of the project, by the application's own store: `ago` says when each is of. */
+export async function keepVersions(app: LibraryApp, keep: (history: ReturnType<typeof createHistory>, ago: Ago, on: (at: Date) => void) => Promise<void>, now = new Date()): Promise<void> {
   let at = now;
   // Made apart and put in its place whole: the application is looking at the project while this writes.
   const apart = mkdtempSync(join(tmpdir(), "versions-"));
   const history = createHistory({ projectDir: apart, now: () => at, changed: () => {} });
-  const ago = (days: number, hour: number, minute: number) => {
-    // The browser of the tests is in UTC, wherever they run.
-    at = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - days, hour, minute));
-  };
+  await keep(
+    history,
+    (days, hour, minute) => {
+      // The browser of the tests is in UTC, wherever they run.
+      at = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - days, hour, minute));
+    },
+    (day) => {
+      at = day;
+    },
+  );
+  await history.settled();
+  cpSync(join(apart, layoutRelative("history")), join(app.fixture.projectDir, layoutRelative("history")), { recursive: true });
+  await rm(apart, { recursive: true });
+}
+
+/** The versions of manuscript-history.html: the paper as it was at each moment, by the application's own store. */
+export async function seedVersions(app: LibraryApp, options: { now?: Date; old?: boolean } = {}): Promise<void> {
+  const projectDir = app.fixture.projectDir;
+  const text = saved(app);
+  await keepVersions(
+    app,
+    async (history, ago, on) => {
   const first = text.replace("Across 48 coupons", "In our tests").replace("markedly ", "much ").replace("load blocks~", "the load blocks~");
   const sent = first.replace("service, yet", "service, but").replace("These results shows", "Our results shows");
   const files = (paper: string) => [
@@ -1150,9 +1166,9 @@ export async function seedVersions(app: LibraryApp, options: { now?: Date; old?:
   };
   if (options.old) {
     // Old for the clock of the test server too, which stands in October 2026.
-    at = new Date(2026, 7, 10, 9);
+    on(new Date(2026, 7, 10, 9));
     await write(sent.replace("rely on", "are based on"));
-    at = new Date(2026, 7, 15, 9);
+    on(new Date(2026, 7, 15, 9));
     await write(sent.replace("rely on", "follow"));
   }
   ago(7, 12, 30);
@@ -1168,7 +1184,7 @@ export async function seedVersions(app: LibraryApp, options: { now?: Date; old?:
   await write(first.replace("much ", "markedly "), "agent");
   ago(0, 0, 20);
   await write(text);
-  await history.settled();
-  cpSync(join(apart, layoutRelative("history")), join(projectDir, layoutRelative("history")), { recursive: true });
-  await rm(apart, { recursive: true });
+    },
+    options.now,
+  );
 }
