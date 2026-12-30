@@ -34,7 +34,7 @@
     ['appearance', 'settings-appearance.html', 'Appearance', 'palette', [['Language of the interface', 'language'], ['Theme', 'theme'], ['Side bar', 'side-bar'], ['Interface size', 'size'], ['Editor font size', 'font'], ['Editor colour scheme', 'scheme'], ['Colours of PDF pages', 'pages'], ['More colour schemes', 'schemes-more']]],
     ['notifications', 'settings-notifications.html', 'Notifications', 'bell', [['What each kind does', 'kinds'], ['Quiet hours', 'quiet'], ['Sounds', 'channels'], ['Long tasks', 'long-tasks']]],
     ['permissions', 'settings.html', 'Permissions', 'shield-check', [['Isolation of the agent’s commands', 'isolation'], ['What always asks', 'asks'], ['Remembered answers', 'remembered'], ['Hosts the agent can reach', 'hosts'], ['Folders the agent can use', 'folders']]],
-    ['about', 'settings-about.html', 'About', 'info', [['Version and updates', 'version'], ['Installed tools', 'tools'], ['Disk use', 'disk'], ['Licences', 'licences'], ['File viewers', 'viewers']]],
+    ['about', 'settings-about.html', 'About', 'info', [['Version and updates', 'version'], ['Installed tools', 'tools'], ['Disk use', 'disk'], ['Licences', 'licences']]],
   ];
   // With no project open there is nothing of one to set.
   if (NONE) ROWS.splice(ROWS.findIndex(([id]) => id === 'project'), 1);

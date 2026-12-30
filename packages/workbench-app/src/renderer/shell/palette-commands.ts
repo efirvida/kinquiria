@@ -21,7 +21,8 @@ export interface Command {
 }
 
 const place = (name: string, kind: string, route: Route, also = "", keys?: string): Command => ({
-  key: `place ${route}`,
+  // Two rows can open the same place by two names.
+  key: `place ${route} ${name}`,
   name,
   kind,
   also,

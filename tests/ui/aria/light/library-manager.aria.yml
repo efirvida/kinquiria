@@ -4,6 +4,7 @@
   - link "project" [disabled]
   - button "Search everything Ctrl K"
   - 'button "For you: 1 waiting"'
+  - button "Help"
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -26,16 +27,23 @@
   - heading "Library" [level=2]
   - button "Add to the library"
   - text: Libraries
-  - tree "Libraries and collections":
+  - tree "Libraries":
     - treeitem /All libraries \d+/ [level=1] [selected]
     - treeitem /Thesis \d+/ [level=1]
     - treeitem "Lab shared 6" [level=1]
+  - navigation "To read, and themes":
+    - link "To read 0":
+      - /url: "#/library"
+    - link "Themes 0":
+      - /url: "#/library/taxonomy"
   - group: Vocabulary
   - group: Imports
   - text: Discover
   - navigation "Discover":
     - link "Search literature":
       - /url: "#/discover"
+    - link "Systematic review…":
+      - /url: "#/library/systematic/new"
   - group: Saved searches 0
 - main "Libraries":
   - tablist "Library views":
