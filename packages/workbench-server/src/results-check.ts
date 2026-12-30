@@ -447,6 +447,11 @@ export function createResultsCheck(options: ResultsCheckOptions) {
     const base = await mkdtemp(`${copy}-${process.pid}-`);
     const [after, before] = [join(base, "project"), join(base, "before")];
     let sessions: KernelSessions | undefined;
+    const clock = new AbortController();
+    const over = clock.signal;
+    const end = () => clock.abort();
+    let limit: NodeJS.Timeout | undefined;
+    stop.addEventListener("abort", end, { once: true });
     try {
       await copyProject(projectDir, after, stop);
       for (const path of made) {
@@ -454,8 +459,8 @@ export function createResultsCheck(options: ResultsCheckOptions) {
         await mkdir(dirname(join(before, path)), { recursive: true });
         await rename(join(after, path), join(before, path));
       }
-      const over =
-        on.limitMs === undefined ? stop : AbortSignal.any([stop, AbortSignal.timeout(on.limitMs)]);
+      stop.throwIfAborted();
+      if (on.limitMs !== undefined) limit = setTimeout(end, on.limitMs);
       sessions = options.kernelsIn(after);
       for (const path of order) {
         const none = { out: [], seconds: 0 };
@@ -479,6 +484,8 @@ export function createResultsCheck(options: ResultsCheckOptions) {
         await on.ended(path, { ...ran, revision, seconds }, { bytes, before, after });
       }
     } finally {
+      clearTimeout(limit);
+      stop.removeEventListener("abort", end);
       sessions?.close();
       await rm(base, { recursive: true, force: true }).catch(() => undefined);
     }
