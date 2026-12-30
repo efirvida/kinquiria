@@ -97,7 +97,7 @@
         + fold('References', row.count, '<ul class="kt-docs" id="group-documents"></ul><button class="btn btn-ghost btn-sm abstract-more" type="button" id="kd-docs-more" aria-expanded="false" aria-controls="group-documents" hidden><span>Show all</span>' + icon('chevron-down', 'i i-sm') + '</button>')
         /* On the map, Details says what is linked; the rest is one step away in Keywords (its … menu). */
         + (page === 'map' ? '' : fold('Notes', notes.length, notes.length ? '<ul class="kt-list">' + notes.map(n => '<li><a class="wikilink-text" href="notes.html">' + esc(n) + '</a></li>').join('') + '</ul>' : '<p class="ref-line">No note has this tag.</p>')
-        + fold('Used in', cites.length, cites.length ? '<ul class="kt-list" id="kd-project-cites">' + cites.map(([kind, label, href]) => '<li><a class="wikilink-text" href="' + href + '">' + esc(label) + '</a><span class="kt-count">' + kind + '</span></li>').join('') + '</ul><p class="ref-line">It stays in the project while it is cited.</p>' : '<p class="ref-line">Nothing in this project cites it.</p>')
+        + fold('Used in', cites.length, cites.length ? '<ul class="kt-list" id="kd-project-cites">' + cites.map(([kind, label, href]) => '<li><a class="wikilink-text" href="' + href + '">' + esc(label) + '</a><span class="kt-count">' + kind + '</span></li>').join('') + '</ul><p class="ref-line">It stays in the project while it is used here.</p>' : '<p class="ref-line">Nothing in this project cites it.</p>')
         + fold('History', history.length, '<ul class="hist" id="kd-hist-rows">' + history.map(([when, what]) => '<li><time>' + when + '</time><span>' + esc(what) + '</span></li>').join('') + '</ul>'))
         + '</div>';
       const $ = selector => host.querySelector(selector);

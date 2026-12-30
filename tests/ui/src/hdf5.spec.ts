@@ -76,11 +76,14 @@ test("what is written about a group and about the whole file is found beside its
   // The file opens with its first table all the same.
   await expect(table(page, "run/strain")).toHaveAttribute("aria-pressed", "true");
   await table(page, "run").click();
-  await expect(stage(page)).toHaveText("A group has no numbers of its own. What is written about it is in Details.");
+  await expect(stage(page)).toContainText("A group has no numbers of its own. What is written about it is in Details.");
+  // From another tab, the way there is where it is said.
+  await dock(page).getByRole("tab", { name: "Agent" }).click();
+  await stage(page).getByRole("button", { name: "Show Details" }).click();
   await expect(facts(page).filter({ hasText: "specimen" })).toHaveText("specimenB2-07");
   await expect(facts(page).filter({ hasText: "units" })).toHaveCount(0);
   await table(page, "The whole file").click();
-  await expect(stage(page)).toHaveText("What is written about the whole file is in Details.");
+  await expect(stage(page)).toContainText("What is written about the whole file is in Details.");
   await expect(facts(page).filter({ hasText: "made by" })).toHaveText("made bycamera 2");
   await table(page, "run/time").click();
   await expect(stage(page).locator("tbody tr")).toHaveCount(100);

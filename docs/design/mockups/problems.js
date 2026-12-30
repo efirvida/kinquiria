@@ -46,7 +46,7 @@
   function shown(p) {
     if (state.view === 'proposed' ? !p.proposed : p.proposed) return false;
     if ($('theme').value && THEME[$('theme').value].indexOf(p.id) < 0) return false;
-    return (p.id + ' ' + p.text + ' ' + p.scope).toLowerCase().indexOf($('find').value.trim().toLowerCase()) >= 0;
+    return [p].concat(p.merged || []).map(function (m) { return m.id + ' ' + m.text + ' ' + m.scope; }).join(' ').toLowerCase().indexOf($('find').value.trim().toLowerCase()) >= 0;
   }
   var tag = '<span class="tag tag-agent">Proposed by the agent</span>';
 
@@ -54,7 +54,7 @@
     var rows = all().filter(shown);
     if (!rows.some(function (p) { return p.id === state.selected; })) state.selected = rows.length ? state.selected && find(state.selected) ? rows[0].id : '' : '';
     $('problems').querySelector('tbody').innerHTML = rows.map(function (p) {
-      return '<tr data-id="' + p.id + '" tabindex="' + (p.id === state.selected ? 0 : -1) + '" aria-selected="' + (p.id === state.selected) + '"><td><span class="lg-text">' + p.text + '</span><span class="lg-meta"><span class="mono">' + p.id + '</span><span>' + p.scope + '</span>' + (p.proposed ? tag : '') + (p.same ? '<span class="tag tag-agent">Same as ' + p.same[0] + '?</span>' : '') + '</span></td>' +
+      return '<tr data-id="' + p.id + '" tabindex="' + (p.id === state.selected ? 0 : -1) + '" aria-selected="' + (p.id === state.selected) + '"><td><span class="lg-text">' + p.text + '</span><span class="lg-meta"><span class="mono">' + p.id + '</span><span>' + p.scope + '</span>' + (p.merged || []).map(function (m) { return '<span title="' + m.text + '">Also ' + m.id + '</span>'; }).join('') + (p.proposed ? tag : '') + (p.same ? '<span class="tag tag-agent">Same as ' + p.same[0] + '?</span>' : '') + '</span></td>' +
         '<td>' + n(p.poses.length, 'work', 'works') + '<span class="lg-prog">' + p.poses.map(function (s) { return s[0].split(' ')[0] + ' ' + s[1]; }).join(', ') + '</span></td><td>' + summary(p) + '</td></tr>';
     }).join('');
     var none = !rows.length;

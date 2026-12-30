@@ -38,8 +38,12 @@ const item = (words: string, list?: number, level = 0) =>
 const run = (words: string) => `<w:r><w:t xml:space="preserve">${words}</w:t></w:r>`;
 const WORD = zipTree([
   {
-    name: "word/document.xml",
-    body: `<w:document ${W}><w:body>${item(run("Reviewer 1"))}${item(`${run("Give the number ")}<w:del><w:r><w:delText>and size </w:delText></w:r></w:del>${run("of coupons.")}`, 5)}${item(run("In the abstract"), 1, 1)}${item(run("Say why."), 1)}</w:body></w:document>`,
+    name: "_rels/.rels",
+    body: '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document2.xml"/></Relationships>',
+  },
+  {
+    name: "word/document2.xml",
+    body: `<w:document ${W}><w:body>${item(run("Reviewer 1"))}${item(`${run("Give the number ")}<w:del><w:r><w:delText>and size </w:delText></w:r></w:del><w:moveFrom><w:r><w:t>of all kinds </w:t></w:r></w:moveFrom>${run("of coupons.")}`, 5)}${item(run("In the abstract"), 1, 1)}${item(run("Say why."), 1)}</w:body></w:document>`,
   },
   {
     name: "word/numbering.xml",
@@ -78,7 +82,7 @@ test.describe("the answer to the reviewers", () => {
     await expect(dialog.getByRole("textbox", { name: "What the reviewers wrote" })).toBeFocused();
     await expect(ask).toBeDisabled();
     // The versions the application gave a name to are there too; the last one that the person named is chosen.
-    const since = dialog.getByRole("combobox", { name: "Changes since" });
+    const since = dialog.getByRole("combobox", { name: "Version you sent" });
     await expect(since.locator("option:checked")).toHaveText(/^Sent to Priya, /);
     await expect(since.locator("option")).toHaveText([/^Before the changes of the agent, /, /^Sent to Priya, /, /^First full draft, /, "None"]);
     await page.keyboard.insertText(REVIEWS);
@@ -140,12 +144,18 @@ test.describe("the answer to the reviewers", () => {
       await expect(dialog.getByRole("alert")).toContainText(why);
       await expect(box).toHaveValue(kept);
     }
+    await dialog.locator('input[type="file"]').setInputFiles([
+      { name: "old.doc", mimeType: "", buffer: Buffer.from("x") },
+      { name: "scan.pdf", mimeType: "", buffer: pdfOf([[]]) },
+    ]);
+    await expect(dialog.getByRole("alert")).toContainText("2 files were not read");
+    await expect(dialog.getByRole("alert")).toContainText("There is no text in it.");
   });
 
   test("what cannot be answered is said in the dialog, which keeps the comments", async ({ page, app }) => {
     await open(page, app);
     const dialog = await askFor(page, "Answer the reviewers…");
-    await expect(dialog.getByRole("combobox", { name: "Changes since" })).toBeDisabled();
+    await expect(dialog.getByRole("combobox", { name: "Version you sent" })).toBeDisabled();
     const box = dialog.getByRole("textbox", { name: "What the reviewers wrote" });
     const long = `1. ${"word ".repeat(13_000)}`;
     await box.fill(long);

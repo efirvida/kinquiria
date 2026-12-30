@@ -86,7 +86,7 @@ const references = (node: OpenAlexWork): string[] =>
     .map(idOf)
     .filter((id) => /^W\d+$/.test(id));
 const SELECT =
-  "id,doi,title,authorships,publication_year,primary_location,referenced_works,abstract_inverted_index";
+  "id,doi,title,authorships,publication_year,primary_location,is_retracted,referenced_works,abstract_inverted_index";
 
 /** Persist even interrupted walks. Own exhaustion is budget; a failing injected client is offline. */
 export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<ExpansionRecord> {

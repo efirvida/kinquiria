@@ -81,12 +81,15 @@ export function TablePage({
   name,
   ask,
   nothing,
+  onDetails,
 }: {
   of: string;
   /** Without a table there is only `nothing`: why, in words. */
   name: string | undefined;
   ask(page: TableAsked): Promise<TableSaid>;
   nothing?: string | undefined;
+  /** Opens Details, when what there is to say of it is there. */
+  onDetails?: (() => void) | undefined;
 }) {
   const { t, i18n } = useLingui();
   const id = useId();
@@ -173,10 +176,12 @@ export function TablePage({
       className="stage-foot"
       style={{
         padding: "var(--s-2) var(--s-3)",
-        ...(known.at.length > 1 && { flexWrap: "wrap" }),
+        flexWrap: "wrap",
       }}
     >
-      <span className="meta grow">{said(known)}</span>
+      <span className="meta" style={{ flex: "1 0 auto", maxWidth: "100%" }}>
+        {said(known)}
+      </span>
       {paged &&
         known.at.map((_, axis) => {
           const number = axis + 1;
@@ -291,6 +296,13 @@ export function TablePage({
         {nothing !== undefined && (
           <p className="meta" style={{ padding: "var(--s-3)" }}>
             {nothing}
+          </p>
+        )}
+        {nothing !== undefined && onDetails !== undefined && (
+          <p style={{ padding: "0 var(--s-3)" }}>
+            <button className="btn btn-sm" type="button" onClick={onDetails}>
+              {t`Show Details`}
+            </button>
           </p>
         )}
         {problem !== undefined && (

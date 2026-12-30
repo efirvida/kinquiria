@@ -225,6 +225,22 @@ export function TaxonomyMain({
     }),
     { confirmed: 0, proposed: 0 },
   );
+  /** What a row counts: with the themes inside while they are not on show, so that what waits in them is seen. */
+  const countsOf = (theme: ThemeView): { confirmed: number; proposed: number } => {
+    const { confirmed, proposed } = theme.counts;
+    if (!folded.has(theme.id)) return { confirmed, proposed };
+    const within = (id: string): ThemeView[] =>
+      (view?.themes ?? [])
+        .filter(({ parentId }) => parentId === id)
+        .flatMap((one) => [one, ...within(one.id)]);
+    return within(theme.id).reduce(
+      (sum, { counts }) => ({
+        confirmed: sum.confirmed + counts.confirmed,
+        proposed: sum.proposed + counts.proposed,
+      }),
+      { confirmed, proposed },
+    );
+  };
   const none = view !== undefined && taxonomy.rows.length === 0;
   const imported = useImportVocabulary(path, view?.libraryId);
 
@@ -428,9 +444,16 @@ export function TaxonomyMain({
                           </span>
                         </span>
                       </td>
-                      <td className="r tnum">{theme.counts.confirmed}</td>
+                      <td
+                        className="r tnum"
+                        title={parent && !isOpen ? t`With those of the themes inside` : undefined}
+                      >
+                        {countsOf(theme).confirmed}
+                      </td>
                       <td className="r tnum">
-                        {confirmedOnly || theme.counts.proposed === 0 ? "" : theme.counts.proposed}
+                        {confirmedOnly || countsOf(theme).proposed === 0
+                          ? ""
+                          : countsOf(theme).proposed}
                       </td>
                       <td className="r tnum">{problems.get(theme.id)}</td>
                       <td>
@@ -536,9 +559,9 @@ export function TaxonomyMain({
                 </>
               )}
               <Trans>
-                <b>{number(summary.confirmedToReserved)}</b> in no theme ·{" "}
-                <b>{number(summary.notClassified)}</b> not sorted · <b>{number(summary.notRun)}</b>{" "}
-                not looked at
+                <b>{number(summary.confirmedToReserved)}</b> set apart, not in a theme ·{" "}
+                <b>{number(summary.notClassified)}</b> with no theme found ·{" "}
+                <b>{number(summary.notRun)}</b> still to sort
               </Trans>
             </span>
           ))}

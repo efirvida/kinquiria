@@ -50,7 +50,7 @@
     const list = () => refs(theme).filter(r => !state || r.state === state);
     function paint() {
       const items = list(), shown = all ? items : items.slice(0, limit);
-      host.innerHTML = '<ul class="as-list">' + shown.map((r, i) => '<li class="as-row' + (i === 0 ? ' is-first' : '') + '" data-i="' + refs(theme).indexOf(r) + '"><div class="as-main"><button class="as-title" type="button" aria-haspopup="dialog">' + esc(r.title) + '</button><span class="meta">' + r.cite + ' · ' + esc(r.how) + '</span></div>'
+      host.innerHTML = '<ul class="as-list">' + shown.map((r) => '<li class="as-row" data-i="' + refs(theme).indexOf(r) + '"><div class="as-main"><button class="as-title" type="button" aria-haspopup="dialog">' + esc(r.title) + '</button><span class="meta">' + r.cite + ' · ' + esc(r.how) + '</span></div>'
         + (readOnly ? '</li>' : '<div class="as-actions">' + (r.state === 'proposed' ? '<button class="btn btn-sm" type="button" data-do="confirm" aria-label="Confirm ' + esc(r.title) + '">' + icon('check') + 'Confirm</button>' : '') + '<button class="btn btn-sm btn-ghost" type="button" data-do="move" aria-haspopup="dialog" aria-label="Move… ' + esc(r.title) + '">Move…</button></div></li>')).join('') + '</ul>'
         + (items.length ? '' : '<p class="ref-line">' + (state === 'proposed' ? 'None to confirm.' : 'None yet.') + '</p>')
         + (items.length > limit ? '<button class="btn btn-ghost btn-sm abstract-more" type="button" data-do="all" aria-expanded="' + all + '">' + (all ? 'Show fewer' : 'Show all ' + items.length) + icon('chevron-down', 'i i-sm') + '</button>' : '')
@@ -127,7 +127,7 @@
     remover(from, { theme, done });
   }
   const ask = from => (asker = asker || dialog({ title: 'Suggest themes', ok: 'Start', note: 'The agent looks for groups of references that no theme covers. Its suggestions wait in Suggested keywords until you accept them.',
-    body: '<div class="choices" role="radiogroup" aria-label="Which references">' + VocabularyUI.choice('scope', 'left', '95 references without a theme', '63 not sorted yet and 32 not looked at.', true) + VocabularyUI.choice('scope', 'all', 'All 214 references', 'It can also suggest to split a large theme.') + '</div>',
+    body: '<div class="choices" role="radiogroup" aria-label="Which references">' + VocabularyUI.choice('scope', 'left', '95 references without a theme', '63 with no theme found and 32 still to sort.', true) + VocabularyUI.choice('scope', 'all', 'All 214 references', 'It can also suggest to split a large theme.') + '</div>',
     onOk: () => say('The agent is reading your keywords and a sample of references. Its themes will wait in <a href="keyword-review.html">Suggested keywords</a>.') }))(from);
 
   window.ThemeParts = { themes, refs, log, references, edit, add, move, remove, ask, openRef };

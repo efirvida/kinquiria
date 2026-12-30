@@ -94,7 +94,8 @@ export const MAX_TAG_LENGTH = 60;
  * (`vocabulary-refs.ts`): `[[term:<library>/<id>|<label>]]`, `kw:` for a keyword, `theme:` for a theme. The label is what
  * the note says; a rename or a merge in the vocabulary never changes it. Any other text is a free tag.
  */
-const BOUND_TAG = /^\[\[((?:term|kw|theme):[^/\]|#]+\/[^\]|#]+)\|([^\]|]+)\]\]$/;
+const BOUND_TAG =
+  /^\[\[((?:kw:[^/\]|#]+\/[^\]|]+|(?:term|theme):[^/\]|#]+\/[^\]|#]+))\|([^\]|]+)\]\]$/;
 
 /** The words of a stored tag: what every reader shows and compares. */
 export const tagLabel = (tag: string): string => BOUND_TAG.exec(tag.trim())?.[2]?.trim() ?? tag;

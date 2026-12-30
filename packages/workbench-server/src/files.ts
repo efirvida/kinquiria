@@ -216,13 +216,18 @@ export async function* projectFiles(
     );
     for (const { folder, entries } of read) {
       entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      // The folders of a library are its records, one small file each: what is in them is found by its name in the pages.
+      const library = ["ledger", "library"].every((name) =>
+        entries.some((entry) => entry.name === name && entry.isDirectory()),
+      );
       for (const entry of entries) {
         if (++seen > FIND_BUDGET) return void (yield undefined);
         if (hiddenName(entry.name) || FIND_SKIPS.has(entry.name)) continue;
         const path = folder === "." ? entry.name : `${folder}/${entry.name}`;
         if (isInsideApplicationFolder(path)) continue;
-        if (entry.isDirectory()) folders.push(path);
-        else if (entry.isFile()) yield { path, name: entry.name };
+        if (entry.isDirectory()) {
+          if (!library) folders.push(path);
+        } else if (entry.isFile()) yield { path, name: entry.name };
       }
     }
   }

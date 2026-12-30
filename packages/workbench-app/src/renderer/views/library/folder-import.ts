@@ -37,7 +37,7 @@ export function whyNotRead(reason: string): { readonly text: string; readonly ag
   if (reason === "not a PDF")
     return {
       text: i18n._(
-        msg`This file is not a PDF, though its name says so. Open it to check, or leave it out.`,
+        msg`This file is not a PDF, though its name says so. Check it in its folder, or leave it out.`,
       ),
       again: false,
     };

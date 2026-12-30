@@ -51,6 +51,11 @@ function pointsIn(
   const numbered = lines.some((line) => NUMBERED.test(line));
   const indents = lines.flatMap((line) => BULLET.exec(line)?.[1]?.length ?? []);
   const outer = Math.min(...indents);
+  // A list that begins at one goes on from nobody's: a line of its introduction can begin with that number.
+  const begins = lines.some((line) => {
+    const [, word, plain] = NUMBERED.exec(line) ?? [];
+    return Number(word ?? plain) === 1;
+  });
   const points: string[][] = [[]];
   let last = 0;
   let highest = 0;
@@ -63,7 +68,7 @@ function pointsIn(
     const [, word, plain, rest = ""] = (numbered && NUMBERED.exec(line)) || [];
     const number = Number(word ?? plain);
     // The numbers go up one by one: a line that begins with a year or a table's number is not a point.
-    const goesOn = highest === 0 && before > 0 && number === before + 1;
+    const goesOn = !begins && highest === 0 && before > 0 && number === before + 1;
     if (number === last + 1 || goesOn || (number === 1 && points.at(-1)?.at(-1)?.trim() === "")) {
       points.push([rest]);
       last = number;

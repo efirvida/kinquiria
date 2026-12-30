@@ -3,7 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../bridge/bridge";
 import { readerHref } from "../pdf/target";
-import { go, goAsk, goFile, goNotebook, goReference } from "../route";
+import { go, goAsk, goClaim, goFile, goNotebook, goReference, resultsHref } from "../route";
 import { useAgentConnected, useAgentModel, useHasModel } from "../ui/AgentModel";
 import type { EditorCommand } from "../ui/editor-commands";
 import { menuCommands, runThere } from "../ui/menu-commands";
@@ -146,6 +146,8 @@ export function Palette({
   const connected = useAgentConnected();
   const sessions = useRequest("agent.sessions", {});
   const libraries = useRequest("library.libraries", {});
+  const problems = useRequest("problems.list", {});
+  const searches = useRequest("discover.saved.list", {});
   const found = useMatches(only ? "" : query);
   const recents = useRecents(project, inFront, 5);
 
@@ -197,7 +199,31 @@ export function Palette({
         ...both,
       ];
     const inProject: Hit[] = [];
-    if (query !== "") inProject.push(...found.hits);
+    if (query !== "")
+      inProject.push(
+        ...found.hits,
+        ...matching(problems.data?.problems ?? [], query, ({ text, id }) => ({
+          name: text,
+          also: id,
+        }))
+          .slice(0, LIMIT)
+          .map(({ id, text }) => ({
+            key: `problem ${id}`,
+            name: text,
+            kind: t`Open problem`,
+            run: () => goClaim(id),
+          })),
+        ...matching(searches.data?.saved ?? [], query, (one) => one)
+          .slice(0, LIMIT)
+          .map(({ id, name }) => ({
+            key: `search ${id}`,
+            name,
+            kind: t`Saved search`,
+            run: () => {
+              window.location.hash = resultsHref({ kind: "saved", id });
+            },
+          })),
+      );
     else
       inProject.push(
         ...recents.map(({ kind, id, name }) => ({
@@ -233,7 +259,20 @@ export function Palette({
       { name: query === "" ? t`Recent` : t`In this project`, hits: inProject },
       ...(query === "" ? [{ ...ofAll, hits: shownCommands.slice(0, FIRST) }] : both),
     ];
-  }, [all, commands, editor, here, found.hits, only, query, recents, sessions.data, t]);
+  }, [
+    all,
+    commands,
+    editor,
+    here,
+    found.hits,
+    only,
+    problems.data,
+    query,
+    recents,
+    searches.data,
+    sessions.data,
+    t,
+  ]);
 
   // What was typed is also a question, whatever was found; a command is not.
   const groups = [...foundGroups];
@@ -263,6 +302,10 @@ export function Palette({
         missed.push(t`The library “${name}” was not searched. Its folder holds another library.`);
     }
     if (found.files !== undefined) missed.push(t`Files were not searched. ${found.files}`);
+    if (problems.error !== undefined)
+      missed.push(t`Open problems were not searched. ${problems.error}`);
+    if (searches.error !== undefined)
+      missed.push(t`Saved searches were not searched. ${searches.error}`);
     const unheard = sessions.error ?? (connected ? undefined : why);
     if (unheard !== undefined)
       missed.push(t`Sessions with the agent were not searched. ${unheard}`);

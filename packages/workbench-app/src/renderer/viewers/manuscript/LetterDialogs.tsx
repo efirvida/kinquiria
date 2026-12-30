@@ -1,3 +1,4 @@
+import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Ask } from "../../ui/Ask";
@@ -158,26 +159,42 @@ export function AnswerDialog({
   const { t } = useLingui();
   const [comments, setComments] = useState("");
   const [wrong, setWrong] = useState<readonly [string, string]>();
+  const [reading, setReading] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   /** The words of each file go after what is there: every reviewer may have sent one. */
   const add = async (files: readonly File[]) => {
     setWrong(undefined);
+    setReading(true);
+    const unread: { readonly name: string; readonly why: string }[] = [];
     for (const file of files)
       try {
         const words = await wordsOfFile(file);
         setComments((there) => (there.trim() === "" ? words : `${there.trimEnd()}\n\n${words}`));
       } catch (error) {
-        const { name } = file;
         const why = error instanceof NoWordsError ? error.why : "damaged";
         const said = {
           kind: t`Only text, Word (.docx) and PDF files can be read here. You can also copy the comments and paste them.`,
           large: t`The file is too large. Copy the comments and paste them.`,
           damaged: t`The file is damaged or has a password. Copy the comments and paste them.`,
-          empty: t`There is no text in it. The pages may be pictures.`,
+          empty: t`There is no text in it. The pages may be pictures. Type the comments here.`,
         }[why];
-        setWrong([t`${name} was not read`, said]);
+        unread.push({ name: file.name, why: said });
       }
+    setReading(false);
+    const [first] = unread;
+    if (first !== undefined) {
+      const { name } = first;
+      const count = unread.length;
+      setWrong(
+        count === 1
+          ? [t`${name} was not read`, first.why]
+          : [
+              t`${plural(count, { one: "# file was not read", other: "# files were not read" })}`,
+              unread.map(({ name, why }) => `${name}: ${why}`).join("\n"),
+            ],
+      );
+    }
     box.current?.focus();
   };
   // Only a version with a name has the whole manuscript, and not one of its files.
@@ -191,7 +208,7 @@ export function AnswerDialog({
       title={t`Answer the reviewers`}
       note={t`The agent drafts an answer to each point. You decide whether to keep it.`}
       wrong={wrong}
-      ready={comments.trim() !== ""}
+      ready={comments.trim() !== "" && !reading}
       onClose={onClose}
       send={(sessionId) =>
         host.request("submission.answer", {
@@ -239,7 +256,14 @@ export function AnswerDialog({
           </>
         )}
       </Field>
-      <Field label={t`Changes since`}>
+      <Field
+        label={t`Version you sent`}
+        help={
+          named.length === 0
+            ? t`Give one a name in Versions, and the agent can say what changed since then.`
+            : t`The agent looks at what changed since then, to say where each point was answered.`
+        }
+      >
         {(id) => (
           <select
             className="select"

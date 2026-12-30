@@ -152,12 +152,22 @@ export function LibrarySwitcher({
         {number(waitingDocuments)}
       </Waiting>
     );
-  const news = (saved.data?.saved ?? []).reduce((total, item) => total + (item.newCount ?? 0), 0);
-  const newResults = (n: number) => (
-    <Waiting
-      title={t`${plural(n, { one: "# new result since the last visit", other: "# new results since the last visit" })}`}
-    >
-      <Trans>{n} new</Trans>
+  const news = { new: 0, changed: 0 };
+  for (const { newCount = 0, changedCount = 0 } of saved.data?.saved ?? []) {
+    news.new += newCount;
+    news.changed += changedCount;
+  }
+  const newResults = (n: number, changed: number) => (
+    <Waiting title={t`Since the last visit`}>
+      {n === 0 ? (
+        <Trans>{changed} changed</Trans>
+      ) : changed === 0 ? (
+        <Trans>{n} new</Trans>
+      ) : (
+        <Trans>
+          {n} new, {changed} changed
+        </Trans>
+      )}
     </Waiting>
   );
   const vocabulary = [
@@ -443,8 +453,8 @@ export function LibrarySwitcher({
           {...section}
           label={t`Saved searches`}
           end={
-            news > 0 ? (
-              newResults(news)
+            news.new + news.changed > 0 ? (
+              newResults(news.new, news.changed)
             ) : (
               <span className="badge-count">{number(saved.data?.saved.length)}</span>
             )
@@ -468,8 +478,8 @@ export function LibrarySwitcher({
                   <Icon name="bookmark" />
                   <span className="label">{item.name}</span>
                   <span className="trail">
-                    {item.newCount ? (
-                      newResults(item.newCount)
+                    {item.newCount || item.changedCount ? (
+                      newResults(item.newCount ?? 0, item.changedCount ?? 0)
                     ) : (
                       <span className="badge-count">{number(item.count ?? 0)}</span>
                     )}

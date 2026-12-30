@@ -157,6 +157,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
     expansionsRead.data?.expansions ?? [],
     [...views.values()],
     libraryName,
+    savedRead.data?.saved,
   );
 
   // ---------- A new search ----------

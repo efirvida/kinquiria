@@ -192,8 +192,8 @@ export function ThemeReferences({
         </p>
       ) : (
         <ul className="as-list" id={id} ref={list}>
-          {shown.map((row, at) => (
-            <li className={at === 0 ? "as-row is-first" : "as-row"} key={row.sourceRef}>
+          {shown.map((row) => (
+            <li className="as-row" key={row.sourceRef}>
               <div className="as-main">
                 <button
                   className="as-title"
@@ -528,7 +528,7 @@ export function SuggestThemes({ view, onClose }: { view: TaxonomyView; onClose()
           <Choice
             name="scope"
             title={t`${plural(left, { one: "# reference without a theme", other: "# references without a theme" })}`}
-            text={t`${notClassified} not sorted yet and ${notRun} not looked at.`}
+            text={t`${notClassified} with no theme found and ${notRun} still to sort.`}
             checked={which === "left"}
             onChoose={() => setWhich("left")}
           />

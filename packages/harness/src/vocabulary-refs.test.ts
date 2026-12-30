@@ -256,3 +256,14 @@ test("of a library only its notes are looked at, not its records", () => {
     rmSync(workspace, { recursive: true, force: true });
   }
 });
+
+test("a keyword can have a # in its words", () => {
+  const { refs, malformed } = parseVocabularyRefs(
+    "[[kw:thesis/C#]] [[kw:thesis/#hashtag|tag]] [[theme:thesis/TH-1#part]]",
+  );
+  assert.deepEqual(malformed, []);
+  assert.deepEqual(
+    refs.map(({ id }) => id),
+    ["c#", "#hashtag", "TH-1"],
+  );
+});

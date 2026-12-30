@@ -78,7 +78,7 @@ export function Ask({
           <Icon name="alert" />
           <div>
             <h3 className="conflict-title">{error[0]}</h3>
-            <p>
+            <p style={{ whiteSpace: "pre-line" }}>
               <Reason text={error[1]} />
             </p>
           </div>

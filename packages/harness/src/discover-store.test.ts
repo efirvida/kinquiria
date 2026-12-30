@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createLibrary, hashText, type IngestedFields, LibraryCatalog } from "@kinquiria/library";
+import { noticeChanges } from "./discover-changes.js";
 import { importWorks } from "./discover-import.js";
 import {
   DISCOVER_DIRECTORY,
@@ -474,4 +475,83 @@ test("what a source says of a work otherwise than before is kept, and shown as i
   } finally {
     await rm(workspace, { recursive: true, force: true });
   }
+});
+
+test("a preprint that a journal published is the work it was, by the number its source gives it", async () => {
+  const workspace = await mkdtemp(join(tmpdir(), "discover-published-"));
+  try {
+    const run = (day: number, work: NewRun["queries"][number]["works"][number]) => {
+      const { keys } = recordRun(workspace, {
+        ts: `2026-11-0${day}T12:00:00.000Z`,
+        origin: "person",
+        queries: [{ query: "crack", providers: [work.provider], coverage: [], works: [work] }],
+      });
+      return readWork(workspace, keys[0] as string);
+    };
+    const preprint: IngestedFields = {
+      title: "Crack growth in a long bonded joint",
+      doi: "10.1101/2025.01.02.000001",
+      year: "2025",
+      providerId: "W1",
+    };
+    const first = run(1, found(preprint));
+    const printed = {
+      ...preprint,
+      doi: "10.5555/journal",
+      year: "2026",
+      container: "Int. J. Fatigue",
+    };
+    const now = run(2, found(printed));
+    assert.equal(now?.key, first?.key);
+    assert.deepEqual(
+      now?.changes?.map(({ field, was, now: after }) => [field, was, after]),
+      [
+        ["year", "2025", "2026"],
+        ["container", undefined, "Int. J. Fatigue"],
+      ],
+    );
+    assert.deepEqual(
+      [now?.doi, now?.formerDois],
+      ["10.5555/journal", ["10.1101/2025.01.02.000001"]],
+    );
+    // Another source finds it by either DOI.
+    for (const doi of ["10.5555/journal", "10.1101/2025.01.02.000001"])
+      assert.equal(run(3, found({ title: "", doi }, "crossref"))?.key, first?.key);
+    // A record that has the DOI of another work is that work, whatever its number was.
+    const other = run(
+      4,
+      found({ title: "Another paper on bonded joints", doi: "10.5555/other" }, "crossref"),
+    );
+    assert.equal(run(5, found({ ...printed, doi: "10.5555/other" }))?.key, other?.key);
+
+    // arXiv gives a corrected title with a new version of the same record.
+    const paper = {
+      title: "A title with a mistke in its words",
+      arxiv: "2501.00001",
+      providerId: "2501.00001v1",
+    };
+    const before = run(6, found(paper, "arxiv"));
+    const after = run(
+      7,
+      found(
+        { ...paper, title: "A title with a mistake in its words", providerId: "2501.00001v2" },
+        "arxiv",
+      ),
+    );
+    assert.equal(after?.key, before?.key);
+    assert.equal(after?.changes?.[0]?.field, "title");
+    assert.equal(after?.title, "A title with a mistake in its words");
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+});
+
+test("a work already shown as retracted is not told as retracted since", () => {
+  const entry = { fields: { title: "A", providerId: "W1" } };
+  const source = { provider: "openalex", adapterVersion: "1" };
+  const now = { title: "A", providerId: "W1", retracted: true };
+  const noticed = (fields?: IngestedFields) =>
+    noticeChanges({ ...source, entry, ...(fields && { fields }) }, source, now, "2026-11-02").fresh
+      .length;
+  assert.deepEqual([noticed(), noticed(now)], [1, 0]);
 });

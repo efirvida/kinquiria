@@ -9,6 +9,7 @@ import type {
   Hidden,
   Run,
   RunResult,
+  Saved,
   Search,
   Session,
 } from "./types";
@@ -326,14 +327,30 @@ export function recentSearches(
   expansions: readonly Expansion[],
   citations: readonly CitationsView[],
   libraryName: (id: string | undefined) => string,
+  saved: readonly Saved[] = [],
 ): Recent[] {
+  // A search that has a name is one row by that name, however many weeks it was looked at again.
+  const named = (run: Run): Saved | undefined =>
+    run.sessionId === undefined && run.queries.length === 1
+      ? saved.find(
+          ({ query, yearFrom, yearTo }) =>
+            run.queries[0]?.query === query &&
+            run.queries[0]?.yearFrom === yearFrom &&
+            run.queries[0]?.yearTo === yearTo,
+        )
+      : undefined;
+  const last = new Map<string, Run>();
+  for (const run of runs) {
+    const id = named(run)?.id;
+    if (id !== undefined && run.ts > (last.get(id)?.ts ?? "")) last.set(id, run);
+  }
   const bySession = new Map<string, Run[]>();
   for (const run of runs)
     if (run.sessionId !== undefined)
       bySession.set(run.sessionId, [...(bySession.get(run.sessionId) ?? []), run]);
   const all: Recent[] = [
     ...runs
-      .filter((run) => run.sessionId === undefined)
+      .filter((run) => run.sessionId === undefined && named(run) === undefined)
       .map((run) => ({
         shown: { kind: "run" as const, id: run.id },
         title: runTitle(run),
@@ -341,6 +358,13 @@ export function recentSearches(
         found: run.found,
         toDecide: run.notAssessed,
       })),
+    ...[...last].map(([id, run]) => ({
+      shown: { kind: "saved" as const, id },
+      title: named(run)?.name ?? runTitle(run),
+      ts: run.ts,
+      found: run.found,
+      toDecide: run.notAssessed,
+    })),
     ...[...bySession].map(([id, of]) => {
       const newest = of.reduce((a, b) => (a.ts > b.ts ? a : b));
       // The session counts a work of two of its runs once; without it the larger run is the honest least.

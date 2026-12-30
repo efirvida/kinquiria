@@ -186,7 +186,7 @@ export function ProjectUses({ item }: { item: ProjectItem }) {
         ))}
       </ul>
       <p className="ref-line">
-        <Trans>It stays in the project while it is cited.</Trans>
+        <Trans>It stays in the project while it is used here.</Trans>
       </p>
     </>
   );

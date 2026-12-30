@@ -61,9 +61,12 @@ export const problemsShown = (
 ): Problem[] => {
   const needle = text.trim().toLowerCase();
   return problems.filter(
-    ({ id, text, scope, proposed, themes }) =>
+    ({ id, text, scope, proposed, themes, merged }) =>
       proposed === (part === "proposed") &&
       (theme === "" || themes.some((one) => themeKey(one) === theme)) &&
-      `${id} ${text} ${scope}`.toLowerCase().includes(needle),
+      // By the words of one that was merged into it too: whoever did not merge them looks for those.
+      [{ id, text, scope }, ...merged].some((one) =>
+        `${one.id} ${one.text} ${one.scope}`.toLowerCase().includes(needle),
+      ),
   );
 };

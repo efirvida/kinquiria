@@ -21,7 +21,13 @@ import { personActorId } from "@kinquiria/core/person";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import type { LiveCheck } from "@kinquiria/discovery";
 import type { ImportFormat, IngestedEntry, IngestedFields } from "@kinquiria/library";
-import { noticeChanges, type Said, sameValue, type WorkChange } from "./discover-changes.js";
+import {
+  noticeChanges,
+  recordOf,
+  type Said,
+  sameValue,
+  type WorkChange,
+} from "./discover-changes.js";
 import {
   type FieldConflict,
   mergeFields,
@@ -125,6 +131,8 @@ export interface StoredWork {
   /** The last that each source said of what is compared, and what it said differently since (ADR-0020 decision 2). */
   readonly said?: readonly Said[];
   readonly changes?: readonly WorkChange[];
+  /** The DOIs it had in its source before the one it has: of a preprint, once the journal gave it another. */
+  readonly formerDois?: readonly string[];
 }
 
 export interface ImportedDestination {
@@ -401,8 +409,13 @@ function identifiers(fields: IngestedFields): string[] {
 function aliasKeys(workspace: string, alias: string): string[] {
   return readJson<{ keys: string[] }>(join(root(workspace), "aliases", fileOf(alias)))?.keys ?? [];
 }
-function rememberAliases(workspace: string, key: string, ...said: IngestedFields[]): void {
-  for (const alias of new Set(said.flatMap(identifiers))) {
+/** The number a source gives to a work, as one more name of it. */
+const recordAlias = (provider: string, fields: IngestedFields): string[] => {
+  const record = recordOf(provider, fields);
+  return record === "" ? [] : [`record:${provider}:${record}`];
+};
+function rememberAliases(workspace: string, key: string, names: readonly string[]): void {
+  for (const alias of new Set(names)) {
     const keys = aliasKeys(workspace, alias);
     if (!keys.includes(key))
       writeJson(join(root(workspace), "aliases", fileOf(alias)), { alias, keys: [...keys, key] });
@@ -411,20 +424,35 @@ function rememberAliases(workspace: string, key: string, ...said: IngestedFields
 function compatibleDoi(a: IngestedFields, b: IngestedFields): boolean {
   return !a.doi?.trim() || !b.doi?.trim() || workKey({ doi: a.doi }) === workKey({ doi: b.doi });
 }
+/** A DOI that the work had before its source gave it the one of the journal. */
+const hadDoi = (work: StoredWork, { doi }: IngestedFields): boolean =>
+  doi !== undefined &&
+  (work.formerDois ?? []).some((former) => workKey({ doi: former }) === workKey({ doi }));
 /**
  * Stores of before the aliases have works without them: they are all read once, without changing their keys, and a mark
  * beside the aliases says so. Reading them for every new work made keeping a search slower with each one kept.
  */
 function indexWorks(workspace: string): void {
-  const mark = join(root(workspace), "aliases", "indexed");
+  // Another name for each kind of alias that is added: the works of before are read once more.
+  const mark = join(root(workspace), "aliases", "indexed-2");
   if (existsSync(mark)) return;
   for (const work of listJson<StoredWork>(join(root(workspace), "works")))
-    rememberAliases(workspace, work.key, fieldsOf(work));
+    rememberAliases(workspace, work.key, [
+      ...identifiers(fieldsOf(work)),
+      ...recordAlias(work.provider, work.entry.fields),
+    ]);
   mkdirSync(join(mark, ".."), { recursive: true });
   writeFileSync(mark, "");
 }
-/** Resolve identifiers first; use a title only when it identifies exactly one compatible work. */
-function resolveWork(workspace: string, fields: IngestedFields): StoredWork | undefined {
+/**
+ * Resolve identifiers first, then the number that `provider` gives it: a preprint that a journal published has another DOI
+ * and is the same record. Use a title only when it identifies exactly one compatible work.
+ */
+function resolveWork(
+  workspace: string,
+  fields: IngestedFields,
+  provider?: string,
+): StoredWork | undefined {
   const aliases = identifiers(fields);
   indexWorks(workspace);
   const candidates = new Map<string, StoredWork>();
@@ -434,7 +462,9 @@ function resolveWork(workspace: string, fields: IngestedFields): StoredWork | un
       if (work) candidates.set(key, work);
     }
   }
-  const eligible = [...candidates.values()].filter((work) => compatibleDoi(fields, fieldsOf(work)));
+  const eligible = [...candidates.values()].filter(
+    (work) => compatibleDoi(fields, fieldsOf(work)) || hadDoi(work, fields),
+  );
   for (const alias of aliases.filter((key) => !key.startsWith("title:"))) {
     const matches = eligible.filter(
       (work) =>
@@ -443,6 +473,12 @@ function resolveWork(workspace: string, fields: IngestedFields): StoredWork | un
     );
     if (matches.length === 1) return matches[0];
     if (matches.length > 1) return undefined;
+  }
+  for (const alias of provider === undefined ? [] : recordAlias(provider, fields)) {
+    const [only, ...others] = aliasKeys(workspace, alias).flatMap(
+      (key) => readWork(workspace, key) ?? [],
+    );
+    if (only !== undefined && others.length === 0) return only;
   }
   const title = normalizedTitle(fields.title);
   if (title.length < 12) return undefined;
@@ -472,7 +508,8 @@ function saveInStore(workspace: string, work: StoredWork, asked?: string): Store
     direct?.provider === work.provider &&
     direct.entry.rawHash === work.entry.rawHash &&
     compatibleDoi(incoming, fieldsOf(direct));
-  const earlier = resolveWork(workspace, incoming) ?? (sameEntry ? direct : undefined);
+  const earlier =
+    resolveWork(workspace, incoming, work.provider) ?? (sameEntry ? direct : undefined);
   let key = earlier?.key ?? work.key;
   // Empty/short/ambiguous titles cannot identify a work, even if workKey collides.
   if (earlier === undefined) {
@@ -493,6 +530,10 @@ function saveInStore(workspace: string, work: StoredWork, asked?: string): Store
   for (const { field, was, now } of noticed?.fresh ?? [])
     if (field !== "retracted" && was !== undefined && sameValue(field, fields[field] ?? "", was))
       (fields as Record<string, unknown>)[field] = now;
+  const former = noticed?.formerDoi;
+  const journalDoi =
+    former !== undefined && workKey({ doi: former }) === workKey({ doi: fields.doi });
+  if (journalDoi) (fields as Record<string, unknown>).doi = incoming.doi;
   const conflicts = [...(earlier?.conflicts ?? [])];
   for (const found of combined.conflicts) {
     const at = conflicts.findIndex((item) => item.field === found.field);
@@ -527,6 +568,7 @@ function saveInStore(workspace: string, work: StoredWork, asked?: string): Store
     ),
     ...(fields.container === undefined ? {} : { venue: fields.container }),
     ...(noticed === undefined ? {} : { said: noticed.said }),
+    ...(journalDoi ? { formerDois: [...(earlier?.formerDois ?? []), former] } : {}),
     ...(noticed === undefined || noticed.changes.length === 0 ? {} : { changes: noticed.changes }),
     foundBy: [
       ...(earlier?.foundBy ?? []),
@@ -552,7 +594,11 @@ function saveInStore(workspace: string, work: StoredWork, asked?: string): Store
   if (work.doiStatus === undefined) delete (merged as { doiStatus?: unknown }).doiStatus;
   else (merged as { doiStatus?: unknown }).doiStatus = work.doiStatus;
   writeJson(join(root(workspace), "works", fileOf(key)), merged);
-  rememberAliases(workspace, key, incoming, fields);
+  rememberAliases(workspace, key, [
+    ...identifiers(incoming),
+    ...identifiers(fields),
+    ...recordAlias(work.provider, work.entry.fields),
+  ]);
   return merged;
 }
 

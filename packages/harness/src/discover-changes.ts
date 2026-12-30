@@ -20,6 +20,8 @@ export interface Said {
   readonly year?: string;
   readonly container?: string;
   readonly retracted?: boolean;
+  /** Not told as a change: the journal says it. A work with another one is still the same record. */
+  readonly doi?: string;
 }
 export interface WorkChange {
   readonly field: ChangingField;
@@ -30,16 +32,26 @@ export interface WorkChange {
   readonly at: string;
 }
 
+/** arXiv numbers each version of a work, and a title is corrected with a new one: they are one record. */
+const recordIn = (provider: string, record: string): string =>
+  provider === "arxiv" ? record.replace(/v\d+$/, "") : record;
+/** What a source calls a work, by which it is known again whatever else changed; empty when it gives it no number. */
+export const recordOf = (provider: string, fields: IngestedFields): string =>
+  recordIn(provider, fields.providerId ?? fields.openalex ?? "");
+
 const saidOf = (provider: string, adapterVersion: string, fields: IngestedFields): Said => ({
   provider,
   adapterVersion,
-  record: fields.providerId ?? fields.openalex ?? fields.doi?.toLowerCase() ?? "",
+  record: recordOf(provider, fields) || (fields.doi?.toLowerCase() ?? ""),
+  ...(fields.doi === undefined ? {} : { doi: fields.doi }),
   ...Object.fromEntries(
     CHANGING.flatMap((field) => (fields[field] === undefined ? [] : [[field, fields[field]]])),
   ),
 });
 const sameSource = (a: Said, b: Said): boolean =>
-  a.provider === b.provider && a.record === b.record && a.adapterVersion === b.adapterVersion;
+  a.provider === b.provider &&
+  recordIn(a.provider, a.record) === recordIn(b.provider, b.record) &&
+  a.adapterVersion === b.adapterVersion;
 /** Written with other capitals or stops it is the same title, and the same journal. */
 export const sameValue = (field: ChangingField, a: string, b: string): boolean =>
   field === "year" ? a.trim() === b.trim() : normalizedTitle(a) === normalizedTitle(b);
@@ -66,6 +78,7 @@ export function noticeChanges(
         readonly provider: string;
         readonly adapterVersion: string;
         readonly entry: { readonly fields: IngestedFields };
+        readonly fields?: IngestedFields;
         readonly said?: readonly Said[];
         readonly changes?: readonly WorkChange[];
       }
@@ -77,18 +90,31 @@ export function noticeChanges(
   readonly said: readonly Said[];
   readonly changes: readonly WorkChange[];
   readonly fresh: readonly WorkChange[];
+  /** The DOI that this source gave it before, when it gives another one now. */
+  readonly formerDoi?: string;
 } {
   const now = saidOf(incoming.provider, incoming.adapterVersion, fields);
   // A work kept before this was remembered has the entry of the source that gave it first.
   const known =
     earlier === undefined
       ? []
-      : (earlier.said ?? [saidOf(earlier.provider, earlier.adapterVersion, earlier.entry.fields)]);
+      : (earlier.said ?? [
+          {
+            ...saidOf(earlier.provider, earlier.adapterVersion, earlier.entry.fields),
+            // It was shown as retracted already, whichever source said it.
+            ...(earlier.fields?.retracted === true ? { retracted: true } : {}),
+          },
+        ]);
   const before = known.find((one) => sameSource(one, now));
   const fresh = before === undefined ? [] : changed(before, now, at);
   return {
     said: [...known.filter((one) => one !== before), { ...before, ...now }],
     changes: [...(earlier?.changes ?? []), ...fresh],
     fresh,
+    ...(before?.doi !== undefined &&
+    now.doi !== undefined &&
+    before.doi.toLowerCase() !== now.doi.toLowerCase()
+      ? { formerDoi: before.doi }
+      : {}),
   };
 }

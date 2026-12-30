@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { go, type Route, systematicHref } from "../route";
+import { go, goClaim, OPEN_PROBLEMS, type Route, systematicHref } from "../route";
 import { openHelp } from "../ui/HelpButton";
 import { inMenu, runThere } from "../ui/menu-commands";
 import { togglePanel } from "../ui/panels";
@@ -130,6 +130,13 @@ export function commandsOfTheApplication(): Command[] {
 
     there("notes", t`New note…`, notes, t`create write`),
     there("notes", t`New map…`, notes, t`create canvas`),
+    {
+      key: "problems",
+      name: t`Open problems`,
+      kind: claims,
+      also: t`gap question unsolved not known`,
+      run: () => goClaim(OPEN_PROBLEMS),
+    },
     there("ledger", t`New claim`, claims, t`create evidence statement`),
     there("ledger", t`New open problem`, claims, t`create question gap`),
     there("ledger", t`Study plan`, claims, t`preregistration hypothesis protocol`),
@@ -153,7 +160,15 @@ export function commandsOfTheApplication(): Command[] {
         agent: true,
       },
     ),
-    there("manuscript", t`Answer the reviewers…`, manuscript, t`response letter`, { agent: true }),
+    there(
+      "manuscript",
+      t`Answer the reviewers…`,
+      manuscript,
+      t`response letter rebuttal referees revision`,
+      {
+        agent: true,
+      },
+    ),
     there("manuscript", t`Send for review…`, manuscript, t`share co-author comments`),
     there("manuscript", t`Open a review that came back…`, manuscript, t`comments co-author`),
     there("manuscript", t`Versions`, manuscript, t`history compare snapshot`),

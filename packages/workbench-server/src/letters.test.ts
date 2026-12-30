@@ -303,3 +303,14 @@ test("what comes back is checked against the points of that conversation, and on
   assert.deepEqual(record(found), []);
   assert.equal(record({ points: 0, missing: [{ point: "2" }] }).length, 2);
 });
+
+test("a line of the introduction that begins with the next number is no point when the list begins at one", () => {
+  const text =
+    "Reviewer 1\n1. One.\n2. Two.\n3. Three.\n\nReviewer 2\nAs seen in Fig.\n4. The paper is good.\n1. First.\n2. Second.";
+  assert.deepEqual(
+    reviewerPoints(text)
+      .filter(({ by }) => by === "Reviewer 2")
+      .map(({ text: words }) => words),
+    ["As seen in Fig.\n4. The paper is good.", "First.", "Second."],
+  );
+});

@@ -69,7 +69,7 @@
           </nav>
         </div>
         <details class="panel-section is-folded">
-          <summary class="section-label"><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Saved searches</span><span class="chip chip-selected" title="3 new results since the last visit">3 new</span></summary>
+          <summary class="section-label"><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Saved searches</span><span class="chip chip-selected" title="3 new results and 2 changed since the last visit">3 new, 2 changed</span></summary>
           <ul class="tree" aria-label="Saved searches">
             <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">cohesive zone fatigue, 2019+</span><span class="trail"><span class="chip chip-selected" title="3 new results since the last visit">3 new</span></span></li>
             <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">scarf repair, review articles</span><span class="trail"><span class="badge-count">17</span></span></li>

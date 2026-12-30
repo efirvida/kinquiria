@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import {
+  OPEN_PROBLEMS,
   PROBLEMS_OF,
   PROPOSED_PROBLEMS,
   type ProofPlace,
@@ -56,7 +57,7 @@ const themeOf = (opened: string | undefined): string =>
 const listOf = (opened: string | undefined): Shown =>
   opened === PROPOSED_PROBLEMS
     ? { problems: "proposed" }
-    : opened?.startsWith("P-") === true || themeOf(opened) !== ""
+    : opened === OPEN_PROBLEMS || opened?.startsWith("P-") === true || themeOf(opened) !== ""
       ? { problems: "kept" }
       : { part: "all" };
 

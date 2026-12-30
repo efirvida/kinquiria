@@ -498,13 +498,13 @@ tr:hover .pc-box .is-on, tr:focus-visible .pc-box .is-on, .pc-box:focus-within .
 .th-kws .meta { margin-right: 2px; }
 .ref-fold > .probe, .ref-fold > .evid-list { margin-top: var(--s-2); }
 
-/* Taxonomy: the row actions of a reference show on the first row, and on the row under the pointer or with the focus. */
-.as-row { position: relative; grid-template-columns: minmax(0, 1fr); }
+/* Taxonomy: what is done with a reference is on its row, at the right; in a narrow place, under its name. */
+.as-row { display: flex; flex-wrap: wrap; align-items: center; }
+.as-row .as-main { flex: 1 1 220px; min-width: 0; }
+.as-row .as-actions { margin-left: auto; }
 .as-title { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 500; text-align: left; cursor: pointer; }
 .as-title:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
 .as-title:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 2px; }
-.as-row:not(.is-first) .as-actions { position: absolute; right: 0; bottom: 6px; padding-left: var(--s-3); background: var(--surface); opacity: 0; }
-.as-row:hover .as-actions, .as-row:focus-within .as-actions { opacity: 1; }
 #th-view { min-height: 0; display: flex; flex: 1; flex-direction: column; }
 #th-view[hidden], #kd-back[hidden] { display: none; }
 #kd-back { flex: none; padding: 6px var(--s-2) 0; }

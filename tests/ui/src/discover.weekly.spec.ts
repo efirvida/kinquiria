@@ -94,6 +94,10 @@ test("a work that a journal published since is said to have changed, with what w
     await bell(page).click();
     const item = forYou(page).getByRole("listitem").filter({ hasText: "1 work changed" });
     await expect(item).toContainText("Mesh, weekly", { timeout: 15_000 });
+    // The side panel says the same, and a search that has a name is one row by that name.
+    await expect(page.getByRole("group").filter({ hasText: "Saved searches" }).first()).toContainText("1 changed");
+    await expect(page.locator("#lit-recent").getByRole("button")).toHaveCount(1);
+    await expect(page.locator("#lit-recent")).toContainText("Mesh, weekly");
     await item.getByRole("link").click();
 
     await expect(page.locator(".lit-head")).toContainText("1 changed since");
@@ -109,6 +113,16 @@ test("a work that a journal published since is said to have changed, with what w
     await page.getByRole("button", { name: "New search" }).click();
     await bell(page).click();
     await expect(forYou(page).getByRole("listitem").filter({ hasText: "changed" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Control+k");
+    const box = page.getByRole("dialog", { name: "Search and commands" });
+    await box.getByRole("combobox").fill("mesh weekly");
+    await box.getByRole("option").filter({ hasText: "Saved search" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Mesh, weekly" })).toBeVisible();
+    // The step the search is for is whole in a narrow list.
+    const add = page.getByRole("button", { name: /^Add \d+ relevant/ });
+    const [button, bar] = [await add.boundingBox(), await page.locator(".lit-bar").boundingBox()];
+    expect((button?.x ?? 0) + (button?.width ?? 1)).toBeLessThanOrEqual((bar?.x ?? 0) + (bar?.width ?? 0));
   } finally {
     await app.close();
   }

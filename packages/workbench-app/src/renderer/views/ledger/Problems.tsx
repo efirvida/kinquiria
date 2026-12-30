@@ -102,6 +102,9 @@ function ProblemsTable({
                 <span className="lg-meta">
                   <span className="mono">{row.id}</span>
                   <span>{row.scope}</span>
+                  {row.merged.map(({ id, text }) => (
+                    <span key={id} title={text}>{t`Also ${id}`}</span>
+                  ))}
                   {row.proposed && <ProposedTag />}
                   {row.same.map(({ id }) => (
                     <span className="tag tag-agent" key={id}>{t`Same as ${id}?`}</span>

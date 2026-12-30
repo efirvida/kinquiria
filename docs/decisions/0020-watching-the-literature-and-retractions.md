@@ -128,6 +128,7 @@ Of the list above, the schedule and the records whose descriptors changed are st
 
 - **A saved search also says which works changed** since the run before: the title, the year, where it was published, or a retraction. The number of citations and the abstract are not compared: they change often, and nobody has to act on it.
 - **A source is only compared with itself**: the same source, the same record of it, and the same way of reading its answer. Two sources that describe a work differently have changed nothing, and a value that a source stops giving was not taken back (constraint 1). Other capitals or stops are not another title.
+- **The same record of a source is the same work though its DOI changed**: a preprint that a journal published keeps its row, its decision and its history, and the DOI it had is kept as a former one. The versions of an arXiv work are one work. The journal reference that arXiv gives is not read yet.
 - **What was there before is kept and shown** in the details of the work, with the source that says it and since when. The first entry stays as it came.
 - **A work that is in a library counts here**, though it never counts as new. Its reference is not changed: what the library says is the person's.
 - They wait in *For you* on the same row as the new works, and are no news once the list was opened.

@@ -123,6 +123,12 @@ test("two problems that are one are merged and separated; what the agent says of
   expect(await serious(page)).toEqual([]);
   await ask.getByRole("button", { name: "Merge" }).click();
   await expect(ask).toBeHidden();
+  // Who did not merge them looks for the one that left: its number is on the row, and its words find it.
+  await expect(rows(page).nth(0)).toContainText("Also P-002");
+  await page.getByRole("searchbox", { name: "Filter problems" }).fill("mode I hold");
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText("P-001");
+  await page.getByRole("searchbox", { name: "Filter problems" }).fill("");
   await expect(rows(page)).toHaveCount(2);
   await expect(statement).toContainText("How the thickness of the bond line");
   await expect(also).toContainText("P-002");
@@ -197,4 +203,28 @@ test("a theme says how many open problems its references state, and leads to the
   await expect(page.getByRole("combobox", { name: "Theme" })).toHaveValue(/:/);
   expect(await serious(page)).toEqual([]);
   expect(seen.errors).toEqual([]);
+});
+
+test("each thing the agent proposes of the problems has its row in For you, and a problem is found from any place", async ({ page, app }) => {
+  await seedProblems(app);
+  await proposeSame(app, "P-003", "P-001");
+  await openApp(page, app, "#/library");
+  await page.getByRole("button", { name: /^For you/ }).click();
+  const items = page.getByRole("dialog", { name: /^For you/ }).getByRole("listitem");
+  // Said of the two, it is one thing to decide, and it leads to one of them.
+  await items.filter({ hasText: "1 open problem may be another one" }).getByRole("link").click();
+  await expect(dock(page).getByRole("region", { name: "Same problem" })).toBeVisible();
+
+  await openApp(page, app, "#/library");
+  await page.keyboard.press("Control+k");
+  const box = page.getByRole("dialog", { name: "Search and commands" });
+  await box.getByRole("combobox").fill("humidity threshold");
+  await expect(box.getByRole("option").filter({ hasText: "problem-links" })).toHaveCount(0);
+  await box.getByRole("option").filter({ hasText: "Open problem" }).click();
+  await expect(dock(page).getByRole("region", { name: "Statement" })).toContainText("P-003");
+  await openApp(page, app, "#/library");
+  await page.keyboard.press("Control+k");
+  await box.getByRole("combobox").fill("unsolved");
+  await box.getByRole("option", { name: /^Open problems/ }).click();
+  await expect(rows(page)).toHaveCount(3);
 });

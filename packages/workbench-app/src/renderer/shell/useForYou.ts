@@ -1,5 +1,5 @@
 import type { Methods, Task } from "@kinquiria/workbench-server/protocol";
-import { plural } from "@lingui/core/macro";
+import { plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../bridge/bridge";
@@ -135,6 +135,56 @@ const latest = (times: readonly string[]): number | undefined => {
 };
 const NOTHING: ReadonlySet<string> = new Set();
 const live = (task: Task) => task.state === "running" || task.state === "queued";
+
+/** What the agent proposes of the open problems, each with the place where it is decided. */
+function problemsToDecide(problems: Methods["problems.list"]["result"]["problems"]): ForYouItem[] {
+  const items: ForYouItem[] = [];
+  const about = (key: string, count: number, title: string, to: string | undefined) => {
+    if (count > 0 && to !== undefined)
+      items.push({
+        key,
+        agent: true,
+        icon: "sparkle",
+        title,
+        href: HREF.ledger,
+        open: () => goClaim(to),
+      });
+  };
+  const added = problems.filter(({ proposed }) => proposed).length;
+  about(
+    "problems",
+    added,
+    t`${plural(added, { one: "# open problem proposed", other: "# open problems proposed" })}`,
+    PROPOSED_PROBLEMS,
+  );
+  // Said of the two, it is one thing to decide.
+  const pairs = problems.flatMap(({ id, same }) =>
+    same
+      .filter((one) => id < one.id || !problems.some((other) => other.id === one.id))
+      .map(() => id),
+  );
+  const same = pairs.length;
+  about(
+    "problems same",
+    same,
+    t`${plural(same, { one: "# open problem may be another one", other: "# open problems may be another one" })}`,
+    pairs[0],
+  );
+  const withWorks = problems.filter(
+    ({ proposed, works }) => !proposed && works.some((w) => w.proposed),
+  );
+  const offered = withWorks.reduce(
+    (sum, { works }) => sum + works.filter((work) => work.proposed).length,
+    0,
+  );
+  about(
+    "problems works",
+    offered,
+    t`${plural(offered, { one: "# work proposed for an open problem", other: "# works proposed for open problems" })}`,
+    withWorks[0]?.id,
+  );
+  return items;
+}
 
 /** Everything that waits for the person, everything that runs, and what ended lately. */
 export function useForYou(): ForYou {
@@ -352,21 +402,7 @@ export function useForYou(): ForYou {
       since: latest(shaken.map(({ since }) => since)),
     });
   }
-  const offered = (problems.data?.problems ?? []).filter(
-    ({ proposed, works, same }) =>
-      proposed || same.length > 0 || works.some((work) => work.proposed),
-  );
-  const [found] = offered;
-  if (found !== undefined)
-    decide.push({
-      key: "problems",
-      agent: true,
-      icon: "sparkle",
-      title: t`${plural(offered.length, { one: "# open problem to review", other: "# open problems to review" })}`,
-      href: HREF.ledger,
-      // A work it proposed for a problem that is kept, or another one that is the same, is in the list of those.
-      open: () => goClaim(offered.some(({ proposed }) => proposed) ? PROPOSED_PROBLEMS : found.id),
-    });
+  decide.push(...problemsToDecide(problems.data?.problems ?? []));
   for (const { id, name, waiting: works } of screening.data?.reviews ?? [])
     if (works > 0)
       decide.push({

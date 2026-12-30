@@ -52,7 +52,7 @@
       - /url: discover-search.html#start
     - link "Systematic review…":
       - /url: reviews.html#new
-  - group: Saved searches 3 new
+  - group: Saved searches 3 new, 2 changed
 - main "Suggested keywords":
   - heading "Suggested keywords" [level=1]
   - toolbar "Queue filters":
@@ -144,6 +144,7 @@
         - text: variable amplitude loading
       - button "Accept"
       - button "Reject"
+    - paragraph: Hold Ctrl or Shift and click to select several. In the list, A accepts and R rejects.
     - group: What accepting does
     - group: References 4 with both
     - group: How the agent checked asked twice

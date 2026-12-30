@@ -142,6 +142,7 @@ export default function Hdf5Viewer({ document, host }: ViewerProps) {
                 ? t`What is written about the whole file is in Details.`
                 : t`A group has no numbers of its own. What is written about it is in Details.`
         }
+        onDetails={entry === undefined ? undefined : () => host.showDock("details")}
       />
     </div>
   );

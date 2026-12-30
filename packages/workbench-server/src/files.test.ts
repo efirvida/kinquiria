@@ -573,6 +573,15 @@ test("files.find looks in every folder, nearest first, and never in hidden or ap
       ],
       truncated: false,
     });
+    // The records of a library are not files of the person; what they put beside them is.
+    for (const folder of ["ledger", "library", "problems"])
+      await mkdir(join(dir, "libs/thesis", folder), { recursive: true });
+    await writeFile(join(dir, "libs/thesis/problems/coupons-1.json"), "{}");
+    await writeFile(join(dir, "libs/thesis/coupons.bib"), "a");
+    assert.deepEqual(
+      (await files.find({ query: "coupons" })).files.map(({ path }) => path),
+      ["coupons.md", "data/raw/Coupons.csv", "libs/thesis/coupons.bib"],
+    );
     // Every word must be in the path; a limit that cuts the list says so.
     assert.equal((await files.find({ query: "raw csv" })).files.length, 1);
     assert.equal((await files.find({ query: "coupons", limit: 1 })).truncated, true);

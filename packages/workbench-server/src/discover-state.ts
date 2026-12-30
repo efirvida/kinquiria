@@ -863,6 +863,8 @@ export function createDiscoverState(options: DiscoverStateOptions) {
           brought?.answered ?? (previous === undefined ? [] : answeredIn(previous)),
         );
         const known = new Set(brought?.known ?? previous?.keys);
+        // As it is now: the person can have opened the list while the sources answered.
+        const { newCount = 0, changedCount = 0 } = savedOf(id);
         const fresh = result.results
           .filter(
             (work) =>
@@ -873,7 +875,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
           .map((work) => work.key);
         const listed = new Set(result.results.map((work) => work.key));
         // What waits to be opened goes on waiting, and is counted from when it began to.
-        const waits = watched && (saved.newCount ?? 0) + (saved.changedCount ?? 0) > 0;
+        const waits = watched && newCount + changedCount > 0;
         const unopened = waits
           ? (brought?.keys ?? []).filter((key) => listed.has(key) && !fresh.includes(key))
           : [];
@@ -882,10 +884,14 @@ export function createDiscoverState(options: DiscoverStateOptions) {
             ? brought?.since
             : previous?.ts;
         const keys = [...unopened, ...fresh];
+        // One that waits to be opened as new can be in a library by now, where only what changed in it is news.
         const changed = result.results
           .filter(
-            ({ key, changes = [] }) =>
-              since !== undefined && !keys.includes(key) && changes.some(({ at }) => at > since),
+            ({ key, library, changes = [] }) =>
+              since !== undefined &&
+              !(library === null && keys.includes(key)) &&
+              !fresh.includes(key) &&
+              changes.some(({ at }) => at > since),
           )
           .map(({ key }) => key);
         mkdirSync(join(workspace, DISCOVER_DIRECTORY, "saved-new"), { recursive: true });
@@ -909,7 +915,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
           ...outcome,
           lastRunId: runId,
           count: result.unique,
-          newCount: keys.length,
+          newCount: keys.filter((key) => !changed.includes(key)).length,
           changedCount: changed.length,
         });
         options.changed({ runId });

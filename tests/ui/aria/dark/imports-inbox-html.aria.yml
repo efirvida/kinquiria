@@ -48,7 +48,7 @@
       - /url: discover-search.html#start
     - link "Systematic review…":
       - /url: reviews.html#new
-  - group: Saved searches 3 new
+  - group: Saved searches 3 new, 2 changed
 - main "Documents to review":
   - heading "Documents to review" [level=1]
   - paragraph: What you import waits here until you choose its library.

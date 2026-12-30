@@ -37,15 +37,17 @@ const PREFIXES: Readonly<Record<string, CitedKind>> = {
   theme: "theme",
   taxonomy: "taxonomy",
 };
-const REF = /\[\[(kw|term|theme|taxonomy):([^\]|#]*)(?:[|#][^\]]*)?\]\]/g;
+// A keyword is its own words, and "C#" or "#hashtag" is one: only an id ends at a `#`.
+const REF =
+  /\[\[(?:(kw):([^\]|]*)(?:\|[^\]]*)?|(term|theme|taxonomy):([^\]|#]*)(?:[|#][^\]]*)?)\]\]/g;
 
 export function parseVocabularyRefs(text: string): ParsedRefs {
   const refs: VocabularyRef[] = [];
   const malformed: string[] = [];
   for (const match of text.matchAll(REF)) {
     const raw = match[0];
-    const kind = PREFIXES[match[1] ?? ""];
-    const body = (match[2] ?? "").trim();
+    const kind = PREFIXES[match[1] ?? match[3] ?? ""];
+    const body = (match[2] ?? match[4] ?? "").trim();
     if (kind === undefined) continue;
     if (kind === "taxonomy") {
       if (body === "" || body.includes("/")) malformed.push(raw);

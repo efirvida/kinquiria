@@ -110,8 +110,15 @@ const idOf = (node: Element, name: string): string =>
  */
 async function wordsOfWord(bytes: Uint8Array): Promise<string> {
   const open = filesOfZip(bytes);
+  // Nearly always word/document.xml, but the package says it, and some programs name it otherwise.
+  const main = all(xml(await open("_rels/.rels")) ?? new Document(), "Relationship")
+    .find((one) => idOf(one, "Type").endsWith("/officeDocument"))
+    ?.getAttribute("Target")
+    ?.replace(/^\//, "");
   const [document, numbering, styles] = (
-    await Promise.all(["word/document.xml", "word/numbering.xml", "word/styles.xml"].map(open))
+    await Promise.all(
+      [main ?? "word/document.xml", "word/numbering.xml", "word/styles.xml"].map(open),
+    )
   ).map(xml);
   if (document === undefined) throw new NoWordsError("damaged");
   const lists = numbering === undefined ? [] : all(numbering, "abstractNum");
@@ -162,8 +169,11 @@ async function wordsOfWord(bytes: Uint8Array): Promise<string> {
         if (localName === "tab") return "\t";
         if (localName === "br" || localName === "cr") return "\n";
         if (localName === "noBreakHyphen") return "-";
-        // A box of text is written twice, and a paragraph inside another one comes by itself.
+        // A box of text is written twice, and a paragraph inside another one comes by itself. What a tracked change
+        // took away, or moved to another place, is still written where it was.
         if (
+          localName === "del" ||
+          localName === "moveFrom" ||
           localName === "p" ||
           localName === "Fallback" ||
           localName === "pPr" ||

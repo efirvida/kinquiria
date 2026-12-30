@@ -44,7 +44,7 @@
       - /url: discover-search.html#start
     - link "Systematic review…":
       - /url: reviews.html#new
-  - group: Saved searches 3 new
+  - group: Saved searches 3 new, 2 changed
 - main "Reader":
   - tablist "Library views":
     - tab "References"

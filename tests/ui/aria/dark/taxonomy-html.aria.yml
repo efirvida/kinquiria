@@ -44,7 +44,7 @@
       - /url: discover-search.html#start
     - link "Systematic review…":
       - /url: reviews.html#new
-  - group: Saved searches 3 new
+  - group: Saved searches 3 new, 2 changed
 - main "Themes":
   - heading "Themes" [level=1]
   - toolbar "Themes":
@@ -140,7 +140,7 @@
         - cell "9"
         - cell
         - cell
-  - status: /\d+ references · \d+ confirmed in a theme · \d+ to confirm · 9 in no theme · \d+ not sorted · \d+ not looked at/
+  - status: /\d+ references · \d+ confirmed in a theme · \d+ to confirm · 9 set apart, not in a theme · \d+ with no theme found · \d+ still to sort/
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"
