@@ -107,7 +107,6 @@ const NO_MODEL = [
 ] as const;
 /** The screens of work that goes on, which ends on its own while the page is compared; and of the check of a manuscript, where opening a part closes the others. */
 const AS_FOUND = /(^check .*|running|installing|adding|asking|new-colab|building|building-first|writing-checking|scan reading|citing reading|zotero reading)$/;
-/** Opens every fold, and those that were inside: what a closed one has is compared too. */
 /** Opens every fold, so that what is in it is compared too; which of them were closed is part of the page, and is kept. */
 async function openFolds(page: Page): Promise<void> {
   for (let depth = 0; depth < 6; depth++) {
@@ -120,7 +119,8 @@ async function openFolds(page: Page): Promise<void> {
       return closed.length;
     });
     if (opened === 0) return;
-    await page.waitForLoadState("networkidle");
+    // What is asked for when a fold opens has to be there. "networkidle" does not say it: it is kept from the first load.
+    await expect(page.locator("details[data-parity-shut] p.meta", { hasText: /^Looking…$/ })).toHaveCount(0, { timeout: 15_000 });
   }
   throw new Error("There are folds in folds that were not opened");
 }

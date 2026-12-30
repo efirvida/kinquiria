@@ -179,9 +179,13 @@ test.describe("with no agent", () => {
       "environments.status",
       "environments.suggestions",
       "imports.list",
+      // The suggestions that wait, which "For you" counts.
+      "keywords.infer.list",
       "ledger.waiting",
+      "library.people.list",
       "library.retractions.list",
       "manuscript.proposals",
+      "notes.tags.list",
       "problems.list",
       // The saved searches come with the project's metadata, which every page shares.
       "project.prepare",
@@ -192,6 +196,7 @@ test.describe("with no agent", () => {
       "settings.get",
       "systematic.list",
       "tasks.list",
+      "taxonomy.themes.list",
       "vocabulary.proposals.list",
       "work.ended",
     ]);
