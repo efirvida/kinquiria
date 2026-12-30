@@ -255,7 +255,8 @@ export function useForYou(): ForYou {
       byFile.set(proposal.path, [...(byFile.get(proposal.path) ?? []), proposal.ts]);
   for (const [path, times] of byFile) {
     const count = times.length;
-    const file = path.split("/").at(-1) ?? path;
+    // With its folder: a book has a content.tex in each chapter.
+    const file = path.split("/").slice(-2).join("/");
     decide.push({
       key: `suggestions ${path}`,
       agent: true,

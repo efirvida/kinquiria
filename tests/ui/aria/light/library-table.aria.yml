@@ -57,72 +57,72 @@
             - columnheader "Venue"
             - columnheader "Text"
         - rowgroup:
-          - row /Reproducible runs Lab Member \d+ Lab Reports Not searchable yet/ [selected]:
+          - row /Reproducible runs Lab Member \d+ Lab Reports Title only/ [selected]:
             - gridcell "Reproducible runs"
             - gridcell "Lab Member"
             - gridcell /\d+/
             - gridcell "Lab Reports"
-            - gridcell "Not searchable yet"
-          - row /Reduced order models for parametric flows Maryam Mirzakhani \d+ Fluid Dynamics Research Not searchable yet/:
+            - gridcell "Title only"
+          - row /Reduced order models for parametric flows Maryam Mirzakhani \d+ Fluid Dynamics Research Title only/:
             - gridcell "Reduced order models for parametric flows"
             - gridcell "Maryam Mirzakhani"
             - gridcell /\d+/
             - gridcell "Fluid Dynamics Research"
-            - gridcell "Not searchable yet"
-          - row /Cluster scheduling notes Lab Member \d+ Lab Reports Not searchable yet/:
+            - gridcell "Title only"
+          - row /Cluster scheduling notes Lab Member \d+ Lab Reports Title only/:
             - gridcell "Cluster scheduling notes"
             - gridcell "Lab Member"
             - gridcell /\d+/
             - gridcell "Lab Reports"
-            - gridcell "Not searchable yet"
+            - gridcell "Title only"
           - row /Isogeometric analysis of thin shells Sofia Kovalevskaya \d+ Shell Mechanics Abstract only/:
             - gridcell "Isogeometric analysis of thin shells"
             - gridcell "Sofia Kovalevskaya"
             - gridcell /\d+/
             - gridcell "Shell Mechanics"
             - gridcell "Abstract only"
-          - row /Benchmarks for shared solvers Lab Member \d+ Lab Reports Not searchable yet/:
+          - row /Benchmarks for shared solvers Lab Member \d+ Lab Reports Title only/:
             - gridcell "Benchmarks for shared solvers"
             - gridcell "Lab Member"
             - gridcell /\d+/
             - gridcell "Lab Reports"
-            - gridcell "Not searchable yet"
+            - gridcell "Title only"
           - row /Multigrid preconditioning of stiff systems Emmy Noether \d+ SIAM Review Full text/:
             - gridcell "Multigrid preconditioning of stiff systems"
             - gridcell "Emmy Noether"
             - gridcell /\d+/
             - gridcell "SIAM Review"
             - gridcell "Full text"
-          - row /Adjoint based optimisation of turbine blades Ada Lovelace \d+ Journal of Meshes Not searchable yet/:
+          - row /Adjoint based optimisation of turbine blades Ada Lovelace \d+ Journal of Meshes Title only/:
             - gridcell "Adjoint based optimisation of turbine blades"
             - gridcell "Ada Lovelace"
             - gridcell /\d+/
             - gridcell "Journal of Meshes"
-            - gridcell "Not searchable yet"
-          - row /Mesh generation recipes Lab Member \d+ Lab Reports Not searchable yet/:
+            - gridcell "Title only"
+          - row /Mesh generation recipes Lab Member \d+ Lab Reports Title only/:
             - gridcell "Mesh generation recipes"
             - gridcell "Lab Member"
             - gridcell /\d+/
             - gridcell "Lab Reports"
-            - gridcell "Not searchable yet"
+            - gridcell "Title only"
           - row /A discontinuous Galerkin scheme for conservation laws Grace Hopper \d+ Numerical Methods Full text/:
             - gridcell "A discontinuous Galerkin scheme for conservation laws"
             - gridcell "Grace Hopper"
             - gridcell /\d+/
             - gridcell "Numerical Methods"
             - gridcell "Full text"
-          - row /Adaptive mesh refinement for wave propagation Ada Lovelace \d+ Journal of Meshes Not searchable yet/:
+          - row /Adaptive mesh refinement for wave propagation Ada Lovelace \d+ Journal of Meshes Title only/:
             - gridcell "Adaptive mesh refinement for wave propagation"
             - gridcell "Ada Lovelace"
             - gridcell /\d+/
             - gridcell "Journal of Meshes"
-            - gridcell "Not searchable yet"
-          - row /A discontinuous Galerkin scheme for conservation laws Grace Hopper \d+ Numerics Quarterly Not searchable yet/:
+            - gridcell "Title only"
+          - row /A discontinuous Galerkin scheme for conservation laws Grace Hopper \d+ Numerics Quarterly Title only/:
             - gridcell "A discontinuous Galerkin scheme for conservation laws"
             - gridcell "Grace Hopper"
             - gridcell /\d+/
             - gridcell "Numerics Quarterly"
-            - gridcell "Not searchable yet"
+            - gridcell "Title only"
           - row /Adaptive mesh refinement for wave propagation Ada Lovelace \d+ Journal of Meshes Full text/:
             - gridcell "Adaptive mesh refinement for wave propagation"
             - gridcell "Ada Lovelace"
@@ -153,18 +153,18 @@
             - gridcell /\d+/
             - gridcell "Stochastic Computing"
             - gridcell "Abstract only"
-          - row /Immersed boundary methods for fluid structure interaction Hypatia of Alexandria \d+ Fluid Dynamics Research Not searchable yet/:
+          - row /Immersed boundary methods for fluid structure interaction Hypatia of Alexandria \d+ Fluid Dynamics Research Title only/:
             - gridcell "Immersed boundary methods for fluid structure interaction"
             - gridcell "Hypatia of Alexandria"
             - gridcell /\d+/
             - gridcell "Fluid Dynamics Research"
-            - gridcell "Not searchable yet"
-          - row "Lecture notes on finite volumes Grace Hopper — — Not searchable yet":
+            - gridcell "Title only"
+          - row "Lecture notes on finite volumes Grace Hopper — — Title only":
             - gridcell "Lecture notes on finite volumes"
             - gridcell "Grace Hopper"
             - gridcell "—"
             - gridcell "—"
-            - gridcell "Not searchable yet"
+            - gridcell "Title only"
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"

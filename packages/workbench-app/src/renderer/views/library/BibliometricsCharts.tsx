@@ -241,7 +241,7 @@ export function BibliometricsCharts({
             id="production"
             title={t`Publications per year`}
             note={[
-              t`${data.byYear.counted} of ${works} works; ${data.byYear.missing} have no year.`,
+              t`${data.byYear.counted} of ${works} works; ${plural(data.byYear.missing, { one: "# has no year", other: "# have no year" })}.`,
               ...(years.some((year) => year.key === thisYear)
                 ? [t`${thisYear} is not complete.`]
                 : []),
@@ -262,7 +262,7 @@ export function BibliometricsCharts({
             id="citations"
             title={t`Most-cited works`}
             note={[
-              t`${cited} of ${works} works; ${data.citations.missing} have no count, which is not zero.`,
+              t`${cited} of ${works} works; ${plural(data.citations.missing, { one: "# has no count", other: "# have no count" })}, which is not zero.`,
               ...(source === "" ? [] : [`${source}.`]),
             ].join(" ")}
             data={{
@@ -303,7 +303,7 @@ export function BibliometricsCharts({
           <ChartBlock
             id="countries"
             title={t`Countries`}
-            note={t`${data.byCountry.counted} of ${times} times; ${data.byCountry.missing} have no country. Where the authors work, not their nationality.`}
+            note={t`${data.byCountry.counted} of ${times} times; ${plural(data.byCountry.missing, { one: "# has no country", other: "# have no country" })}. Where the authors work, not their nationality.`}
             data={numbers(countries, t`Times`)}
             drawn={numbers(open.has("countries") ? countries : countries.slice(0, TOP), t`Times`)}
             extra={[
@@ -353,7 +353,7 @@ export function BibliometricsCharts({
             t`Venues`,
             "venue",
             ranked(data.byVenue),
-            t`${venues} of ${works} works; ${works - venues} have no venue.`,
+            t`${venues} of ${works} works; ${plural(works - venues, { one: "# has no venue", other: "# have no venue" })}.`,
             "works",
             t`None of these works has a venue.`,
           )}
@@ -388,7 +388,7 @@ export function BibliometricsCharts({
             t`Institutions`,
             "institution",
             ranked(data.byInstitution),
-            t`${data.byInstitution.counted} of ${times} times; ${data.byInstitution.missing} have no institution.`,
+            t`${data.byInstitution.counted} of ${times} times; ${plural(data.byInstitution.missing, { one: "# has no institution", other: "# have no institution" })}.`,
             "times",
             nowhere,
           )}

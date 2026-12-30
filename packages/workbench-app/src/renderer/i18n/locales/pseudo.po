@@ -1287,13 +1287,13 @@ msgstr ""
 #. placeholder {0}: data.byCountry.counted
 #. placeholder {1}: data.byCountry.missing
 #: src/renderer/views/library/BibliometricsCharts.tsx
-msgid "{0} of {times} times; {1} have no country. Where the authors work, not their nationality."
+msgid "{0} of {times} times; {1, plural, one {# has no country} other {# have no country}}. Where the authors work, not their nationality."
 msgstr ""
 
 #. placeholder {0}: data.byInstitution.counted
 #. placeholder {1}: data.byInstitution.missing
 #: src/renderer/views/library/BibliometricsCharts.tsx
-msgid "{0} of {times} times; {1} have no institution."
+msgid "{0} of {times} times; {1, plural, one {# has no institution} other {# have no institution}}."
 msgstr ""
 
 #. placeholder {0}: shown.length
@@ -1320,7 +1320,7 @@ msgstr ""
 #. placeholder {0}: data.byYear.counted
 #. placeholder {1}: data.byYear.missing
 #: src/renderer/views/library/BibliometricsCharts.tsx
-msgid "{0} of {works} works; {1} have no year."
+msgid "{0} of {works} works; {1, plural, one {# has no year} other {# have no year}}."
 msgstr ""
 
 #. placeholder {0}: reached.citedBy
@@ -1828,7 +1828,7 @@ msgstr ""
 
 #. placeholder {0}: data.citations.missing
 #: src/renderer/views/library/BibliometricsCharts.tsx
-msgid "{cited} of {works} works; {0} have no count, which is not zero."
+msgid "{cited} of {works} works; {0, plural, one {# has no count} other {# have no count}}, which is not zero."
 msgstr ""
 
 #: src/renderer/views/discover/Results.tsx
@@ -4110,7 +4110,7 @@ msgstr ""
 
 #. placeholder {0}: works - venues
 #: src/renderer/views/library/BibliometricsCharts.tsx
-msgid "{venues} of {works} works; {0} have no venue."
+msgid "{venues} of {works} works; {0, plural, one {# has no venue} other {# have no venue}}."
 msgstr ""
 
 #: src/renderer/viewers/text/lean/LeanViewer.tsx
@@ -19492,11 +19492,6 @@ msgstr ""
 msgid "Not saved · Ctrl+S"
 msgstr ""
 
-#: src/renderer/views/library/LibraryFilters.tsx
-#: src/renderer/views/library/LibraryTable.tsx
-msgid "Not searchable yet"
-msgstr ""
-
 #: src/renderer/views/computers/FarJob.tsx
 msgid "not sent"
 msgstr ""
@@ -30875,6 +30870,8 @@ msgid "Title of the document"
 msgstr ""
 
 #: src/renderer/views/discover/Builder.tsx
+#: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/LibraryTable.tsx
 msgid "Title only"
 msgstr ""
 

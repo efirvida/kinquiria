@@ -133,7 +133,7 @@ export function LibraryFilters({
           <option value="">{t`Any`}</option>
           <option value="full_text">{t`Full text`}</option>
           <option value="abstract_only">{t`Abstract only`}</option>
-          <option value="not_indexed">{t`Not searchable yet`}</option>
+          <option value="not_indexed">{t`Title only`}</option>
         </select>
       </FilterField>
       <FilterField label={t`Keyword`} htmlFor="f-keyword">

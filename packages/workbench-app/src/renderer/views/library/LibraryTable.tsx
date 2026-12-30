@@ -174,7 +174,7 @@ export function LibraryTable({
   const words: Record<Searchable, string> = {
     full_text: t`Full text`,
     abstract_only: t`Abstract only`,
-    not_indexed: t`Not searchable yet`,
+    not_indexed: t`Title only`,
   };
   const author = (row: SourceRow) =>
     row.firstAuthor === undefined

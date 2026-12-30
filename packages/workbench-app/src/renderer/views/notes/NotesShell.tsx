@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { noteHref, useAddressValue } from "../../route";
 import { useLooking } from "../../shell/looking";
+import { Empty } from "../../ui/Empty";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
@@ -333,21 +334,20 @@ export function NotesShell({
           </div>
         )}
         {empty && (
-          <section className="notes-empty" aria-labelledby="empty-title">
-            <h2 id="empty-title">
-              <Trans>No notes yet</Trans>
-            </h2>
-            <p>
-              <Trans>
-                A note can stand alone, or belong to a passage of a PDF, a claim or a notebook cell.
-                Write one here, or select text in a PDF and choose <b>Note</b>.
-              </Trans>
-            </p>
-            <button className="btn btn-primary" type="button" onClick={() => desk.newNote()}>
-              <Icon name="plus" />
-              <Trans>New note</Trans>
-            </button>
-          </section>
+          <Empty
+            title={t`No notes yet`}
+            acts={
+              <button className="btn btn-primary" type="button" onClick={() => desk.newNote()}>
+                <Icon name="plus" />
+                <Trans>New note</Trans>
+              </button>
+            }
+          >
+            <Trans>
+              A note can stand alone, or belong to a passage of a PDF, a claim or a notebook cell.
+              Write one here, or select text in a PDF and choose <b>Note</b>.
+            </Trans>
+          </Empty>
         )}
       </main>
       <NotesDock
