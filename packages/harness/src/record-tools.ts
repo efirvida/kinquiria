@@ -15,7 +15,7 @@ import { assetPath, LibraryCatalog } from "@kinquiria/library";
 import { buildManuscript } from "@kinquiria/writing";
 import { referenceNotes } from "./note-files.js";
 import { workspacePath } from "./pdf.js";
-import { firstPageOf, printedPages } from "./printed-page.js";
+import { firstPageOf, type PdfEdges, pdfEdges, printedOfPdf, saysPage } from "./printed-page.js";
 import { openLedger } from "./write-tools.js";
 
 export const HANDOFF_TEXT_LIMIT = 30_000;
@@ -66,6 +66,8 @@ async function printedInTemplate(
   library: string,
 ): Promise<ReadonlyMap<string, string | null>> {
   const said = new Map<string, string | null>();
+  /** What was read of each PDF: a template cites many passages of one. */
+  const read = new Map<string, PdfEdges>();
   const { versions } = LibraryCatalog.open(library).state;
   for (const [, id = ""] of template.matchAll(/\{\{cite:\s*([^{}]+?)\s*\}\}/g)) {
     const reference = isReferenceId(id) ? noteOf(id)?.reference : undefined;
@@ -76,8 +78,13 @@ async function printedInTemplate(
     if (page === undefined || source === undefined) continue;
     try {
       const work = versions.find((one) => one.sourceId === source && one.pages !== undefined);
-      const bytes = readFileSync(assetPath(library, locator.assetId));
-      const found = (await printedPages(bytes, [page], firstPageOf(work?.pages))).get(page);
+      const before = read.get(locator.assetId);
+      const edges =
+        before && saysPage(before, page)
+          ? before
+          : await pdfEdges(readFileSync(assetPath(library, locator.assetId)), [page], before);
+      read.set(locator.assetId, edges);
+      const found = printedOfPdf(edges, page, firstPageOf(work?.pages));
       if (found !== undefined) said.set(id, found);
     } catch {
       // The PDF is not here, or it cannot be read: the place of the page is said.

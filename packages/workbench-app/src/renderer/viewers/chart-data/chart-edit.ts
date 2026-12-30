@@ -91,6 +91,7 @@ export const removeKnown = (chart: ChartFile, name: AxisName, index: number): Ch
  * taken for those of another kind, nor the other way.
  */
 export function withKind(chart: ChartFile, kind: ChartFile["kind"]): ChartFile {
+  if (chart.lying && !canLie(kind)) return withKind(withLying(chart, false), kind);
   const [to, from] = [kind === "ternary", chart.kind === "ternary"];
   if (to === from) return { ...chart, kind };
   const axis = ({ label }: ChartAxis): ChartAxis => ({
@@ -106,7 +107,13 @@ export function withKind(chart: ChartFile, kind: ChartFile["kind"]): ChartFile {
     ...((to || chart.c) && { c: axis(chart.c ?? EMPTY_AXIS) }),
   };
 }
-/** The bars lie on their side, or stand. The axis of their values has no names, and there is no second one across. */
+/** What was read of a bar that stands is not what one that lies has: its place, its sides and its base are others. */
+const ofBar = ({ bar, sides, foot, quartiles, low, high }: ChartPoint): boolean =>
+  [bar, sides, foot, quartiles, low, high].some((one) => one !== undefined);
+/**
+ * The bars lie on their side, or stand. The axis of their values has no names, and there is no second one across. The bars that were
+ * read the other way are taken away: their values would be wrong, and look right.
+ */
 export function withLying(chart: ChartFile, lying: boolean): ChartFile {
   const { lying: _, ...rest } = withoutSecondAxis(chart);
   const measured = lying ? "x" : "y";
@@ -114,6 +121,7 @@ export function withLying(chart: ChartFile, lying: boolean): ChartFile {
   return {
     ...rest,
     ...(lying && { lying: true }),
+    series: rest.series.map((one) => ({ ...one, points: one.points.filter((p) => !ofBar(p)) })),
     ...(own.scale === "category" && { [measured]: { ...own, scale: "linear", known: [] } }),
   };
 }
@@ -453,7 +461,8 @@ export function takeReading(chart: ChartFile): ChartFile {
   const kind = reading.kind ?? chart.kind;
   // Names down the side and numbers below: the bars lie.
   const lying = canLie(kind) && reading.y.scale === "category" && reading.x.scale !== "category";
-  const own = withKind(lying ? { ...chart, lying } : chart, kind);
+  const said = withKind(chart, kind);
+  const own = lying && !lies(said) ? withLying(said, true) : said;
   const unnamed = chart.series.every(({ points }) => points.length === 0);
   return {
     ...own,
@@ -469,10 +478,10 @@ export function takeReading(chart: ChartFile): ChartFile {
     series:
       unnamed && reading.series.length > 0
         ? reading.series.map((name, i) => ({
-            ...(chart.series[i] ?? { axis: "y" as const, points: [] }),
+            ...(own.series[i] ?? { axis: "y" as const, points: [] }),
             name,
           }))
-        : chart.series,
+        : own.series,
     reading: { ...reading, state: "used" },
   };
 }

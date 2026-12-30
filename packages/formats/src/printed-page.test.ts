@@ -75,3 +75,16 @@ test("nothing is said without pages that agree", () => {
     undefined,
   );
 });
+
+test("figures and tables one to a page at the end are not pages, with the number of the page or without it", () => {
+  const both = pages(27, (page) => [String(page), ...(page > 20 ? [`Figure ${page - 20}`] : [])]);
+  assert.equal(printedPage(both, 26), "26");
+  assert.equal(printedPage(both, 27), "27");
+  const volume = pages(12, (page) => [
+    String(page + 100),
+    ...(page > 6 ? [`Tabla ${page - 6}`] : []),
+  ]);
+  assert.equal(printedPage(volume, 12), "112");
+  const bare = pages(27, (page) => [page > 20 ? `Fig. ${page - 20}` : String(page)]);
+  assert.equal(printedPage(bare, 27), undefined);
+});

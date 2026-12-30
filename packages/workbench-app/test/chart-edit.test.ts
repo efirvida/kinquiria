@@ -11,6 +11,8 @@ import {
   withDrawnAxis,
   withErrorBar,
   withFound,
+  withKind,
+  withLying,
   withTrace,
 } from "../src/renderer/viewers/chart-data/chart-edit.ts";
 
@@ -96,4 +98,32 @@ test("the function offered first is the one that is straight on the axes", () =>
   assert.equal(formOf("linear", "log10"), "exponential");
   assert.equal(formOf("log10", "linear"), "logarithmic");
   assert.equal(formOf("linear", "linear"), "linear");
+});
+
+test("bars read standing are taken away when they are said to lie, and what lay leaves no names behind in another kind", () => {
+  const read: ChartFile = {
+    ...chart,
+    kind: "bars",
+    x: { ...axis, scale: "category", known: [{ at: [90, 100], value: "Dry" }] },
+    series: [
+      {
+        name: "a",
+        axis: "y",
+        points: [
+          { at: [200, 80], made: "found", sides: [60, 100] },
+          { at: [10, 10], made: "hand" },
+        ],
+      },
+    ],
+  };
+  const lying = withLying(read, true);
+  assert.deepEqual(
+    lying.series[0]?.points.map(({ at }) => at),
+    [[10, 10]],
+  );
+  assert.deepEqual([lying.x.scale, lying.x.known], ["linear", []]);
+  const named = { ...lying, y: read.x };
+  assert.equal(withKind(named, "stacked").lying, true);
+  const lines = withKind(named, "lines");
+  assert.deepEqual([lines.lying, lines.y.scale], [undefined, "linear"]);
 });

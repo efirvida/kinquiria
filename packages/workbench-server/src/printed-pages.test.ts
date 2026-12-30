@@ -58,8 +58,7 @@ test("a passage is cited with the page that the article prints, and its PDF is r
   assert.equal(readdirSync(folder).length, 1);
   rmSync(file);
   assert.equal(await pageOf(passage(2)), "211", "from what was kept");
-  assert.equal(await pageOf(passage(3)), undefined, "the PDF is not here");
-  assert.equal(await pageOf(passage(3, "other:S-0001")), undefined);
+  assert.equal(await pageOf(passage(3)), "212", "all that was read near it is kept");
 
   const { cite } = citeResolvers(
     () =>
@@ -75,5 +74,7 @@ test("a passage is cited with the page that the article prints, and its PDF is r
   };
   assert.equal(await said(2), "\\cite[p.~211]{ada2020}");
   assert.equal(await said(1), "\\cite{ada2020}");
+  rmSync(folder, { recursive: true });
+  assert.equal(await pageOf(passage(3, "other:S-0001")), undefined);
   assert.equal(await said(3), "\\cite[p.~3]{ada2020}", "with nothing better, its place in the PDF");
 });

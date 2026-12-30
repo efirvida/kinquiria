@@ -46,6 +46,20 @@ test("a theorem is a statement, by its usual name or by the one that the documen
   assert.equal(labelledText(text, "s:two"), "\\begin{lemma}\\label{s:two} It holds. \\end{lemma}");
 });
 
+test("what a label names goes to its own end, past what is inside it and what is commented out", () => {
+  const theorem = [
+    "\\begin{theorem}\\label {thm:a}",
+    "For all x,",
+    "% \\end{theorem} was here",
+    "\\begin{equation}x^2 \\ge 0\\end{equation}",
+    "\\begin{enumerate}\\item One\\end{enumerate}",
+    "\\end{theorem}",
+  ].join("\n");
+  assert.equal(labelledText(`Before.\n${theorem}\nAfter.`, "thm:a"), theorem);
+  const cases = "\\begin{equation}\\label{eq:c}\\begin{cases}1\\\\2\\end{cases}\\end{equation}";
+  assert.equal(labelledText(`\\begin{document}${cases}\\end{document}`, "eq:c"), cases);
+});
+
 test("every name a reference command gives is a use of it, with its place", () => {
   const { refs } = scanLabels(TEXT);
   assert.deepEqual(

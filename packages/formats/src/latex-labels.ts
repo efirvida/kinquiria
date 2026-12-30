@@ -103,11 +103,15 @@ export function scanLabels(
 
 /** The LaTeX a label names: the environment it is in, or its line. Nothing when the text no longer has the label. */
 export function labelledText(text: string, label: string): string | undefined {
-  const at = text.indexOf(`\\label{${label}}`);
-  if (at < 0) return undefined;
+  // What is commented out is not of the text, and it is as long there as it was.
+  const visible = maskHidden(text);
+  const at = [...visible.matchAll(/\\label\s*\{([^}]*)\}/g)].find(
+    ([, name = ""]) => name.trim() === label,
+  )?.index;
+  if (at === undefined) return undefined;
   const open: { name: string; from: number }[] = [];
   let shown: string | undefined;
-  for (const found of text.matchAll(/\\(begin|end)\{([^}]*)\}/g)) {
+  for (const found of visible.matchAll(/\\(begin|end)\s*\{([^}]*)\}/g)) {
     const [whole, way, name = ""] = found;
     if (way === "begin") {
       if (found.index > at && open.length === 0) break;
@@ -116,9 +120,9 @@ export function labelledText(text: string, label: string): string | undefined {
     }
     const last = open.pop();
     if (last === undefined || last.name !== name) break;
-    if (found.index < at) continue;
-    if (last.from < at && name !== "document")
-      shown = text.slice(last.from, found.index + whole.length);
+    // One that began after the label is inside what the label names: a theorem has equations and lists.
+    if (found.index < at || last.from > at) continue;
+    if (name !== "document") shown = text.slice(last.from, found.index + whole.length);
     break;
   }
   if (shown === undefined || /^\\begin\{(abstract|appendix|appendices)\}/.test(shown)) {

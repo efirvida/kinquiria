@@ -22,6 +22,9 @@ const MOST = 4;
 /** A whole number that stands alone, with the letter of a supplement or of an electronic page before it ("S12", "e1236"). */
 const NUMBER =
   /(?<![\p{L}\p{N}.,:/()[\]@#–—-])([A-Z]{0,2}|e)(\d{1,6})(?![\p{L}\p{N}()[\]/@%:–—-]|[.,]\d)/gu;
+/** What a number after it counts, and it is not the page: figures one to a page at the end of a manuscript go up as pages do. */
+const COUNTED =
+  /(?<!\p{L})(?:fig(?:ure|ura|uur)?s?|abb(?:ildung)?|ill?ustra\p{L}+|tab(?:le|la|ela|leau|elle)?s?|[cq]uadro|scheme|esquema|sch[eé]ma|plates?|l[aá]mina|planche|tafel|algorit\p{L}+|charts?|graph|gr[aá]fic\p{L}*|slides?|diapositiv\p{L}*|folie|chap(?:ter|itre)?|cap(?:[ií]tulo)?|kapitel|append(?:ix|ice)|ap[eé]ndice|ap[eê]ndice|anexo|annexe?|anhang|sec(?:tion|ci[oó]n|[cç][aã]o)?|box|listing|video|movie|photo|foto|maps?|mapa|exhibit|equation|eq|supplement(?:ary)?|part|parte|vol(?:ume|umen)?|no|n[uú]m(?:ero)?|issue)\.?\s*$/iu;
 const ROMAN = /^\W*([ivxlc]{1,8}|[IVXLC]{1,8})\W*$/;
 const WORTH: Readonly<Record<string, number>> = { i: 1, v: 5, x: 10, l: 50, c: 100 };
 
@@ -97,6 +100,7 @@ export function printedPage(
       for (const { 0: whole, 1: kind = "", 2: number, index } of numbers) {
         const [before, after] = [line.slice(0, index), line.slice(index + whole.length)];
         // It begins the line or ends it, or it is said to be a page: "Page 3 of 12".
+        if (COUNTED.test(before)) continue;
         if (/^\W*$|\bp(?:ages?|p?\.)\s*$/iu.test(before) || /^\W*$|^\s*of\s*\d/u.test(after))
           seen(page, kind, Number(number), false);
       }

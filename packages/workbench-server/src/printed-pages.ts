@@ -1,18 +1,18 @@
 /**
  * The page that a passage is cited with: the one its PDF prints, which is seldom the place of the page in the file (ADR-0068).
- * What a PDF says of its pages is kept on this computer by the hash of its bytes, so a build does not read it again.
+ * What a PDF has at the top and the foot of its pages is kept on this computer by the hash of its bytes, so a build does not read it
+ * again, also when no number is told in it.
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pdfPageOf, type Reference } from "@kinquiria/core";
 import { writeWholeAsync } from "@kinquiria/core/write-file";
-import { firstPageOf, printedPages } from "@kinquiria/harness";
+import { firstPageOf, type PdfEdges, pdfEdges, printedOfPdf, saysPage } from "@kinquiria/harness";
 import { assetPath, parseQualifiedRef } from "@kinquiria/library";
 
 /** Changes when what is read in the same bytes changes. */
-const FORM = "1";
+const FORM = "2";
 const HASH = /^sha256:([0-9a-f]{64})$/;
-type Kept = Record<string, string | null>;
 
 export function createPrintedPages(options: {
   readonly folder: string;
@@ -27,22 +27,19 @@ export function createPrintedPages(options: {
   async function read(hex: string, source: string, page: number) {
     const first = firstPageOf(options.pagesOf(source));
     const file = join(options.folder, `${hex}.pages.${FORM}.json`);
-    const name = first === undefined ? String(page) : `${page}/${first}`;
-    let kept: Kept = {};
+    let kept: PdfEdges | undefined;
     try {
-      kept = JSON.parse(await readFile(file, "utf8")) as Kept;
+      kept = JSON.parse(await readFile(file, "utf8")) as PdfEdges;
+      if (saysPage(kept, page)) return printedOfPdf(kept, page, first);
     } catch {
       // Not read yet, or a copy that is broken: the PDF says it.
+      kept = undefined;
     }
-    if (Object.hasOwn(kept, name)) return kept[name] ?? null;
     const { root } = options.target(parseQualifiedRef(source).libraryId);
     const bytes = await readFile(assetPath(root, `sha256:${hex}`));
-    const found = (await printedPages(bytes, [page], first)).get(page);
-    if (found !== undefined)
-      await writeWholeAsync(file, JSON.stringify({ ...kept, [name]: found })).catch(
-        () => undefined,
-      );
-    return found;
+    const edges = await pdfEdges(bytes, [page], kept);
+    await writeWholeAsync(file, JSON.stringify(edges)).catch(() => undefined);
+    return printedOfPdf(edges, page, first);
   }
 
   /** `null`: the page has no number of the work. Nothing: the PDF does not say it, or it is not here. */
