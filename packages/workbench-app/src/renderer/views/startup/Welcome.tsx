@@ -129,7 +129,7 @@ export function Welcome({
                   />
                 </section>
               )}
-              <GettingReady first={first} />
+              <GettingReady first={first} busy={state.view !== "closed"} />
             </div>
           )}
         </div>
@@ -181,13 +181,13 @@ function AgentReady({ provider }: { provider: Readiness["provider"] }) {
 }
 
 /** What this computer has and what is missing: the missing is in view, the ready is folded, the optional waits (welcome.js, `sort`). */
-function GettingReady({ first }: { first: boolean }) {
+function GettingReady({ first, busy }: { first: boolean; busy: boolean }) {
   const { t } = useLingui();
   const setup = useSetup();
-  // The assistant opens by itself once, when nobody has worked here before.
+  // The assistant opens by itself once, when nobody has worked here before, and never over what the person has begun.
   const settings = useRequest("settings.get", first ? { scope: "user" } : null);
   const [asked, setAsked] = useState<boolean>();
-  const guide = asked ?? settings.data?.values["startup.guideSeen"]?.value === false;
+  const guide = asked ?? (!busy && settings.data?.values["startup.guideSeen"]?.value === false);
   const { data: on, error } = setup.found;
   if (on === undefined)
     return (

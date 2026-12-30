@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { access, mkdir, symlink, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
 
@@ -28,7 +28,7 @@ export const opened = (page: Page) => page.getByRole("tree", { name: "Project fi
 
 /** Isolated HOME/config/registry; credentials are removed by key name, never read or printed. */
 export async function launchStartup(dir: string, registry: string, script?: string, extra: Record<string, string> = {}, guide = false): Promise<ElectronApplication> {
-  if (!guide) await guideSeen(join(dir, "global"));
+  if (!guide) await guideSeen(dirname(registry));
   const env: Record<string, string> = {};
   for (const key of Object.keys(process.env)) {
     if (/(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|^ANTHROPIC|^OPENAI|^GEMINI|^WORKBENCH_|^KINQUIRIA_HOME)/i.test(key)) continue;

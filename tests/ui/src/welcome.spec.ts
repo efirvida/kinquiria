@@ -269,6 +269,35 @@ test("Welcome opens without a focus ring, and choosing a theme with the mouse le
   }
 });
 
+test("the assistant of the first start never opens over what the person has begun", { tag: "@real" }, async ({}, info) => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-welcome-"));
+  // A computer that takes its time to answer: the person is faster.
+  const bin = join(dir, "bin");
+  await mkdir(bin);
+  for (const name of ["pixi", "tectonic", "bwrap"]) {
+    await writeFile(join(bin, name), "#!/bin/sh\nsleep 5\necho 1.0.0\n");
+    await chmod(join(bin, name), 0o755);
+  }
+  const app = await launchStartup(dir, join(dir, "global", "libraries.json"), undefined, { PATH: `${bin}:${process.env.PATH}` }, true);
+  try {
+    const page = await startupPage(app, info.project.name);
+    const guide = page.getByRole("dialog", { name: "Set up this computer", exact: true });
+    const form = page.getByRole("dialog", { name: "New project", exact: true });
+    const looking = page.locator("#setup-note", { hasText: "Looking at this computer…" });
+    await page.getByRole("button", { name: "New project…", exact: true }).click();
+    await expect(form).toBeVisible();
+    await expect(looking).toHaveCount(1);
+    await expect(looking).toHaveCount(0);
+    await expect(guide).toHaveCount(0);
+    // It was not seen, so it opens when the person goes back.
+    await form.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(guide).toBeVisible();
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("Switch project lists the other projects and never the open one, also when they have the same name", { tag: "@real" }, async ({}, info) => {
   const dir = await mkdtemp(join(tmpdir(), "wb-welcome-"));
   const app = await launchStartup(dir, join(dir, "global", "libraries.json"));
