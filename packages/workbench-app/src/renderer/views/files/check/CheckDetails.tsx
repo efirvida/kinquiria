@@ -1,7 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { messageOf, useBridge } from "../../../bridge/bridge";
 import { goClaim, reviewHref } from "../../../route";
 import { Icon } from "../../../ui/Icon";
 import type { HostApi } from "../../../viewers/types";
+import { setUpReview } from "../../agent/review/review-model";
 import type { Asking } from "./CheckPage";
 import type { CheckState } from "./useCheck";
 import { type Finding, type Passage, SECTION_NAMES, sumOf, wordsOf } from "./words";
@@ -19,6 +21,7 @@ export function CheckDetails({
   leaveFor: HostApi["leaveFor"];
 }) {
   const { t } = useLingui();
+  const bridge = useBridge();
   const { view, place } = state;
   const check = view?.check;
   const section = check?.sections.find(({ findings }) =>
@@ -80,6 +83,23 @@ export function CheckDetails({
             onClick={() => leaveFor(t`Claims`, () => goClaim(claim))}
           >
             <Trans>Open in Claims</Trans>
+          </button>
+        )}
+        {finding.kind === "claim_unreviewed" && claim !== undefined && !readOnly && (
+          <button
+            className="btn btn-sm"
+            type="button"
+            onClick={() =>
+              leaveFor(
+                t`Agent`,
+                () =>
+                  void setUpReview(bridge, { kind: "claim", id: claim }).catch((error: unknown) =>
+                    state.fail(messageOf(error)),
+                  ),
+              )
+            }
+          >
+            <Trans>Have it reviewed…</Trans>
           </button>
         )}
         {section.id === "review" && check.review !== undefined && (

@@ -370,3 +370,29 @@ test("without the full text of any reference, that no words were compared is sai
       ["copies_unread", "unchecked", { sources: "0" }],
     );
   }));
+
+test("a claim in the abstract or the conclusions that no panel reviewed is said, and one of the middle is not", () =>
+  withHarness(async (h) => {
+    const claim = async (text: string) => (await h.call("ledger.claim.save", { text })).id;
+    const first = await claim("Life rose.");
+    const second = await claim("The slope held.");
+    const third = await claim("Life is long.");
+    write(
+      h,
+      TEX.replace("coupons life rose.", `coupons life rose by \\kqvalue{${first}/value}.`)
+        .replace("The slope held", `The slope held at \\kqvalue{${second}/value}`)
+        .replace(
+          "\\bibliographystyle",
+          `\\section{Conclusions}\nLife is \\kqvalue{${third}/value}, and \\kqvalue{${first}/value} again.\n\n\\bibliographystyle`,
+        ),
+    );
+    const view = await h.call("submission.check", { path });
+    const said = of(view, "claims").filter(({ kind }) => kind === "claim_unreviewed");
+    assert.deepEqual(
+      said.map(({ state, values }) => [state, values.id, values.where]),
+      [
+        ["unchecked", first, "abstract"],
+        ["unchecked", third, "conclusions"],
+      ],
+    );
+  }));

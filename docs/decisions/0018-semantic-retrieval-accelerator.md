@@ -135,3 +135,7 @@ Found by the audit of this date against the code and the later records. The text
 - "The maintainer now wants LanceDB" and decision 7's "LanceDB is a candidate": LanceDB was rejected in decision 8; `sqlite-vec` is used.
 - The spike's "met only weakly" is superseded by decision 11 (met for cross-language queries).
 - ADR-0021 decision 6 still gates any wider use of vectors (see that record's amendment of this date).
+
+## Note 2026-12-30: formulas are indexed as they are read, not as LaTeX
+
+A displayed formula of an article in XML or HTML is a chunk of its own, written on one line with its structure (`σ = K/r^2`). It is not turned into LaTeX for the index: a person and the agent search with the names and the letters of a formula, which this form has as they are printed, and LaTeX would put commands (`\frac`, `\mathrm`) between them. A formula that comes in LaTeX stays in LaTeX. A PDF does not say the structure of its formulas, so there only their characters are found; the person can have one read into LaTeX when they need it.

@@ -293,10 +293,20 @@ export function createSubmissionService(options: SubmissionOptions) {
     const { claims: known } = await options.ledger.claims();
     const ids = new Set(known.map((one) => one.id));
     const places = new Map<string, Passage>();
+    /** The claims a reader meets first and last: the ones worth a panel (ADR-0079 decision 10). */
+    const front = new Map<string, "abstract" | "conclusions">();
+    const { visible } = text.document;
+    const abstract = abstractOf(visible);
+    const conclusions = sectionsOf(visible).filter(({ title }) => /^conclu/i.test(title.trim()));
+    const within = (index: number) => (span: Span) => index >= span.from && index < span.to;
     for (const match of text.document.visible.matchAll(/\\kqvalue\s*\{([^}/]+)\/[^}]*\}/g)) {
       const id = (match[1] as string).trim();
       const line = lineSpan(text.document.text, match.index);
-      if (ids.has(id) && !places.has(id)) places.set(id, passageOf(text, line));
+      if (!ids.has(id)) continue;
+      if (!places.has(id)) places.set(id, passageOf(text, line));
+      if (abstract !== undefined && within(match.index)(abstract)) front.set(id, "abstract");
+      else if (!front.has(id) && conclusions.some(within(match.index)))
+        front.set(id, "conclusions");
     }
     return Promise.all(
       [...places].map(async ([id, at]) => {
@@ -305,6 +315,7 @@ export function createSubmissionService(options: SubmissionOptions) {
         return {
           id,
           at,
+          front: front.get(id),
           claim,
           supports: of("supports"),
           against: of("refutes"),
@@ -319,7 +330,7 @@ export function createSubmissionService(options: SubmissionOptions) {
     const bound = await boundClaims(text);
     const out: Finding[] = [];
     let supported = 0;
-    for (const { id, at, claim, supports, against, notRun } of bound) {
+    for (const { id, at, front, claim, supports, against, notRun } of bound) {
       const values = {
         id,
         text: claim.text,
@@ -341,6 +352,12 @@ export function createSubmissionService(options: SubmissionOptions) {
       else supported++;
       if (notRun.length > 0)
         say("claim_unchecked", "unchecked", [at], { dimensions: notRun.join(",") });
+      const reviewed = () =>
+        options.reviews
+          .list({ subject: { kind: "claim", id } })
+          .reviews.some(({ step }) => step === "finished");
+      if (front !== undefined && !reviewed())
+        say("claim_unreviewed", "unchecked", [at], { where: front });
     }
     if (supported > 0) out.push(finding("claims_supported", "there", { n: `${supported}` }));
     out.push(...(await equations(text)));

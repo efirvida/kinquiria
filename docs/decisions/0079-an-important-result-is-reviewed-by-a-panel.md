@@ -44,7 +44,7 @@ So the strength must come from **different questions, evidence that is not a mod
 7. **The person decides,** and can sit on the panel; so can a coauthor or an invited colleague. People's reports are shown apart from the models'.
 8. **The outcome is a page like an editor's letter:** what the panel agrees on, major concerns still open, minor ones, what nobody could judge. Never "verified" (ADR-0001). Each judgment is stored as its own check.
 9. **After a revision** the same panel sees only the open concerns and what changed, at most twice.
-10. **It starts when the person asks.** The application may suggest it for a claim in the abstract or the conclusions, or before submitting, and says the cost first.
+10. **It starts when the person asks.** The application may suggest it for a claim in the abstract or the conclusions, or before submitting, and says the cost first. *Note 2026-12-30:* the suggestion is in *Check before submitting*, and nowhere else: a claim whose value is in the abstract or the conclusions and that no panel reviewed is listed there, with the way to have it reviewed.
 11. **Shared error is said in words:** how many models and families took part, and that several specialities played by one model are not several experts. With one family connected, the page says so before starting.
 
 ## Alternatives

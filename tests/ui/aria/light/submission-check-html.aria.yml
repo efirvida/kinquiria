@@ -75,7 +75,7 @@
   - group: Checklist 1 present, 1 partial, 1 missing, 1 to confirm, 1 does not apply, 1 not checked
   - group: Numbers 4 to look at, 1 not checked
   - group: References 5 to look at, 1 not checked
-  - group: Claims 4 to look at
+  - group: Claims 4 to look at, 1 not checked
   - group: Reviewer panel 2 to look at, 1 disagreement
   - group: Statement on the use of AI draft, not confirmed
 - complementary "Dock":

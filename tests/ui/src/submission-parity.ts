@@ -71,6 +71,7 @@ const SECTIONS: Check["sections"] = [
   { id: "claims", findings: [
     finding("claim_unsupported", "look", { id: "C-009", text: "Fatigue life rises with the toughness of the resin.", for: "0", against: "0" }, [at("Life rises with resin toughness by \\kqvalue{C-009/gain}.", RESULTS, 8)]),
     finding("claim_against", "look", { id: "C-004", text: "Mean fatigue life is above the baseline layup by at least 30 %.", for: "3", against: "1" }, [ABSTRACT, { quote: "No difference was found below 40 MPa.", from: "Nakamura 2020, page 9" }]),
+    finding("claim_unreviewed", "unchecked", { id: "C-004", text: "Mean fatigue life is above the baseline layup by at least 30 %.", for: "3", against: "1", where: "abstract" }, [ABSTRACT]),
     finding("equation_differs", "look", { label: "eq:miner", name: "sum_le_one", path: "proofs/miner.lean", why: "other" }, [at("D = \\sum_{i=1}^{k} \\frac{n_i}{N_i} \\le 1,", "main.tex", 21)]),
     finding("equations_proved", "there", { n: "1" }),
     finding("claims_supported", "there", { n: "11" }),
@@ -89,7 +90,7 @@ const STATEMENT = "The authors used Kinquiria with the model claude-sonnet (anth
 function viewOf(change: (view: View & { check: Check }) => View = (view) => view): View {
   const today = new Date();
   today.setHours(10, 20, 0, 0);
-  const local = (day: number, hour: number, minute: number) => new Date(2026, 11, day, hour, minute).toISOString();
+  const local = (day: number, hour: number, minute: number) => new Date(Date.UTC(2026, 11, day, hour, minute)).toISOString();
   const now = today.toISOString();
   return change({
     path: "main.tex",
@@ -168,7 +169,7 @@ export const SUBMISSION_SCREENS: readonly SubmissionScreen[] = [
   state("confirmed", (page) => section(page, "Statement on the use of AI"), (view) => ({ ...view, statement: { text: `${STATEMENT} Eduardo Firvida reviewed the text and takes responsibility for it.`, confirmed: { by: "Eduardo Firvida", at: ASKED } } })),
   state("finding", (page) => pick(page, "Numbers", "The abstract says 48")),
   state("reference", (page) => pick(page, "References", "marin2017")),
-  state("claim", (page) => pick(page, "Claims", "C-004")),
+  state("claim", (page) => pick(page, "Claims", "C-004 has a passage against it")),
   state("reviewer", (page) => pick(page, "Reviewer panel", "The title does not name")),
   state("item", (page) => pick(page, "Checklist", "Load ratio")),
   state("missing", missing),

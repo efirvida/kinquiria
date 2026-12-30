@@ -539,6 +539,14 @@ export function wordsOf(finding: Finding): Words {
           ),
         ],
       };
+    case "claim_unreviewed":
+      return {
+        title:
+          v("where") === "abstract"
+            ? say(msg`${v("id")} is in the abstract and no panel reviewed it`)
+            : say(msg`${v("id")} is in the conclusions and no panel reviewed it`),
+        body: [v("text"), say(msg`You see how many calls a review takes before it starts.`)],
+      };
     case "claims_supported":
       return {
         title: plural(n, {

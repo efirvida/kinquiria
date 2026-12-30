@@ -45,9 +45,10 @@
       [LOOK, 'haverkamp2018: the year differs', 'line 20', q('Thick joints behave in another way~\\cite{haverkamp2018}.', 'main.tex, line 20') + sum('in the text: 2018\nin the library: 2019'), [], true],
       [THERE, '38 references agree with the library', '', p('Title, year and authors are the same.')],
       [LOOK, '15 words are the same as in a source', 'line 20', q('fatigue damage accumulates as a linear sum of the load blocks over the whole life', 'main.tex, line 20') + p('Block loading of lap joints', 'They are not between quotation marks.'), [], true]], ''],
-    ['claims', 'Claims', '4 to look at', [
+    ['claims', 'Claims', '4 to look at, 1 not checked', [
       [LOOK, 'C-009 has no passage that supports it', 'results.tex, line 8', q('Life rises with resin toughness by \\kqvalue{C-009/gain}.', 'sections/results.tex, line 8') + p('Fatigue life rises with the toughness of the resin.'), [CLAIM], true],
       [LOOK, 'C-004 has a passage against it', 'line 15', q('Across 48 coupons the mean life to failure rose…', 'main.tex, line 15') + q('No difference was found below 40 MPa.', 'Nakamura 2020, page 9') + p('Mean fatigue life is above the baseline layup by at least 30 %.', '3 for it, 1 against.'), [CLAIM], true],
+      [NOT, 'C-004 is in the abstract and no panel reviewed it', 'line 15', q('Across 48 coupons the mean life to failure rose…', 'main.tex, line 15') + p('Mean fatigue life is above the baseline layup by at least 30 %.', 'You see how many calls a review takes before it starts.'), [CLAIM, button('Have it reviewed…', () => Files.leave('Agent', 'reviewer-panel.html#new'), true)]],
       [LOOK, 'The theorem of eq:miner states something else now', 'line 21', q('D = \\sum_{i=1}^{k} \\frac{n_i}{N_i} \\le 1,', 'main.tex, line 21') + p('sum_le_one, in proofs/miner.lean.'), [], true],
       [THERE, '1 equation is proved by its theorem', ''],
       [THERE, '11 claims have passages from two sources or more', '', p('What each one still lacks is in Claims.')],
