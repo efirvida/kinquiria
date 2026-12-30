@@ -305,7 +305,9 @@ test("several documents are added or discarded at once; the ones to confirm wait
   // One of the four has the DOI of a reference of the library: it is not added with the others.
   await dock(page).getByRole("button", { name: "Add 3 to a library…" }).click();
   await chooser(page).getByRole("button", { name: "Add to library", exact: true }).click();
-  await expect(inboxTable(page).getByText("Added to Thesis.")).toHaveCount(3);
+  // Those added leave the list: what stays is what waits for an answer.
+  await expect(page.locator("#add-result")).toHaveText("3 documents added to Thesis.");
+  await expect(inboxTable(page).getByRole("row")).toHaveCount(2);
   await expect(rowOf(page, ADAPTIVE)).toContainText("Same DOI in Thesis");
 });
 

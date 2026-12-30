@@ -132,10 +132,12 @@
         <span class="grow"></span>
         <div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" id="inbox-search" type="search" placeholder="Search" aria-label="Search these documents"></div>
         <button class="btn btn-sm btn-primary" type="button" id="inbox-add-ready"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span></span></button>
+        <button class="btn btn-sm" type="button" id="inbox-add-incomplete" hidden><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span></span></button>
         <button class="btn btn-sm btn-ghost btn-icon" type="button" id="inbox-more" aria-label="More" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
       </div>
       <div class="lb-notices">
         <div class="rm-notice" id="imported" role="status" hidden><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg><div class="rm-notice-text"><p><b>referencias.bib:</b> 5 entries added to this list. 38 were already in a library.</p><details class="lb-more"><summary>1 entry could not be read</summary><p>Line 212, <code>muller2011</code>: a closing brace is missing. Correct the file and import it again; nothing is added twice.</p></details></div><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Dismiss" title="Dismiss"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+        <p class="meta" id="add-result" role="status" hidden></p>
         <p class="meta" id="discard-result" role="status" hidden></p>
         <div class="notice is-error inbox-offline" role="alert" hidden><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><div><p>Documents to review cannot be read right now. Nothing was changed.</p><button class="btn btn-sm" type="button" id="inbox-retry">Try again</button></div></div>
       </div>

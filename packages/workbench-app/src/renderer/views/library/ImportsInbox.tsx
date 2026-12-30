@@ -69,6 +69,9 @@ export interface InboxState {
   setDiscarded(title: string): void;
   readonly results: Readonly<Record<string, ResultLine>>;
   say(results: Readonly<Record<string, ResultLine>>): void;
+  /** What the last addition of several said: those added leave the list. */
+  readonly added: string | undefined;
+  setAdded(text: string | undefined): void;
 }
 
 const NONE = { kind: "add", ids: [] } as const;
@@ -93,6 +96,7 @@ export function useImportsInbox(): InboxState {
   const setSelectedId = (id: string) => setSelection(pick(EMPTY_SELECTION, [id], id));
   const [dialog, setDialog] = useState<InboxState["dialog"]>(NONE);
   const [discarded, setDiscarded] = useState<string>();
+  const [added, setAdded] = useState<string>();
   const [results, setResults] = useState<Readonly<Record<string, ResultLine>>>({});
   const known = inbox.data?.documents ?? NO_ROWS;
   const documents = known.filter((row) => row.state === "waiting" || results[row.id] !== undefined);
@@ -140,6 +144,8 @@ export function useImportsInbox(): InboxState {
     close: () => setDialog(NONE),
     discarded,
     setDiscarded,
+    added,
+    setAdded,
     results,
     say: (said) => setResults((previous) => ({ ...previous, ...said })),
   };
@@ -236,6 +242,9 @@ export function ImportsMain({
   const nameIn = libraryNameIn(path);
   const counts = inboxCounts(inbox.documents);
   const ready = readyAtOnce(inbox.documents);
+  const incomplete = addedTogether(inbox.documents).filter(
+    (row) => readiness(row) === "incomplete",
+  );
   const { selected } = inbox;
   const query = search.trim().toLowerCase();
   const shown = inbox.documents.filter(
@@ -324,7 +333,23 @@ export function ImportsMain({
               onChange={(event) => setSearch(event.target.value)}
             />
           </div>
-          {ready.length > 0 && (
+          {group === "incomplete" && incomplete.length > 0 && (
+            <button
+              className="btn btn-sm"
+              type="button"
+              id="inbox-add-incomplete"
+              onClick={() =>
+                inbox.open(
+                  "add",
+                  incomplete.map((row) => row.id),
+                )
+              }
+            >
+              <Icon name="library" />
+              <span>{t`${plural(incomplete.length, { one: "Add this one to a library…", other: "Add these # to a library…" })}`}</span>
+            </button>
+          )}
+          {group !== "incomplete" && ready.length > 0 && (
             <button
               className="btn btn-sm btn-primary"
               type="button"
@@ -372,6 +397,11 @@ export function ImportsMain({
       )}
       <div className="lb-notices">
         <ImportNotice bib={bib} />
+        {inbox.added !== undefined && (
+          <p className="meta" id="add-result" role="status">
+            {inbox.added}
+          </p>
+        )}
         {inbox.discarded !== undefined && (
           <p className="meta" id="discard-result" role="status">
             {t`Discarded ${inbox.discarded}. Your notes and annotations stay in the project.`}
@@ -638,8 +668,18 @@ export function InboxDialogs({ inbox, path }: { inbox: InboxState; path: readonl
     <AddToLibrary
       rows={rows}
       path={path}
-      onDone={(results) => {
-        inbox.say(results);
+      onDone={(results, library) => {
+        const lines = Object.entries(results);
+        const added = lines.filter(([, line]) => line.tone === "added").length;
+        const several = lines.length > 1;
+        inbox.setAdded(
+          several && added > 0
+            ? t`${plural(added, { one: `# document added to ${library}.`, other: `# documents added to ${library}.` })}`
+            : undefined,
+        );
+        inbox.say(
+          several ? Object.fromEntries(lines.filter(([, line]) => line.tone !== "added")) : results,
+        );
         inbox.close();
         inbox.reload();
       }}

@@ -110,7 +110,7 @@ export function AddToLibrary({
 }: {
   rows: readonly InboxRow[];
   path: readonly Location[];
-  onDone(results: Readonly<Record<string, ResultLine>>): void;
+  onDone(results: Readonly<Record<string, ResultLine>>, library: string): void;
   onCancel(): void;
 }) {
   const { t } = useLingui();
@@ -135,14 +135,20 @@ export function AddToLibrary({
         const holder = held === undefined ? "" : nameIn(held.libraryId);
         results[id] =
           held === undefined
-            ? { tone: "refused", text: t`Not added: ${message}` }
+            ? {
+                tone: "refused",
+                text:
+                  refused.code === "may_be_known"
+                    ? t`Not added: it may be a work you already have.`
+                    : t`Not added: ${message}`,
+              }
             : {
                 tone: "refused",
                 text: t`Not added: it is already in ${holder}.`,
                 ref: promotedRef(held.libraryId, held.sourceId),
               };
       }
-    onDone(results);
+    onDone(results, name);
   };
 
   const count = rows.length;

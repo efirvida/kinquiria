@@ -821,6 +821,35 @@ const INBOX: Record<string, State> = {
   },
   conflict: { hash: "#conflict", drive: held("doi={10.5555/ijaa.2023.112}, year={2022}") },
   "conflict title": { hash: "#conflict-title", drive: held("year={2023}") },
+  incomplete: {
+    hash: "#incomplete",
+    async drive(page) {
+      await page.getByRole("button", { name: /^Incomplete/ }).click();
+      await expect(page.locator("#inbox-add-incomplete")).toBeVisible();
+    },
+  },
+  added: {
+    hash: "#added",
+    // The documents of this list were written by hand, and a library does not take them: the answer is stood in for.
+    async drive(page, app) {
+      await held("doi={10.5555/ijaa.2023.112}, year={2022}")(page, app);
+      const { documents } = (await app.call("imports.list", {})) as { documents: { id: string }[] };
+      let gone: readonly string[] = [];
+      await answerWith(page, (method, params) => {
+        if (method === "imports.list" && gone.length > 0) return { documents: documents.filter(({ id }) => !gone.includes(id)) };
+        if (method !== "imports.promoteMany") return undefined;
+        gone = (params as { ids: string[] }).ids;
+        return { results: gone.map((id) => ({ id })) };
+      });
+      await page.getByRole("button", { name: /^Add the \d+ ready to a library…$/ }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("radio", { name: /^Thesis/ }).check();
+      await dialog.getByRole("button", { name: "Add to library", exact: true }).click();
+      await expect(page.locator("#add-result")).toContainText("added to Thesis.");
+      await page.getByRole("button", { name: /^All/ }).click();
+      await page.locator("#inbox-table tbody tr").filter({ hasText: "Already in a library?" }).click();
+    },
+  },
   "add ready": {
     hash: "#add-ready",
     async drive(page) {

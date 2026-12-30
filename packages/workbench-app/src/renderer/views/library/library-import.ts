@@ -76,7 +76,9 @@ export function fileName(path: string): string {
 }
 
 /** Authors as the list writes them: one name, two joined with "and", more as the first with "et al.". */
-export function authorsText(authors: readonly string[] | undefined): string {
+export function authorsText(names: readonly string[] | undefined): string {
+  // The braces with which BibTeX keeps a name together are not part of it.
+  const authors = names?.map((name) => name.replace(/[{}]/g, ""));
   if (authors === undefined || authors.length === 0) return "";
   if (authors.length === 1) return authors[0] ?? "";
   const [first = "", second = ""] = authors;

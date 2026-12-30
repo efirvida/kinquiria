@@ -10,6 +10,7 @@
    #imported (what a .bib file brought), #from-zotero (what was read from Zotero), #match (a work found only by its title, to accept or reject), #conflict (a DOI another
    library already holds), #conflict-title (a library held the document back: it has a work with the same title. Held back
    for its authors and year, the card says "Same authors and year").
+   #added (several were added: they leave the list), #incomplete (the ones with details missing, that can be added as they are).
    #many (three documents selected), #many-menu (their right-click), #many-add and #many-discard (what is asked of them).
    Discard: #discard (the confirmation for a document of a folder import) and #discard-excluded (for a document
    excluded from a library). Open PDF opens the reader on the document's stored PDF copy; a .bib entry has none. */
@@ -22,6 +23,7 @@
   const rows = [...table.tBodies[0].rows];
   const scroll = document.querySelector('.inbox-scroll');
   const discardResult = document.getElementById('discard-result');
+  const addResult = document.getElementById('add-result');
   const empty = document.querySelector('.inbox-empty');
   const offline = document.querySelector('.inbox-offline');
   const GROUPS = ['ready', 'confirm', 'incomplete'];
@@ -49,7 +51,10 @@
     if (!override) list.forEach(row => { values[row.dataset.group] += 1; });
     ['waiting', ...GROUPS].forEach(name => { document.getElementById('count-' + name).textContent = values[name] ?? '—'; });
     const add = document.getElementById('inbox-add-ready'), ready = list.filter(row => row.dataset.group === 'ready' && !row.dataset.excluded).length;
-    add.hidden = !!override || ready === 0;
+    const rest = document.getElementById('inbox-add-incomplete');
+    rest.hidden = !!override || group !== 'incomplete' || values.incomplete === 0;
+    rest.lastElementChild.textContent = 'Add these ' + values.incomplete + ' to a library…';
+    add.hidden = !!override || ready === 0 || !rest.hidden;
     add.lastElementChild.textContent = 'Add the ' + ready + ' ready to a library…';
     if (sidepanelChip) {
       sidepanelChip.textContent = values.waiting;
@@ -345,12 +350,20 @@
   document.getElementById('al-cancel').addEventListener('click', addModal.close);
   addButton.addEventListener('click', () => {
     const picked = addDialog.querySelector('input[name="al-target"]:checked');
-    addTarget.forEach(row => { setResult(row, 'Added to ' + LIBRARIES[picked.value] + '.', true); row.dataset.state = 'done'; });
+    added(addTarget, LIBRARIES[picked.value]);
     addModal.close();
     updateCounts();
     const shown = document.querySelector('tr[aria-selected="true"]');
     if (addTarget.includes(shown)) showSelected(shown);
   });
+
+  /* One says it in its row. Of several, those added leave the list, and one line says how many they were. */
+  function added(list, library) {
+    list.forEach(row => { row.dataset.state = list.length > 1 ? 'discarded' : 'done'; if (list.length === 1) setResult(row, 'Added to ' + library + '.', true); });
+    if (list.length === 1) return;
+    addResult.textContent = list.length + ' documents added to ' + library + '.'; addResult.hidden = false;
+    filter(); showSelected(waiting()[0]);
+  }
 
   function setResult(row, text, done) {
     const result = row.querySelector('.inbox-result');
@@ -448,7 +461,7 @@
     buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.show === group)));
     document.getElementById('inbox-none').hidden = rows.some(row => !row.hidden);
   }
-  buttons.forEach(button => button.addEventListener('click', () => { group = button.dataset.show; filter(); const first = waiting()[0]; if (first) showSelected(first); }));
+  buttons.forEach(button => button.addEventListener('click', () => { group = button.dataset.show; filter(); updateCounts(); const first = waiting()[0]; if (first) showSelected(first); }));
   search.addEventListener('input', filter);
   document.getElementById('inbox-retry').onclick = () => { location.hash = ''; };
   const imported = document.getElementById('imported');
@@ -493,13 +506,13 @@
     refBody.hidden = hash === '#offline' || hash === '#empty';
     refNone.hidden = !refBody.hidden;
     scroll.hidden = false;
-    discardResult.hidden = true;
+    discardResult.hidden = addResult.hidden = true;
     empty.hidden = true;
     imported.hidden = hash !== '#imported' && hash !== '#from-zotero';
     if (hash === '#from-zotero') imported.querySelector('.rm-notice-text').innerHTML = '<p><b>Zotero:</b> 212 entries added to this list. 2 were already here.</p><details class="lb-more"><summary>1 PDF could not be copied</summary><p>Handbook of adhesion</p></details>';
     document.querySelector('.inbox > .toolbar').hidden = hash === '#empty' || hash === '#offline';
     offline.hidden = true;
-    group = hash === '#match' || hash.startsWith('#conflict') ? 'confirm' : '';
+    group = hash === '#match' || hash.startsWith('#conflict') ? 'confirm' : hash === '#incomplete' ? 'incomplete' : '';
     filter();
     if (hash === '#offline') {
       scroll.hidden = true;
@@ -527,5 +540,7 @@
     return;
   }
   const START = { '#match': 'ferreira2009', '#conflict': 'hassan2023', '#conflict-title': 'hassan2023', '#imported': 'brandt2016' };
+  if (location.hash === '#added') { added(rows.filter(row => row.dataset.group === 'ready' && row.dataset.state === 'waiting' && !row.dataset.excluded), 'Thesis'); updateCounts(); return; }
+  if (location.hash === '#incomplete') { showSelected(waiting()[0]); return; }
   if (FILL_STATES[location.hash] === undefined && !location.hash.startsWith('#kw-') && !location.hash.startsWith('#discard')) showSelected(rows.find(row => row.dataset.doc === START[location.hash]) || rows[0]);
 })();

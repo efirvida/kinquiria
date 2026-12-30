@@ -615,12 +615,21 @@ export function createLibraryInbox(
               libraryId: params.libraryId,
               sourceId: decision.sourceId,
             });
-          if (decision.kind === "pending")
+          if (decision.kind === "pending") {
+            const why = `${decision.reason}${decision.detail === undefined ? "" : ` (${decision.detail})`}`;
+            // Compared with a reference that it may be: the person answers, on the card of the document.
+            if (candidates.length > 0)
+              throw refusal("may_be_known", "{id} may be a work that {libraryId} has: {why}", {
+                libraryId: params.libraryId,
+                id: params.id,
+                why,
+              });
             throw refusal("rejected", "{libraryId} cannot take {id} alone: {reason}", {
               libraryId: params.libraryId,
               id: params.id,
-              reason: `${decision.reason}${decision.detail === undefined ? "" : ` (${decision.detail})`}`,
+              reason: why,
             });
+          }
           const importId = `I-${String(loadCatalogState(root).state.imports.length + 1).padStart(4, "0")}`;
           const outcome = await admitImport({
             root,

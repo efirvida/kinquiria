@@ -774,6 +774,11 @@ msgstr "{0, plural, one {Añádelo} other {Añádelos}}"
 msgid "{0, plural, one {Add the # ready to a library…} other {Add the # ready to a library…}}"
 msgstr "{0, plural, one {Añadir el # listo a una biblioteca…} other {Añadir los # listos a una biblioteca…}}"
 
+#. placeholder {0}: incomplete.length
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{0, plural, one {Add this one to a library…} other {Add these # to a library…}}"
+msgstr "{0, plural, one {Añadir esta a una biblioteca…} other {Añadir estas # a una biblioteca…}}"
+
 #. placeholder {0}: doiCounts.by_title
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {confirm it} other {confirm them}}"
@@ -1606,6 +1611,10 @@ msgstr "{a} bajo {b}"
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "{abstractOnly, plural, one {# source has no full text. Only its abstract is searched, and the answer says so.} other {# sources have no full text. Only their abstract is searched, and the answer says so.}}"
 msgstr "{abstractOnly, plural, one {# fuente no tiene el texto completo. Solo se busca en su resumen, y la respuesta lo dice.} other {# fuentes no tienen el texto completo. Solo se busca en su resumen, y la respuesta lo dice.}}"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{added, plural, one {# document added to {library}.} other {# documents added to {library}.}}"
+msgstr "{added, plural, one {# documento añadido a {library}.} other {# documentos añadidos a {library}.}}"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "{added, plural, one {# entry added to this list.} other {# entries added to this list.}}"
@@ -2468,6 +2477,10 @@ msgstr "{id} ya está en una biblioteca"
 #: src/renderer/i18n/server-sentences.ts
 msgid "{id} is kept in {holder}, and a claim rests on the references of its own library: that passage is in {library}"
 msgstr "{id} se guarda en {holder}, y una afirmación se apoya en las referencias de su propia biblioteca: ese pasaje está en {library}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{id} may be a work that {libraryId} has: {why}"
+msgstr "{id} puede ser una obra que {libraryId} ya tiene: {why}"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{id} was added as {sourceId}, but its PDF could not be attached: {problem}"
@@ -19116,6 +19129,10 @@ msgstr "No se añadió: {message}"
 #: src/renderer/views/library/AddToLibrary.tsx
 msgid "Not added: it is already in {holder}."
 msgstr "No se añadió: ya está en {holder}."
+
+#: src/renderer/views/library/AddToLibrary.tsx
+msgid "Not added: it may be a work you already have."
+msgstr "No se añadió: puede ser una obra que ya tienes."
 
 #: src/renderer/views/library/LibraryShell.tsx
 msgid "Not added. This work is not suggested again."

@@ -857,6 +857,7 @@ a.tree-row[aria-current="page"] .badge-count { color: var(--primary); }
   padding: var(--s-1); background: var(--surface);
   border: 1px solid var(--border-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-float);
 }
+.btn[hidden] { display: none; }
 .menu[hidden] { display: none; }
 .menu.is-up { top: auto; bottom: calc(100% + 4px); right: auto; left: 0; }
 .menu-item {
