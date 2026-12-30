@@ -161,11 +161,7 @@
       - img /S–N curve of \d+ coupons, log–log Maximum stress against cycles to failure, both on logarithmic axes\. Points fall along a straight line that slopes down from about \d+ MPa at 5 \d+ cycles to about \d+ MPa at 1\.2 million cycles\. Batch B1 is drawn as circles, B2 as squares and B3 as triangles\. A shaded band marks the \d+ % interval of the fit\./: /\d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ Cycles to failure N Max\. stress \(MPa\)/
       - text: /Batch B1 Batch B2 Batch B3 Basquin fit \d+ % interval/
     - group "Actions for this figure":
-      - status:
-        - text: Kept used in
-        - link /claim C-\d+/:
-          - /url: ledger.html
-        - text: ", 3 of 4 checks done"
+      - status: Kept
       - button "Make a note"
   - region "Code cell 3, run 3, failed":
     - button "Run cell"

@@ -12,11 +12,9 @@
   ];
   const ITEMS = {
     pixi: { name: 'pixi', title: 'Environments', need: 'Notebooks and scripts need pixi, a free program that makes their environments.', ready: 'pixi 0.39 · in the application’s folder', own: 'pixi 0.39 · your own copy, never changed by the application',
-      what: 'pixi makes the environments your notebooks and scripts run in: Python, R or Julia, with the packages you choose.', from: 'github.com', size: '30 MB', disk: '75 MB', without: 'Until then, notebooks open but cannot run.', after: 'If you install your own pixi later, the application uses yours.' },
+      what: 'pixi makes the environments your notebooks and scripts run in: Python or R, with the packages you choose.', from: 'github.com', size: '30 MB', disk: '75 MB', without: 'Until then, notebooks open but cannot run.', after: 'If you install your own pixi later, the application uses yours.' },
     tectonic: { name: 'Tectonic', title: 'PDF of your manuscripts', need: 'Making a PDF needs LaTeX. Tectonic is a small one.', ready: 'Tectonic 0.15 · in the application’s folder', own: 'TeX Live 2025 · your own copy, never changed by the application',
       what: 'Tectonic turns a manuscript into a PDF. It fetches the LaTeX packages a document needs while it builds, so the first builds need the network.', from: 'github.com', size: '24 MB', disk: '62 MB', without: 'Until then, you can write but not make a PDF.', after: 'You can use a LaTeX of your own instead.' },
-    tinytex: { name: 'TinyTeX', title: 'TinyTeX', need: 'A small TeX Live with latexmk and the packages most documents need.', ready: 'In the application’s folder',
-      what: 'TinyTeX is a small TeX Live with latexmk and the packages most documents need.', from: 'github.com', size: '90 MB', disk: '250 MB', without: 'Until then, you can write but not make a PDF.' },
     ltex: { name: 'LTeX+', title: 'Grammar and spelling', need: 'LTeX+ checks your manuscripts as you write. It works without the network.', ready: 'LTeX+ 19 · works without the network',
       what: 'LTeX+ checks grammar and spelling on this computer. None of your text is sent anywhere. The download includes the Java it needs.', from: 'github.com', size: '190 MB', disk: '280 MB', without: 'Until then, manuscripts are not checked.' },
     word: { name: 'Pandoc', title: 'Word documents', need: 'Making a Word document needs Pandoc, a free program.', ready: 'Pandoc 3.15 · in the application’s folder',

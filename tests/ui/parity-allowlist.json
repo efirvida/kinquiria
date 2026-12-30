@@ -2688,34 +2688,6 @@
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
   },
   {
-    "screen": "files text menu-text",
-    "item": "menuitem \"Comment… Ctrl+Alt+M\" in menu \"Text\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0066-first-version-scope.md#second-amendment-of-2026-12-07--the-latex-setup-flow-owner-in-their-words",
-    "reason": "Not built: comments on a text file."
-  },
-  {
-    "screen": "files text menu-text with no model",
-    "item": "separator \"\" in menu \"Text\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0066-first-version-scope.md#second-amendment-of-2026-12-07--the-latex-setup-flow-owner-in-their-words",
-    "reason": "Not built: comments on a text file. With no agent (ADR-0075, amendment of 2026-12-24) that row is the last one, so the line over it goes with it."
-  },
-  {
-    "screen": "files text menu-text with no model",
-    "item": "ordering in menu \"Text\": [\"menuitem \\\"Cut Ctrl+X\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Copy Ctrl+C\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Paste Ctrl+V\\\" in menu \\\"Text\\\" {} icons=[]\",\"separator \\\"\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Find and replace Ctrl+F\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Change every one like this Ctrl+F#\\\" in menu \\\"Text\\\" {} icons=[]\",\"separator \\\"\\\" in menu \\\"Text\\\" {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0066-first-version-scope.md#second-amendment-of-2026-12-07--the-latex-setup-flow-owner-in-their-words",
-    "reason": "Not built: comments on a text file. With no agent (ADR-0075, amendment of 2026-12-24) that row is the last one, so the line over it goes with it."
-  },
-  {
-    "screen": "files text menu-text with no model",
-    "item": "ordering in menu \"Text\": [\"menuitem \\\"Cut Ctrl+X\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Copy Ctrl+C\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Paste Ctrl+V\\\" in menu \\\"Text\\\" {} icons=[]\",\"separator \\\"\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Find and replace Ctrl+F\\\" in menu \\\"Text\\\" {} icons=[]\",\"menuitem \\\"Change every one like this Ctrl+F#\\\" in menu \\\"Text\\\" {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0066-first-version-scope.md#second-amendment-of-2026-12-07--the-latex-setup-flow-owner-in-their-words",
-    "reason": "Not built: comments on a text file. With no agent (ADR-0075, amendment of 2026-12-24) that row is the last one, so the line over it goes with it."
-  },
-  {
     "screen": "files media delete",
     "item": "button \"Play bench-run-#.mp#\" in main \"File viewer\" {} icons=[\"i-play\"]",
     "kind": "missing",
@@ -3242,13 +3214,6 @@
   },
   {
     "screen": "notebook",
-    "item": "link \"claim C-#\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "Not built: a claim does not say which kept output it uses."
-  },
-  {
-    "screen": "notebook",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
@@ -3444,20 +3409,6 @@
     "reason": "Not built: an output of a cell can be kept; a file that a run wrote cannot yet."
   },
   {
-    "screen": "notebook details",
-    "item": "button \"Compare…\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
-    "reason": "Not built: only the last run of a cell is kept, so there is no list of runs and nothing to compare with."
-  },
-  {
-    "screen": "notebook first-use",
-    "item": "button \"Julia\" in main \"Create an environment\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: Julia's kernel (IJulia) is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used."
-  },
-  {
     "screen": "notebook first-use",
     "item": "searchbox \"Add a package\" in main \"Create an environment\" {} icons=[]",
     "kind": "missing",
@@ -3598,13 +3549,6 @@
     "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
   },
   {
-    "screen": "notebook menu-more",
-    "item": "menuitem \"Runs of this notebook…\" in menu \"More\" {} icons=[\"i-history\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
-    "reason": "Not built: only the last run of a cell is kept, so there is no list of runs and nothing to compare with."
-  },
-  {
     "screen": "notebook no-environment",
     "item": "button \"Restart kernel\" in main \"Notebook fatigue-sn-fit\" {} icons=[\"i-refresh\"]",
     "kind": "missing",
@@ -3736,41 +3680,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
     "reason": "notebook-output.html names each sample cell by what it shows; the application names a cell by its place and its run."
-  },
-  {
-    "screen": "notebook output",
-    "item": "button \"Keep\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[\"i-pin\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "Not built: ADR-0062 decision 7 keeps a figure as PNG or SVG and a table as CSV; no record says how an interactive page would be kept, so it has no Keep nor note of its own. Keeping a figure is tried in notebook-workbench.spec.ts."
-  },
-  {
-    "screen": "notebook output",
-    "item": "button \"Make a note\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[\"i-pencil\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "Not built: ADR-0062 decision 7 keeps a figure as PNG or SVG and a table as CSV; no record says how an interactive page would be kept, so it has no Keep nor note of its own. Keeping a figure is tried in notebook-workbench.spec.ts."
-  },
-  {
-    "screen": "notebook output",
-    "item": "button \"Keep this one too\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, formatted text and a figure, selected\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "Not built: ADR-0062 decision 7 keeps a figure as PNG or SVG and a table as CSV; no record says how an interactive page would be kept, so it has no Keep nor note of its own. Keeping a figure is tried in notebook-workbench.spec.ts."
-  },
-  {
-    "screen": "notebook output",
-    "item": "heading \"This cell did not run\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, not run\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: nothing compares the packages of an environment with its list of versions, so no run is refused for it."
-  },
-  {
-    "screen": "notebook output",
-    "item": "button \"Repair the environment…\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, not run\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: nothing compares the packages of an environment with its list of versions, so no run is refused for it."
   },
   {
     "screen": "notebook output",
@@ -4005,13 +3914,6 @@
   },
   {
     "screen": "environments",
-    "item": "tab \"Used by\" in main \"Environment fatigue-fe\" > tablist \"About this environment\" {\"selected\":false} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: which notebooks and claims use an environment is not recorded."
-  },
-  {
-    "screen": "environments",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
@@ -4044,13 +3946,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Decision 24: the dock keeps the button that hides it, in its tab strip."
-  },
-  {
-    "screen": "environments failed",
-    "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: Julia's kernel (IJulia) is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used."
   },
   {
     "screen": "environments failed",
@@ -4096,13 +3991,6 @@
   },
   {
     "screen": "environments new",
-    "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: Julia's kernel (IJulia) is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used."
-  },
-  {
-    "screen": "environments new",
     "item": "searchbox \"Add a package\" in main \"Environment fatigue-fe\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
@@ -4131,13 +4019,6 @@
   },
   {
     "screen": "environments offline",
-    "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: Julia's kernel (IJulia) is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used."
-  },
-  {
-    "screen": "environments offline",
     "item": "searchbox \"Add a package\" in main \"Environment fatigue-fe\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
@@ -4163,13 +4044,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
     "reason": "The mockup goes to another of its pages with a link; here it closes the form, which is a button."
-  },
-  {
-    "screen": "environments no-pixi",
-    "item": "button \"Julia\" in main \"Environment fatigue-fe\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Not built: Julia's kernel (IJulia) is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used."
   },
   {
     "screen": "environments no-pixi",
@@ -8051,13 +7925,6 @@
   },
   {
     "screen": "files manuscript menu-more",
-    "item": "menuitemcheckbox \"Visual editor\" in menu \"More for this manuscript\" {\"checked\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#11-mvp-viewers",
-    "reason": "Not built: the visual editor of LaTeX."
-  },
-  {
-    "screen": "files manuscript menu-more",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
@@ -8440,13 +8307,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
     "reason": "The status bar shows what runs, and nothing runs in the test project."
-  },
-  {
-    "screen": "files manuscript menu-value",
-    "item": "menuitem \"Take the newest value\" in menu \"Value C-#/mean\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0068-manuscript-preprocessor-makes-references-usable-in-latex.md#decision-9",
-    "reason": "Not built: a value written by hand and replaced by the newest one; the macro always prints the value of the accepted claim."
   },
   {
     "screen": "files manuscript menu-value",
@@ -10753,13 +10613,6 @@
   },
   {
     "screen": "agent menu-kinds",
-    "item": "menuitem \"Research session with Codex\" in menu \"New session\" {} icons=[\"i-external\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: the server has one agent; no other one can be chosen for a session."
-  },
-  {
-    "screen": "agent menu-kinds",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -11186,32 +11039,11 @@
     "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
   },
   {
-    "screen": "Settings latex none",
-    "item": "button \"Download TinyTeX…\" in main \"Settings\" > region \"PDF of your manuscripts\" {} icons=[\"i-download\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0066-first-version-scope.md#second-amendment-of-2026-12-07--the-latex-setup-flow-owner-in-their-words",
-    "reason": "Not built: the application downloads Tectonic and no other LaTeX."
-  },
-  {
-    "screen": "Settings latex steps",
-    "item": "button \"Download TinyTeX…\" in main \"Settings\" > region \"PDF of your manuscripts\" {} icons=[\"i-download\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0066-first-version-scope.md#second-amendment-of-2026-12-07--the-latex-setup-flow-owner-in-their-words",
-    "reason": "Not built: the application downloads Tectonic and no other LaTeX."
-  },
-  {
     "screen": "Settings appearance",
     "item": "button \"Follow the theme\" in main \"Settings\" > region \"PDF pages\" {\"pressed\":\"true\"} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
     "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
-  },
-  {
-    "screen": "Settings permissions",
-    "item": "button \"Go back to off: Require a review of calculations\" in main \"Settings\" > region \"You decide\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: neither choice is a setting that something reads."
   },
   {
     "screen": "Settings sources advanced",
@@ -11247,13 +11079,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0071-the-manuscript-builds-by-itself-and-pdf-pages-follow-the-theme.md#decision-9",
     "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
-  },
-  {
-    "screen": "Settings permissions",
-    "item": "heading \"You decide\" in main \"Settings\" > region \"You decide\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: neither choice is a setting that something reads."
   },
   {
     "screen": "Settings sources advanced",
@@ -11389,39 +11214,11 @@
     "reason": "Not built: PDF pages do not follow the theme yet, so there is nothing to choose."
   },
   {
-    "screen": "Settings permissions",
-    "item": "region \"You decide\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: neither choice is a setting that something reads."
-  },
-  {
-    "screen": "Settings permissions",
-    "item": "switch \"Ask before running code outside a notebook\" in main \"Settings\" > region \"You decide\" {\"checked\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: neither choice is a setting that something reads."
-  },
-  {
-    "screen": "Settings permissions",
-    "item": "switch \"Require a review of calculations\" in main \"Settings\" > region \"You decide\" {\"checked\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: neither choice is a setting that something reads."
-  },
-  {
     "screen": "Settings about",
     "item": "button \"More for Pandoc\" in main \"Settings\" > region \"Installed tools\" {\"expanded\":false} icons=[\"i-more\"]",
     "kind": "missing",
     "adr": "docs/decisions/0066-first-version-scope.md#2-what-stays-out",
     "reason": "Not built: the application does not use this program, so it neither looks for it nor installs it."
-  },
-  {
-    "screen": "agent menu-kinds",
-    "item": "separator \"\" in menu \"New session\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0079-an-important-result-is-reviewed-by-a-panel.md#decision-10",
-    "reason": "Not built: no server method lists reviews or asks for one; a review happens inside a conversation."
   },
   {
     "screen": "agent for-you",
@@ -11485,13 +11282,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
     "reason": "The sample panel is full: with five reviewers, the most that a panel has, it is drawn disabled with the reason."
-  },
-  {
-    "screen": "reviewer-panel new",
-    "item": "button \"Invite a person…\" in main \"Reviewer panel\" > region \"Have it reviewed\" > region \"Review\" {} icons=[\"i-plus\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: the review has no way for a person to hand in a report, and no mockup draws one."
   },
   {
     "screen": "reviewer-panel new",
@@ -11919,13 +11709,6 @@
     "kind": "missing",
     "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#decision-9",
     "reason": "Not built: the agent looking for the evidence of a claim in this PDF, and its Review tab."
-  },
-  {
-    "screen": "reader agent",
-    "item": "combobox \"Thinking level\" in complementary \"Dock\" {\"expanded\":false} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0013-desktop-workbench.md#decision-21",
-    "reason": "Not built: a thinking level for one message; the application owns the routing of models."
   },
   {
     "screen": "reader no text",
@@ -12780,13 +12563,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
-  },
-  {
-    "screen": "notes share",
-    "item": "checkbox \"Also let coding agents remember it Only this note, on this computer.\" in page {\"checked\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md#amendment-the-owner-2026-11-04-private-and-public-notes-and-who-answers-for-one",
-    "reason": "Not built: the part of unit J9 that joins the notes and the agent's memory."
   },
   {
     "screen": "script ask-moved",

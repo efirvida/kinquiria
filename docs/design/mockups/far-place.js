@@ -27,7 +27,7 @@
     'far-start': asks('Start Python on campus-cluster', 'It waits in the queue and runs in /home/blades/scarf-joint, until you stop it or after 30 minutes without use. This is kept for this folder.', 'Start and run'),
     'far-asks': asks('What Python asks for on campus-cluster', 'It is for this folder, from the next start.', 'Save'),
   };
-  const PROJECT = /^(Use in a claim…|Run as a job…|Run this cell as a job…|Runs of this notebook…|Show in Files|Open in JupyterLab)$/;
+  const PROJECT = /^(Use in a claim…|Run as a job…|Run this cell as a job…|Show in Files|Open in JupyterLab)$/;
   window.AnalysisFar = {
     place: 'campus-cluster',
     // The rows of a menu that a folder of another computer has too, with no two lines together.

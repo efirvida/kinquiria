@@ -40,11 +40,6 @@ html[data-state="complete"] #cite-pop, html[data-state="complete-insert"] #inser
 .ms-hover b { display: block; font-weight: 600; }
 .ms-hover .meta + .is-inconclusive { display: block; margin-top: var(--s-1); }
 
-/* Visual editor */
-.ms-visual { max-width: 640px; margin: 0 auto; padding: var(--s-6) var(--s-5); font: 400 15px / 1.6 var(--font-serif); outline: none; }
-.ms-visual h2 { font-size: 24px; line-height: 1.25; } .ms-visual h3 { margin: var(--s-5) 0 var(--s-2); font-size: 17px; }
-.ms-visual .eq { justify-content: center; margin: var(--s-4) 0; } .ms-visual .chip { vertical-align: middle; font-family: var(--font-sans); }
-
 /* What only this application puts into a text: one press opens the window below. Plain LaTeX stays in the menus. In a narrow pane only the icons are left. */
 .pane:has(> .ms-bar) { container: source / inline-size; }
 .ms-bar { display: flex; align-items: center; gap: 2px; flex: none; height: 36px; padding: 0 var(--s-2); border-bottom: 1px solid var(--border); overflow: hidden; }

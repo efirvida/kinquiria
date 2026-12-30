@@ -45,3 +45,25 @@ The maintainer asked for it: AI is optional, so a person who never set up a mode
 6. One usable model is enough to draw every control. A model that only searches by meaning is not one of these: it does not answer.
 
 `agent.status` says which case it is (`setUp`, `cause`). One hook and one line serve the whole application: `ui/AgentModel.tsx`.
+
+## Amendment of 2026-12-30: what the mockups drew and will not be built
+
+The list of allowances still named elements that were drawn and that no unit was going to build. Each was looked at again. What helps a person is built (see `tests/ui/parity-allowlist.json` for what is left); the rest leaves the mockups, so that they say only what the application is.
+
+| Taken out | Why |
+|---|---|
+| The visual editor of a manuscript | A second editor of the same text, which has to understand every macro or damage it. The PDF beside the text, with the jump both ways, does that work. |
+| TinyTeX in the setup | Tectonic is the LaTeX the application gives; whoever needs more has a TeX Live of their own, which is used, and is told which packages are missing. |
+| texlab, GROBID | Nothing uses them. Completion and references are read by the application itself. |
+| Making an environment for Julia | IJulia is not on conda-forge, the only place environments are made from (ADR-0061). A Julia kernel that an environment has is used. |
+| "Require a review of calculations", "Ask before running code outside a notebook" | No part of the application read them. The confirmations that exist cannot be turned off, and what the agent runs is isolated (ADR-0042). |
+| Comments on a file of code or text | A comment belongs to a text that others read: manuscripts and claims have them. In code, a comment is a line of the code. |
+| "Keep" and "Make a note" for an interactive output | What is kept can be shown and checked again later. A page that runs its own code is neither; the figure or the table behind it is kept. |
+| "Runs of this notebook", "Compare…" | Only the last run of a cell is kept, as in Jupyter. What is worth comparing is kept, and "Run again and compare" compares it. |
+| "Repair the environment…" | No run is refused for the versions of its packages, so there is nothing to repair before running. |
+| "Used by" of an environment | It is not recorded, and guessing it from the last runs would say that an environment can be removed when it cannot. |
+| "used in claim C-004" beside a kept output | The claim says what it rests on. The way back is in Claims. |
+| "Take the newest value" | The macro always prints the value of the accepted claim, so it is the newest. |
+| "Research session with Codex" | The application has one agent. Another program works with a project from its own window (ADR-0083). |
+| "Invite a person…" to a review | A review copy is sent and its answer comes back as a file (ADR-0086); nobody has to be invited. |
+| "Also let coding agents remember it" for a note | The agent reads the notes of the project already, so a second copy in its memory could only grow old. |

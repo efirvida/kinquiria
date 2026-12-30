@@ -35,7 +35,7 @@
           : `<ul class="setup-steps">${plain('LaTeX: TeX Live 2026', 'Your own copy, at /usr/bin. The application never changes it.', ready)}${row('tectonic', 'missing', 'Tectonic')}</ul>`}
           <div class="lacks"><p class="warn-line">${icon('alert')}<span>Biber is missing, so documents that use biblatex cannot be built with TeX Live 2026.</span></p>${system.biber ? `<p class="meta">To install it, run this in a terminal and come back:</p>${command(system.biber)}` : ''}${again}</div>`
         : `<ul class="setup-steps">${row('tectonic', 'missing', 'Tectonic')}</ul>${latexHow}` },
-    { id: 'notebooks', label: 'Notebooks and scripts', title: 'Run notebooks and scripts', text: 'Python, R or Julia, each project with its own packages. Without it, notebooks open but cannot run.',
+    { id: 'notebooks', label: 'Notebooks and scripts', title: 'Run notebooks and scripts', text: 'Python or R, each project with its own packages. Without it, notebooks open but cannot run.',
       body: () => `<ul class="setup-steps">${row('pixi', hash.includes('setup-done') ? 'own' : 'missing')}</ul>` },
     ...(linux ? [{ id: 'isolation', label: 'Isolation', title: 'Let the agent’s commands run isolated', text: 'The agent runs its commands where they can touch only your project. Without it, the agent does not run commands. Everything else works.',
       body: () => (isolated ? `<ul class="setup-steps">${plain('Isolation', 'The agent’s commands run isolated.', ready)}</ul>` : `<ul class="setup-steps">${plain('Isolation', 'The application needs three small programs of your system: bubblewrap, socat and ripgrep.', again)}</ul>${system.isolation ? `<p class="meta">Run this in a terminal and come back:</p>${command(system.isolation)}` : ''}`) }] : []),

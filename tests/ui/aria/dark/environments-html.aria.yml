@@ -41,7 +41,6 @@
   - button "More actions"
   - tablist "About this environment":
     - tab "Packages" [selected]
-    - tab "Used by"
     - tab "Details"
   - tabpanel "Packages":
     - text: Search packages
@@ -123,11 +122,11 @@
         - group: Details
         - button "Accept"
         - button "Reject"
-      - 'article "Suggestion: create julia-ode"':
+      - 'article "Suggestion: create r-mixed"':
         - text: The agent suggests 6 min ago
         - paragraph:
-          - text: /Create the environment julia-ode, with Julia \d+\.\d+\. The notebook/
-          - code: ode-sweep
+          - text: Create the environment r-mixed, with R 4.4. The notebook
+          - code: mixed-models
           - text: needs it.
         - paragraph: /\d+ packages, \d+ MB to download, about \d+ MB on disk\./
         - group: Details

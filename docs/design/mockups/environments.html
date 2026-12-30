@@ -73,7 +73,6 @@
         </header>
         <div class="subtabs" role="tablist" aria-label="About this environment">
           <button class="tab" role="tab" aria-selected="true" type="button" id="t-pkg" aria-controls="env-packages">Packages</button>
-          <button class="tab" role="tab" aria-selected="false" type="button" id="t-runs" aria-controls="env-runs">Used by</button>
           <button class="tab" role="tab" aria-selected="false" type="button" id="t-det" aria-controls="env-details">Details</button>
         </div>
         <section class="env-panel" id="env-packages" role="tabpanel" aria-labelledby="t-pkg">
@@ -150,9 +149,6 @@
           </section>
           <p class="meta" id="pkg-none" role="status" hidden>No package has this name, here or on the network.</p>
         </section>
-        <section class="env-panel" id="env-runs" role="tabpanel" aria-labelledby="t-runs" hidden>
-          <div class="tbl"><table class="table" aria-label="Runs in this environment"><colgroup><col><col style="width:150px"><col style="width:150px"></colgroup><thead><tr><th scope="col">Script or notebook</th><th scope="col">Last run</th><th scope="col">Its versions</th></tr></thead><tbody><tr><td class="cell-title"><a class="cite" href="analysis.html">fit_sn.py</a></td><td>today 11:42</td><td>the ones here</td></tr><tr><td class="cell-title"><a class="cite" href="notebook.html">fatigue-sn-fit</a></td><td>today 11:33</td><td>the ones here</td></tr><tr><td class="cell-title">mesh-convergence</td><td>Oct 12, 2026</td><td>older ones</td></tr></tbody></table></div>
-        </section>
         <section class="env-panel" id="env-details" role="tabpanel" aria-labelledby="t-det" hidden>
           <div class="run-details"><dl><dt>State</dt><dd>Ready. Every version is written down, so it can be made again.</dd><dt>Created</dt><dd>Sep 3, 2026</dd><dt>Changed</dt><dd>Oct 21, 2026</dd><dt>Exact versions</dt><dd><code title="It identifies the exact versions of every package">e7f3a91c</code>, the mark that each run keeps</dd><dt>Made with</dt><dd>pixi, from conda-forge (181) and PyPI (6)</dd><dt>Runs with</dt><dd>your own permissions; it is not a sandbox</dd></dl></div>
           <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">What was asked for</span><span class="meta">pixi.toml</span></summary><pre class="src" tabindex="0" aria-label="pixi.toml"><code><span class="line">[dependencies]</span><span class="line">python = "3.12.*"</span><span class="line">ipykernel = "*"</span><span class="line">fenics-dolfinx = "&gt;=0.9"</span></code></pre></details>
@@ -171,9 +167,9 @@
           <p class="prop-text">Add <b>meshio</b> to fatigue-fe. It reads the <code>.msh</code> files in <code>data/</code>.</p><p class="meta">1 package, 9.4 MB. Runs you already made keep the record of the versions they used.</p>
           <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Details</span></summary><div class="diff" role="group" aria-label="The change to pixi.toml">fenics-dolfinx = "&gt;=0.9"&#10;<span class="gutter" aria-hidden="true">+</span><ins class="tc by-agent">meshio = "5.3.*"</ins></div></details>
           <div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-settle="Accepted. It is being installed; the bell shows how far it is.">Accept</button><button class="btn btn-sm" type="button" data-settle="Rejected.">Reject</button></div></article>
-        <article class="proposal" id="sug-julia" aria-label="Suggestion: create julia-ode"><div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">The agent suggests</span><span class="when">6 min ago</span></div>
-          <p class="prop-text">Create the environment <b>julia-ode</b>, with Julia 1.11. The notebook <code>ode-sweep</code> needs it.</p><p class="meta">40 packages, 214 MB to download, about 720 MB on disk.</p>
-          <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Details</span></summary><ul class="dialog-list"><li><span>julia 1.11.2</span><span class="year">158 MB</span></li><li><span>ijulia, which runs the cells</span><span class="year">24 MB</span></li><li><span>38 packages they need</span><span class="year">32 MB</span></li></ul></details>
+        <article class="proposal" id="sug-julia" aria-label="Suggestion: create r-mixed"><div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">The agent suggests</span><span class="when">6 min ago</span></div>
+          <p class="prop-text">Create the environment <b>r-mixed</b>, with R 4.4. The notebook <code>mixed-models</code> needs it.</p><p class="meta">40 packages, 214 MB to download, about 720 MB on disk.</p>
+          <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Details</span></summary><ul class="dialog-list"><li><span>r-base 4.4.3</span><span class="year">158 MB</span></li><li><span>r-irkernel, which runs the cells</span><span class="year">24 MB</span></li><li><span>38 packages they need</span><span class="year">32 MB</span></li></ul></details>
           <div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-settle="Accepted. It is being installed; the bell shows how far it is.">Accept</button><button class="btn btn-sm" type="button" data-settle="Rejected.">Reject</button></div></article>
       </div></div>
       <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" data-part="agent" hidden></div>

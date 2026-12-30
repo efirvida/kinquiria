@@ -198,7 +198,7 @@ function useSteps(on: Readiness, setup: Setup): readonly Step[] {
       id: "notebooks",
       label: t`Notebooks and scripts`,
       title: t`Run notebooks and scripts`,
-      text: t`Python, R or Julia, each project with its own packages. Without it, notebooks open but cannot run.`,
+      text: t`Python or R, each project with its own packages. Without it, notebooks open but cannot run.`,
       ready: on.pixi.found,
       body: (
         <ul className="setup-steps">

@@ -34,8 +34,6 @@
           ${item('flask', 'Research session', 'data-go="start"')}
           ${item('book-open', 'Only from my sources', 'data-go="start"')}
           ${item('check-circle', 'Have something reviewed…', 'data-go="panel-new"')}
-          <div class="menu-sep" role="separator"></div>
-          ${item('external', 'Research session with Codex', 'data-go="start"')}
         </div>
       </div>
       <div class="panel-body">${GROUPS.map((group) => `

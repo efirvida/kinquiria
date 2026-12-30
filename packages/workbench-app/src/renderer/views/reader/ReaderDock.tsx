@@ -54,6 +54,7 @@ export function ReaderDock({
         "agent",
         <DockAgent
           about={<ContextChip about={about} />}
+          thinking
           context={about.told}
           label={t`Agent conversation`}
           placeholder={t`Message the agent. Type @ to add a note or a reference.`}

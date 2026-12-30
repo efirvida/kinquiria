@@ -72,14 +72,13 @@
   - heading "Create an environment" [level=1]
   - group "Create an environment to run code":
     - heading "Create an environment to run code" [level=2]
-    - paragraph: An environment is Python, R or Julia with the packages your analysis needs. This project has none yet. Nothing is downloaded until you press Create.
+    - paragraph: An environment is Python or R with the packages your analysis needs. This project has none yet. Nothing is downloaded until you press Create.
     - text: Name
     - textbox "Name": fatigue-fe
     - text: Language
     - group "Language":
       - button "Python" [pressed]
       - button "R"
-      - button "Julia"
     - list "Packages to install":
       - listitem:
         - checkbox "ipykernel needed to run cells" [checked] [disabled]

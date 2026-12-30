@@ -209,7 +209,7 @@ for (const pair of [...screens, ...withoutModel]) {
     const filesScreen: (typeof FILES_SCREENS)[number] | (typeof CHART_SCREENS)[number] | (typeof FIGURE_SCREENS)[number] | (typeof LEAN_SCREENS)[number] | undefined = [...FILES_SCREENS, ...CHART_SCREENS, ...FIGURE_SCREENS, ...LEAN_SCREENS].find(({ screen }) => screen === pair.screen);
     if (filesScreen !== undefined) await seedFilesProject(app, "large" in filesScreen ? filesScreen.large : false);
     // The dock of Files draws the model that answers.
-    if (/^(files (text|manuscript)|check) agent$/.test(pair.screen)) await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "claude" }, thinking: "medium" });
+    if (/^(files (text|manuscript)|check|reader) agent$/.test(pair.screen)) await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "claude" }, thinking: "medium" });
     // Every Library mockup, and the reader's, draws the side panel's Documents to review chip with 14 waiting.
     if (ofLibrary !== undefined || reader !== undefined) await seedInboxParity(app);
     if (pair.screen.startsWith("Settings")) await seedSettingsParity(app, pair.screen);

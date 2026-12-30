@@ -180,7 +180,7 @@ export function setupWords(id: SetupId, on: Readiness): SetupWords {
           msg`Notebooks and scripts need pixi, a free program that makes their environments.`,
         ),
         what: i18n._(
-          msg`pixi makes the environments your notebooks and scripts run in: Python, R or Julia, with the packages you choose.`,
+          msg`pixi makes the environments your notebooks and scripts run in: Python or R, with the packages you choose.`,
         ),
         without: i18n._(msg`Until then, notebooks open but cannot run.`),
         after: i18n._(msg`If you install your own pixi later, the application uses yours.`),

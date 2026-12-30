@@ -147,8 +147,7 @@
   function share(note) {
     dialog({ title: 'Share this note', body: '<div class="np-choices" role="radiogroup" aria-label="Who can read it">'
       + '<label class="np-choice"><input type="radio" name="np-share" checked><span><b>Only this project</b><span class="meta">The default for every note.</span></span></label>'
-      + '<label class="np-choice"><input type="radio" name="np-share"><span><b>Everyone who uses the library “Thesis”</b><span class="meta">Other projects can read and copy it. You stay its author, and you can take it back.</span></span></label></div>'
-      + '<label class="np-choice np-agents"><input type="checkbox"><span><b>Also let coding agents remember it</b><span class="meta">Only this note, on this computer.</span></span></label>', actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'primary' }] });
+      + '<label class="np-choice"><input type="radio" name="np-share"><span><b>Everyone who uses the library “Thesis”</b><span class="meta">Other projects can read and copy it. You stay its author, and you can take it back.</span></span></label></div>', actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'primary' }] });
   }
   function memory() {
     dialog({ title: 'Notes from agent memory', body: '<p class="dialog-note">What coding agents remember about this project. Choose what becomes a note here.</p><div class="np-choices np-list">'

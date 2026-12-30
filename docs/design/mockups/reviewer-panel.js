@@ -44,7 +44,7 @@
       <div class="rp-levels" role="radiogroup" aria-labelledby="rp-level">${LEVELS.map(([name, what, cost], i) => `<label class="choice"><input type="radio" name="rp-level" value="${i}"${i === 2 ? ' checked' : ''}><span><b>${name}</b><span class="meta">${what} ${cost[0].toUpperCase() + cost.slice(1)}.</span></span></label>`).join('')}</div></div>
     <div class="rp-block" id="rp-who"><h2 class="rp-h">Who reads it</h2><p class="meta">Suggested for this subject. Each one reads everything and writes a report, without seeing the others.</p>
       <ul class="rows card" aria-label="Reviewers" id="rp-people">${PANEL.map(([name, what, model]) => `<li><div class="grow"><p class="row-title">${name}</p><p class="meta">${what} · ${model}</p></div><div class="acts"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Edit ${name}" title="Edit">${icon('pencil')}</button><button class="btn btn-ghost btn-icon btn-sm" type="button" data-out aria-label="Remove ${name}" title="Remove">${icon('x')}</button></div></li>`).join('')}</ul>
-      <div class="msg-actions"><button class="btn btn-sm" type="button">${icon('plus')}Add a speciality…</button><button class="btn btn-sm" type="button">${icon('plus')}Invite a person…</button></div></div>
+      <div class="msg-actions"><button class="btn btn-sm" type="button">${icon('plus')}Add a speciality…</button></div></div>
     ${shared}
     <div class="msg-actions rp-end"><button class="btn btn-primary" type="button" id="rp-start">Start the review</button><a class="btn" href="agent.html#review">Cancel</a></div>`;
 

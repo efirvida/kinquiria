@@ -72,7 +72,6 @@
       - menu "Value":
         - menuitem /Show claim C-\d+/
         - menuitem "Where this value comes from"
-        - menuitem "Take the newest value"
         - menuitem "Choose another value…"
         - separator
         - menuitem "Copy Ctrl+C"

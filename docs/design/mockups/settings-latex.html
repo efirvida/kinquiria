@@ -16,7 +16,7 @@
 </head>
 <body data-state="found">
 <!-- States: #found (default), #none (no LaTeX), #managed (Tectonic kept by the application), #both&tectonic=ready (both, and which one is used), #steps, and any item of setup-items.js:
-     #none&tectonic=confirm, #none&tinytex=downloading, #ltex=missing, #ltex=offline … -->
+     #none&tectonic=confirm, #ltex=missing, #ltex=offline … -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
@@ -88,7 +88,6 @@
             <ul class="rows card" aria-label="LaTeX">
               <li data-s="found both"><div class="grow"><p class="row-title">LaTeX: TeX Live 2025</p><p class="meta">Your own copy, at /usr/bin. The application never changes it.</p><p class="warn-line"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span>Biber is missing, so documents that use biblatex cannot be built.</span></p><div class="command"><code class="mono">sudo dnf install biber</code><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button></div></div><div class="acts"><button class="btn btn-sm" type="button" data-say="Looked now: TeX Live 2025 is still the one in use."><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Look again</button></div></li>
               <li data-s="found none managed both" data-setup="tectonic" data-state="missing" data-title="Tectonic"></li>
-              <li data-s="none" data-setup="tinytex" data-state="missing"></li>
               <li data-s="none"><div class="grow"><p class="row-title">TeX Live or MiKTeX</p><p class="meta">The complete ones, installed with your system. Needed for minted and other special packages.</p></div><div class="acts"><button class="btn btn-sm" type="button" data-open="dlg-steps">Show how…</button></div></li>
             </ul>
             <div class="card rows set-gap">

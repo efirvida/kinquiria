@@ -21790,8 +21790,8 @@ msgid "pixi is not on this computer"
 msgstr "pixi is not on this computer"
 
 #: src/renderer/setup/setup-items.ts
-msgid "pixi makes the environments your notebooks and scripts run in: Python, R or Julia, with the packages you choose."
-msgstr "pixi makes the environments your notebooks and scripts run in: Python, R or Julia, with the packages you choose."
+msgid "pixi makes the environments your notebooks and scripts run in: Python or R, with the packages you choose."
+msgstr "pixi makes the environments your notebooks and scripts run in: Python or R, with the packages you choose."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "pixi was not found"
@@ -22308,6 +22308,10 @@ msgstr "Python goes on there. What it prints comes when the computer answers aga
 msgid "Python of {computer} cannot run this yet"
 msgstr "Python of {computer} cannot run this yet"
 
+#: src/renderer/setup/SetupGuide.tsx
+msgid "Python or R, each project with its own packages. Without it, notebooks open but cannot run."
+msgstr "Python or R, each project with its own packages. Without it, notebooks open but cannot run."
+
 #: src/renderer/shell/palette-commands.ts
 msgid "Python R Julia Jupyter code run"
 msgstr "Python R Julia Jupyter code run"
@@ -22323,10 +22327,6 @@ msgstr "Python waits for its turn on {computer}"
 #: src/renderer/views/notebook/words.ts
 msgid "Python waits in the queue of {computer}"
 msgstr "Python waits in the queue of {computer}"
-
-#: src/renderer/setup/SetupGuide.tsx
-msgid "Python, R or Julia, each project with its own packages. Without it, notebooks open but cannot run."
-msgstr "Python, R or Julia, each project with its own packages. Without it, notebooks open but cannot run."
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Quantities, numbers and units"

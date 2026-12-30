@@ -42,6 +42,7 @@ export function ContextChip({ about }: { about: AgentContext | readonly AgentCon
 export function DockAgent({
   about,
   inBox = false,
+  thinking = false,
   context,
   label,
   above,
@@ -53,6 +54,8 @@ export function DockAgent({
   about?: ReactNode;
   /** That line is inside the box, which has nothing but Send (ledger.html). */
   inBox?: boolean;
+  /** How much the model thinks is chosen here too. */
+  thinking?: boolean;
   context: string | undefined;
   /** The name of the conversation's region, where the mockup gives it one before the first message. */
   label?: string;
@@ -148,7 +151,9 @@ export function DockAgent({
         </section>
       )}
       <Composer
-        {...(inBox ? { place: "plain", inside: about } : { place: "dock", about, model: control })}
+        {...(inBox
+          ? { place: "plain", inside: about }
+          : { place: "dock", about, thinking, model: control })}
         {...box}
         draft={draft}
         onSend={send}
