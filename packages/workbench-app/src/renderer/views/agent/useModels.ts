@@ -15,6 +15,8 @@ export interface Models {
   readonly all: readonly (Model & { readonly name: string; readonly label: string })[];
   /** What the session uses: what was chosen in it, else what Settings says; undefined when no model is chosen. */
   readonly now: ModelChoice | undefined;
+  /** What Settings says is not known yet. */
+  readonly asking: boolean;
   nameOf(id: string): string;
 }
 
@@ -54,6 +56,7 @@ export function useModels(chosen: {
       model === undefined
         ? undefined
         : { model, thinking: chosen.thinking ?? row?.thinking.value ?? "medium" },
+    asking: model === undefined && routing.loading,
     nameOf: (id) => all.find((one) => one.id === id)?.name ?? id,
   };
 }

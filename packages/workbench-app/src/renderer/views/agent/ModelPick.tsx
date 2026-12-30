@@ -33,7 +33,7 @@ export function ModelPick({
 }) {
   const { t } = useLingui();
   const words = useThinkingWords();
-  const { now, all, nameOf } = models;
+  const { now, all, asking, nameOf } = models;
   const levels =
     now === undefined || LEVELS.includes(now.thinking) ? LEVELS : [...LEVELS, now.thinking];
   const label = t`Model, and how long it thinks`;
@@ -69,7 +69,9 @@ export function ModelPick({
     >
       <span>
         {now === undefined
-          ? t`No model chosen`
+          ? asking
+            ? t`Checking the agent…`
+            : t`No model chosen`
           : `${nameOf(now.model.id)} · ${words(now.thinking)}`}
       </span>
       <Icon name="chevron-down" size="sm" />

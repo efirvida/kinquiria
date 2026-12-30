@@ -26,7 +26,7 @@ function ModelSelect({
   disabled: string | undefined;
 }) {
   const { t } = useLingui();
-  const { all, now, nameOf } = control.models;
+  const { all, now, asking, nameOf } = control.models;
   const keyOf = (model: { provider: string; id: string }) => `${model.provider}/${model.id}`;
   const value = now === undefined ? "" : keyOf(now.model);
   return (
@@ -52,7 +52,11 @@ function ModelSelect({
       >
         {!all.some((model) => keyOf(model) === value) && (
           <option value={value}>
-            {now === undefined ? t`No model chosen` : nameOf(now.model.id)}
+            {now !== undefined
+              ? nameOf(now.model.id)
+              : asking
+                ? t`Checking the agent…`
+                : t`No model chosen`}
           </option>
         )}
         {all.map((model) => (

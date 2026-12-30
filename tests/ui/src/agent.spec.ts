@@ -384,6 +384,33 @@ test.describe("with a run that waits and is then stopped", () => {
     await expect(convo(page)).toContainText("Checking first.");
     await expect(convo(page).getByRole("button", { name: /^Cancel/ })).toHaveCount(0);
   });
+
+  test("a second question never shows the conversation before it while its own is on the way", async ({ page, app }) => {
+    await openApp(page, app, "#/agent");
+    await newSession(page);
+    await send(page, "start");
+    await convo(page).getByRole("button", { name: /^Cancel/ }).click();
+    await settled(page);
+
+    await newSession(page);
+    // The list of sessions takes its time, as it does while the agent starts.
+    await page.route("**/rpc", async (route) => {
+      if ((route.request().postDataJSON() as { method: string }).method === "agent.sessions")
+        await new Promise((done) => setTimeout(done, 700));
+      await route.fallback();
+    });
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      (window as unknown as { __titles: string[] }).__titles = seen;
+      new MutationObserver(() => {
+        const title = document.querySelector(".s-title")?.textContent;
+        if (title != null && seen.at(-1) !== title) seen.push(title);
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+    await send(page, "The second question");
+    await expect(page.getByRole("heading", { level: 1, name: "The second question" })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { __titles: string[] }).__titles)).toEqual(["The second question"]);
+  });
 });
 
 test.describe("with no agent", () => {

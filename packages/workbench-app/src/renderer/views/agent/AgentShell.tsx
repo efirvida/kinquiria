@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { go, takePendingAsk, useReviewTarget } from "../../route";
 import { CHOSEN_SESSION, chooseSession } from "../../shell/useForYou";
@@ -40,8 +40,30 @@ export function AgentShell() {
   const [problem, setProblem] = useState<string>();
 
   const list = sessions.data?.sessions ?? [];
-  const current =
-    fresh !== undefined ? undefined : (list.find(({ id }) => id === chosen) ?? list.at(-1));
+  const found = list.find(({ id }) => id === chosen);
+  const current = fresh !== undefined ? undefined : (found ?? list.at(-1));
+  /** The chosen session that a whole reading of the list did not have: it was deleted. */
+  const [gone, setGone] = useState<string>();
+  // One that has just been started is not in the list yet, and another in its place would be taken for it.
+  const awaited =
+    fresh === undefined &&
+    chosen !== undefined &&
+    found === undefined &&
+    chosen !== gone &&
+    sessions.error === undefined;
+  /** The session started here, and what to do when the list has it. */
+  const started = useRef<{ readonly id: string; readonly listed: () => void }>(undefined);
+  const { data, loading, error: unread } = sessions;
+  useEffect(() => {
+    const has = (id: string) => data?.sessions.some((one) => one.id === id) === true;
+    const own = started.current;
+    if (own !== undefined && (has(own.id) || unread !== undefined)) {
+      started.current = undefined;
+      own.listed();
+    }
+    if (!loading && data !== undefined)
+      setGone(chosen === undefined || has(chosen) ? undefined : chosen);
+  }, [data, loading, unread, chosen]);
 
   // Another place can choose the session too: the search box and the "For you" list.
   useEffect(() => {
@@ -77,7 +99,11 @@ export function AgentShell() {
         ...(onlyMySources ? { grounded: {} } : {}),
       });
       await bridge.request("agent.prompt", { sessionId, text, ...extras });
-      sessions.reload();
+      // The page of the question stays until its session can be shown.
+      await new Promise<void>((listed) => {
+        started.current = { id: sessionId, listed };
+        sessions.reload();
+      });
       chooseSession(sessionId);
       return true;
     } catch (failure) {
@@ -88,7 +114,7 @@ export function AgentShell() {
 
   let main = null;
   if (review !== undefined) main = <ReviewPage key={review} id={review} />;
-  else if (agent.state === "unknown" || (connected && sessions.data === undefined)) {
+  else if (agent.state === "unknown" || (connected && (sessions.data === undefined || awaited))) {
     const { error } = sessions;
     main = (
       <p className="empty" role={error !== undefined ? "alert" : undefined}>
