@@ -10,6 +10,8 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
 ## [0.1.1] - 2026-12-31
 
 - A package for Macs with an Intel processor, beside the one for Apple's processors. Like it, it is not signed.
+- Known limit, on Windows only: started by another program (`kinquiria mcp <folder>`), the application writes one empty
+  line before the protocol. A program that reads strictly may complain of it (#213).
 - The notes of each version say why Windows and macOS warn about a program that is not signed, and what to do.
 
 ## [0.1.0] - 2026-12-31
