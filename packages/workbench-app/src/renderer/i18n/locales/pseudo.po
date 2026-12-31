@@ -6578,6 +6578,10 @@ msgstr ""
 msgid "Add to a theme"
 msgstr ""
 
+#: src/renderer/i18n/start.ts
+msgid "Add to dictionary"
+msgstr ""
+
 #: src/renderer/views/library/LibraryChoice.tsx
 msgid "Add to library"
 msgstr ""
@@ -10333,6 +10337,7 @@ msgstr ""
 msgid "Copied."
 msgstr ""
 
+#: src/renderer/i18n/start.ts
 #: src/renderer/ui/Command.tsx
 #: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
@@ -10743,6 +10748,7 @@ msgstr ""
 msgid "Custom colour {colour}"
 msgstr ""
 
+#: src/renderer/i18n/start.ts
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/markdown/page/page-rows.ts
@@ -23086,6 +23092,7 @@ msgstr ""
 msgid "Passed"
 msgstr ""
 
+#: src/renderer/i18n/start.ts
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/markdown/page/page-rows.ts
@@ -26519,6 +26526,7 @@ msgstr ""
 msgid "Select a work to see it here."
 msgstr ""
 
+#: src/renderer/i18n/start.ts
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Select all"
 msgstr ""

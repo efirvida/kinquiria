@@ -6578,6 +6578,10 @@ msgstr "Add to a term…"
 msgid "Add to a theme"
 msgstr "Add to a theme"
 
+#: src/renderer/i18n/start.ts
+msgid "Add to dictionary"
+msgstr "Add to dictionary"
+
 #: src/renderer/views/library/LibraryChoice.tsx
 msgid "Add to library"
 msgstr "Add to library"
@@ -10333,6 +10337,7 @@ msgstr "Copied: <0>{link}</0>"
 msgid "Copied."
 msgstr "Copied."
 
+#: src/renderer/i18n/start.ts
 #: src/renderer/ui/Command.tsx
 #: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
@@ -10743,6 +10748,7 @@ msgstr "Curve"
 msgid "Custom colour {colour}"
 msgstr "Custom colour {colour}"
 
+#: src/renderer/i18n/start.ts
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/markdown/page/page-rows.ts
@@ -23086,6 +23092,7 @@ msgstr "Passages you noted"
 msgid "Passed"
 msgstr "Passed"
 
+#: src/renderer/i18n/start.ts
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/markdown/page/page-rows.ts
@@ -26519,6 +26526,7 @@ msgstr "Select a work in Screening to see it here."
 msgid "Select a work to see it here."
 msgstr "Select a work to see it here."
 
+#: src/renderer/i18n/start.ts
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Select all"
 msgstr "Select all"

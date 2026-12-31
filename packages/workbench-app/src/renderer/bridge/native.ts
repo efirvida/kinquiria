@@ -19,6 +19,11 @@ interface Desktop {
     method: "dialog.saveFile",
     params: { name: string; data: string },
   ): Promise<string | null>;
+  /** The language of the person, and the words of the menu that a text has with the right button. */
+  request(
+    method: "window.writing",
+    params: { language: string; words: Record<string, string> },
+  ): Promise<boolean>;
   request(method: "shell.openExternal", params: { url: string }): Promise<boolean>;
   /** Opens the description of a project that could not be opened, in the editor the system uses for it. */
   request(method: "shell.openDescription", params: { project: string }): Promise<boolean>;

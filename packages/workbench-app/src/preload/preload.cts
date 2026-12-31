@@ -78,38 +78,35 @@ ipcRenderer.on("workbench:port", (event) => {
   for (const message of queued.splice(0)) port.postMessage(message);
 });
 
+/** The requests that are not for the server: main answers them, with what only the desktop has (`ipcMain.handle` of main.ts). */
+const OF_MAIN: ReadonlySet<string> = new Set([
+  "appearance.setZoom",
+  "clipboard.writeImage",
+  "dialog.chooseDocument",
+  "dialog.chooseEndnote",
+  "dialog.chooseFile",
+  "dialog.chooseFolder",
+  "dialog.chooseKey",
+  "dialog.chooseLibrary",
+  "dialog.chooseReview",
+  "dialog.chooseVocabulary",
+  "dialog.saveFile",
+  "shell.notify",
+  "shell.openDescription",
+  "shell.openExternal",
+  "shell.openPath",
+  "shell.openRules",
+  "shell.showFolder",
+  "shell.showPath",
+  "window.close",
+  "window.stay",
+  "window.unsaved",
+  "window.writing",
+]);
+
 const bridge: WorkbenchBridge = {
   request<M extends MethodName>(method: M, params: Methods[M]["params"]) {
-    // The requests that are not for the server: main shows the native folder or file dialog.
-    if (
-      (method as string) === "dialog.chooseFolder" ||
-      (method as string) === "dialog.chooseFile" ||
-      (method as string) === "dialog.chooseEndnote" ||
-      (method as string) === "dialog.chooseDocument" ||
-      (method as string) === "dialog.chooseVocabulary" ||
-      (method as string) === "dialog.chooseReview" ||
-      (method as string) === "dialog.chooseLibrary"
-    ) {
-      return ipcRenderer.invoke(method) as Promise<Methods[M]["result"]>;
-    }
-    if ((method as string) === "shell.openExternal" ||
-      (method as string) === "shell.openPath" ||
-      (method as string) === "shell.showPath" ||
-      (method as string) === "shell.openDescription" ||
-      (method as string) === "shell.openRules" ||
-      (method as string) === "shell.notify" ||
-      (method as string) === "shell.showFolder" ||
-      (method as string) === "appearance.setZoom" ||
-      // A picture for another program: the page itself may not write to the clipboard.
-      (method as string) === "clipboard.writeImage" ||
-      // A file the person keeps outside the project: main asks them where.
-      (method as string) === "dialog.saveFile" ||
-      // Closing the window with unsaved text: the page reports a count and answers main's question (main/window-close.ts).
-      (method as string) === "window.unsaved" ||
-      (method as string) === "window.close" ||
-      (method as string) === "window.stay") {
-      return ipcRenderer.invoke(method, params) as Promise<Methods[M]["result"]>;
-    }
+    if (OF_MAIN.has(method)) return ipcRenderer.invoke(method, params) as Promise<Methods[M]["result"]>;
     // Files dropped on the window: only the preload can tell where a dropped file is.
     if ((method as string) === "files.add") {
       const { files, to } = params as { files?: File[]; to?: string };

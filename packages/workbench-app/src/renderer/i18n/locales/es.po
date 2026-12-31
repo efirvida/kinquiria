@@ -6578,6 +6578,10 @@ msgstr "Añadir a un término…"
 msgid "Add to a theme"
 msgstr "Añadir a un tema"
 
+#: src/renderer/i18n/start.ts
+msgid "Add to dictionary"
+msgstr "Añadir al diccionario"
+
 #: src/renderer/views/library/LibraryChoice.tsx
 msgid "Add to library"
 msgstr "Añadir a la biblioteca"
@@ -10333,6 +10337,7 @@ msgstr "Copiado: <0>{link}</0>"
 msgid "Copied."
 msgstr "Copiado."
 
+#: src/renderer/i18n/start.ts
 #: src/renderer/ui/Command.tsx
 #: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
@@ -10743,6 +10748,7 @@ msgstr "Curva"
 msgid "Custom colour {colour}"
 msgstr "Color propio {colour}"
 
+#: src/renderer/i18n/start.ts
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/markdown/page/page-rows.ts
@@ -23086,6 +23092,7 @@ msgstr "Pasajes que anotaste"
 msgid "Passed"
 msgstr "Superada"
 
+#: src/renderer/i18n/start.ts
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/markdown/page/page-rows.ts
@@ -26519,6 +26526,7 @@ msgstr "Selecciona una obra en Cribado para verla aquí."
 msgid "Select a work to see it here."
 msgstr "Selecciona una obra para verla aquí."
 
+#: src/renderer/i18n/start.ts
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Select all"
 msgstr "Seleccionar todo"

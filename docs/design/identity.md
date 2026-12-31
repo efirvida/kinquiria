@@ -234,6 +234,7 @@ This is a desktop app, so every object answers a right-click (and the keyboard M
 | Notebook cell / output | Run, Run above, Run below; Clear output; Keep output as artifact; Link output to claim…; Copy as image / data; Ask the agent ▸ Explain / Fix error |
 | Agent message / tool call | Copy text; Copy as Markdown; Open result; Show what it read (ADR-0014); Retry from here; Report a problem |
 | Review card | Reply, Resolve, Go to anchor; Re-anchor… (when orphaned); Copy link; Delete (own comments only) |
+| A field, or a text that is selected, where the view has no menu of its own | The right words for a misspelled one and Add to dictionary; Cut, Copy, Paste; Select all ([ADR-0109](../decisions/0109-what-a-person-already-knows-is-not-changed.md) item 10) |
 | Editor tab | Close, Close others, Close to the right; Split right / down; Reveal in file tree; Copy path |
 
 ## Desktop behaviour

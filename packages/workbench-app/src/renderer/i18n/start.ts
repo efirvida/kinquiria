@@ -1,4 +1,6 @@
+import { msg } from "@lingui/core/macro";
 import { getAppearance, subscribeAppearance } from "../appearance/appearance";
+import { desktop, isDesktop } from "../bridge/native";
 import { saysWith } from "../bridge/refusal";
 import { i18n, type Locale, localeOf } from "./language";
 import { sayHere } from "./server-said";
@@ -33,6 +35,22 @@ async function show(locale: Locale): Promise<void> {
   if (wanted() !== locale) return;
   i18n.loadAndActivate({ locale, messages });
   document.documentElement.lang = locale === "pseudo" ? "en" : locale;
+  sayWriting();
+}
+
+/** The desktop draws the menu of a text and looks at its spelling: both are in the language of the interface. */
+function sayWriting(): void {
+  if (!isDesktop() || window.workbench === undefined) return;
+  const words = {
+    cut: i18n._(msg`Cut`),
+    copy: i18n._(msg`Copy`),
+    paste: i18n._(msg`Paste`),
+    selectAll: i18n._(msg`Select all`),
+    addWord: i18n._(msg`Add to dictionary`),
+  };
+  void desktop(window.workbench)
+    .request("window.writing", { language: document.documentElement.lang, words })
+    .catch(() => undefined);
 }
 
 /** The first catalog, before the first paint, and then every change of the setting. */

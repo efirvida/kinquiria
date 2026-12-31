@@ -28,6 +28,7 @@ import {
   projectHistoryPath,
 } from "./project-lifecycle.js";
 import { createProjectProcess } from "./project-process.js";
+import { dictionaries, textMenu, type Writing, writingOf } from "./text-menu.js";
 import { connectTrash } from "./trash.js";
 import { createCloseGate } from "./window-close.js";
 
@@ -269,6 +270,28 @@ async function start(): Promise<void> {
     if (![85, 100, 115, 130, 150].includes(percent as number)) return false;
     window.webContents.setZoomFactor((percent as number) / 100);
     return true;
+  });
+
+  // The menu of a field and of a selected text, where the page draws none of its own (ADR-0109 item 10).
+  let writing: Writing | undefined;
+  ipcMain.handle("window.writing", (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    writing = writingOf(params);
+    const { session: of } = window.webContents;
+    // The system of a Mac chooses the language by what is written.
+    if (writing !== undefined && process.platform !== "darwin")
+      of.setSpellCheckerLanguages(
+        dictionaries(writing.language, of.availableSpellCheckerLanguages),
+      );
+    return writing !== undefined;
+  });
+  window.webContents.on("context-menu", (_event, pressed) => {
+    if (writing === undefined) return;
+    const rows = textMenu(pressed, writing.words, {
+      replace: (word) => window.webContents.replaceMisspelling(word),
+      learn: (word) => window.webContents.session.addWordToSpellCheckerDictionary(word),
+    });
+    if (rows.length > 0) Menu.buildFromTemplate(rows).popup({ window });
   });
 
   // A figure the person copies as an image: the page has no permission of its own for the clipboard.
