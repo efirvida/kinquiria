@@ -6,7 +6,7 @@
 | Linux, 64 bits | `Kinquiria-…-x86_64.AppImage` |
 | Windows, 64 bits | `Kinquiria-…-x64.exe` |
 | macOS, Apple processor (M1 and later) | `Kinquiria-…-arm64.dmg` |
-| macOS, Intel processor | `Kinquiria-…-x64.dmg`, from version 0.1.1 |
+| macOS, Intel processor | `Kinquiria-…-x64.dmg` |
 
 Kinquiria is made and tested on Linux. The AppImage of each version is started on a clean system before it is published. The
 packages for Windows and macOS are built from the same code, and nobody has used them for real work yet.

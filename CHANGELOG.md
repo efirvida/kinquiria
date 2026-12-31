@@ -7,6 +7,8 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-31
+
 - A package for Macs with an Intel processor, beside the one for Apple's processors. Like it, it is not signed.
 - The notes of each version say why Windows and macOS warn about a program that is not signed, and what to do.
 
