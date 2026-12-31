@@ -137,7 +137,7 @@ test("a batch script is given to the queue as it is, and a line of the person is
 
 test("a program that goes on is stopped, and what the queue does not take is said", async ({ page, app }) => {
   const there = await study(page, app);
-  writeFileSync(join(there, "scripts", "wait.sh"), "echo begun; sleep 60\n");
+  writeFileSync(join(there, "scripts", "wait.sh"), "echo begun > begun.log; echo begun; sleep 60\n");
   writeFileSync(join(there, "scripts", "mesh.slurm"), "#!/bin/bash\n#SBATCH -p closed\n");
   await choose(page);
   await farTree(page, "scripts").click();
@@ -145,6 +145,7 @@ test("a program that goes on is stopped, and what the queue does not take is sai
   await page.getByRole("button", { name: "Run", exact: true }).click();
   const runs = page.getByRole("region", { name: "Runs" });
   await expect(runs.getByLabel("What it printed")).toHaveText("begun");
+  await expect(farTree(page, "begun.log")).toBeVisible();
   await runs.getByRole("button", { name: "Stop…" }).click();
   await expect(dialog(page, "Stop wait.sh?")).toContainText("with all that it started");
   await page.getByRole("button", { name: "Stop it" }).click();
@@ -257,6 +258,8 @@ test("a terminal is opened in the folder, stays while the person is elsewhere, a
   await page.keyboard.press("Enter");
   await expect(screen).toContainText("made");
   await expect.poll(() => existsSync(join(there, "made.txt")) && readFileSync(join(there, "made.txt"), "utf8")).toBe("in joint\n");
+  // What was made there is in the list by itself.
+  await expect(farTree(page, "made.txt")).toBeVisible();
   await expect(main(page).getByRole("tab", { name: /fit_sn/ })).toBeVisible();
   // The same keys go back to what was in use, and again to the terminal.
   await page.keyboard.press("Control+Backquote");

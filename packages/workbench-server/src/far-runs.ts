@@ -37,6 +37,9 @@ const MOST_KEPT = 200;
 /** A line of the person is looked at more often than a queue: a centre does not want to be asked much. */
 const LINE_EVERY_MS = 5_000;
 const QUEUE_EVERY_MS = 30_000;
+/** What was just sent may end at once, and the person looks at it: it is asked a few times more at the beginning. */
+const NEW_FOR_MS = 2 * 60_000;
+const NEW_EVERY_MS = 10_000;
 /** A queue forgets a job a while before its accounts have it. */
 const GONE_AFTER_MS = 10 * 60_000;
 const ACTIVE: readonly FarRun["state"][] = ["waiting", "running"];
@@ -226,9 +229,13 @@ export function createFarRuns(options: FarRunsOptions) {
     const active = activeIn(computer);
     if (over.signal.aborted || active.length === 0 || !options.has(computer)) return;
     const often = active.some(({ keep }) => keep !== undefined) && !silent.has(computer);
+    const isNew = active.some(
+      ({ run }) => options.now().getTime() - Date.parse(run.at) < NEW_FOR_MS,
+    );
+    const queue = options.queueEveryMs ?? (isNew ? NEW_EVERY_MS : QUEUE_EVERY_MS);
     const timer = setTimeout(
       () => void ask(computer),
-      often ? (options.lineEveryMs ?? LINE_EVERY_MS) : (options.queueEveryMs ?? QUEUE_EVERY_MS),
+      often ? (options.lineEveryMs ?? LINE_EVERY_MS) : queue,
     );
     timer.unref();
     timers.set(computer, timer);

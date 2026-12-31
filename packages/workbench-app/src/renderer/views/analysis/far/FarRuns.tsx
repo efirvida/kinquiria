@@ -13,7 +13,7 @@ import { StateOf } from "../../computers/FarJob";
 import { endedStory, isActive, sofar, whole, whyWaits } from "../../computers/words";
 import type { Folder } from "./useFarFolders";
 
-type Run = Methods["folders.runs"]["result"]["runs"][number];
+export type Run = Methods["folders.runs"]["result"]["runs"][number];
 
 /** What was run in a folder of another computer, and which is looked at. */
 export function useFarRuns(folder: string) {

@@ -45,6 +45,7 @@ import { PlaceButton, usePlaceAsks } from "./PlaceButton";
 import { TerminalButton, UnderFile } from "./UnderFile";
 import { type ModulesThere, useBatchHelp } from "./useBatchHelp";
 import type { FarFolders, FarSession } from "./useFarFolders";
+import { useFollowed } from "./useFollowed";
 
 const TABS = "far";
 /** With the editor, which comes with the first script. */
@@ -136,6 +137,7 @@ function Page({
   const [focusTo, setFocusTo] = useState<{ path: string }>();
   const closeAsk = useCloseAsk();
   const runs = useFarRuns(folder.id);
+  useFollowed(folder.id, runs.runs, tree.reload);
   const { batches, help } = useBatchHelp(folder, modules, onModules);
   const [runsWith, setRunsWith] = useState(false);
   const [refused, setRefused] = useState<string>();
