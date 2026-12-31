@@ -282,7 +282,12 @@ export function ReaderPages({
       measure();
       if (locked.current) settle();
     };
+    // The wheel is the person's, also before the scroll that was asked for has settled.
+    const onWheel = () => {
+      wanted.current = undefined;
+    };
     box.addEventListener("scroll", onScroll, { passive: true });
+    box.addEventListener("wheel", onWheel, { passive: true });
     const resize = new ResizeObserver(measure);
     resize.observe(box);
     measure();
@@ -290,6 +295,7 @@ export function ReaderPages({
     if (locked.current) settle();
     return () => {
       box.removeEventListener("scroll", onScroll);
+      box.removeEventListener("wheel", onWheel);
       resize.disconnect();
       clearTimeout(idle.current);
     };

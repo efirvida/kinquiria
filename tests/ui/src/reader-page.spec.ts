@@ -91,3 +91,25 @@ test("reader: a passage low in a far page is brought in view, on pages of anothe
     await page.keyboard.press("Enter");
   }
 });
+
+test("reader: a wheel turned before the page that was asked for has settled is the person's", async ({ page, app }) => {
+  const base = place(app, "papers/long.pdf", pdfDrawn(Array.from({ length: 9 }, (_, at) => wordsAt(72, 700, `Page number ${at + 1}`))));
+  await page.clock.install();
+  await openApp(page, app, `${base}&page=5`);
+  const number = page.getByRole("textbox", { name: "Page number" });
+  const five = page.locator(".rd-slot[data-page='5']");
+  await expect(five.locator("canvas")).toBeVisible();
+  await expect(number).toHaveValue("5");
+  // The time stands still, so the page has not settled yet.
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  await number.fill("6");
+  await number.press("Enter");
+  await expect(number).toHaveValue("6");
+  await page.locator(".rd-slot[data-page='6']").hover();
+  const top = async () => (await page.locator(".rd-slot[data-page='6']").boundingBox())!.y;
+  const before = await top();
+  await page.mouse.wheel(0, 600);
+  await expect.poll(async () => Math.round(before - (await top()))).toBe(600);
+  await page.clock.runFor(1000);
+  await expect(number).toHaveValue("7");
+});
