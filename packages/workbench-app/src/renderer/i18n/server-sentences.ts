@@ -49,6 +49,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "Another library is being exported or opened. Wait until it ends.": msg({ message: "Another library is being exported or opened. Wait until it ends." }),
   "Another library is being read. Wait for it, or stop it.": msg({ message: "Another library is being read. Wait for it, or stop it." }),
   "Another library took its name meanwhile. Open it again.": msg({ message: "Another library took its name meanwhile. Open it again." }),
+  "Another server (OpenAI-compatible)": msg({ message: "Another server (OpenAI-compatible)" }),
   "At most {max} sources at a time.": msg({ message: "At most {max} sources at a time." }),
   "At most {most} sources at a time.": msg({ message: "At most {most} sources at a time." }),
   "Authors are named in the sentence when their work is cited: the name is part of what is said.": msg({ message: "Authors are named in the sentence when their work is cited: the name is part of what is said." }),

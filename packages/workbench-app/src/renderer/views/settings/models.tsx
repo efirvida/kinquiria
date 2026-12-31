@@ -2,6 +2,7 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, useState } from "react";
+import { sayPlain } from "../../bridge/refusal";
 import { dollars } from "../../ui/amounts";
 import { Icon } from "../../ui/Icon";
 import { SetDialog } from "./page";
@@ -62,7 +63,7 @@ export function choicesOf(providers: readonly Provider[]): readonly Choice[] {
       name,
       of: provider,
       price,
-      label: connected.length > 1 ? `${name} (${provider.name})` : name,
+      label: connected.length > 1 ? `${name} (${sayPlain(provider.name)})` : name,
     })),
   );
 }
@@ -267,14 +268,14 @@ export function ModelsDialog({
         )}
         {providers.map((provider) => {
           const found = choices.filter(
-            (one) => one.of === provider && matches(`${one.name} ${provider.name}`),
+            (one) => one.of === provider && matches(`${one.name} ${sayPlain(provider.name)}`),
           );
           const id = `pg-${provider.id}`;
           return (
             found.length > 0 && (
               <Fragment key={provider.id}>
                 <div className="models-of">
-                  <h3 id={id}>{provider.name}</h3>
+                  <h3 id={id}>{sayPlain(provider.name)}</h3>
                   {provider.authMethod === "subscription" && (
                     <span className="meta">
                       <Trans>your subscription</Trans>

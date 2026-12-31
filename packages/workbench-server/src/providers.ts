@@ -1,7 +1,7 @@
 import { dirname } from "node:path";
 import type { CatalogEntry } from "@kinquiria/driver/catalog";
 import type { CredentialsStore } from "./credentials.js";
-import { InvalidParams, refusal } from "./errors.js";
+import { InvalidParams, refusal, toSay } from "./errors.js";
 import { ENDPOINT_PROVIDERS, type Methods, providerModelSchema } from "./methods.js";
 import { validate } from "./schema.js";
 import { safeEndpoint } from "./settings.js";
@@ -182,7 +182,7 @@ class ProviderRequestError extends Error {
 const ENDPOINTS: Record<string, { name: string; method: "local" | "compatible" }> = {
   ollama: { name: "Ollama", method: "local" },
   lmstudio: { name: "LM Studio", method: "local" },
-  compatible: { name: "Other OpenAI-compatible endpoint", method: "compatible" },
+  compatible: { name: toSay("Another server (OpenAI-compatible)"), method: "compatible" },
 };
 const modelFamily = (id: string) =>
   /claude|gpt|gemini|qwen|llama|mistral|deepseek|o[134](?=\b|-)/i.exec(id)?.[0]?.toLowerCase() ??

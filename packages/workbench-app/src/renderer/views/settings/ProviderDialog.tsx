@@ -2,6 +2,7 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
+import { sayPlain } from "../../bridge/refusal";
 import { Icon } from "../../ui/Icon";
 import { KeyFields, keyFrom, SetDialog } from "./page";
 import type { Provider } from "./shared";
@@ -14,7 +15,7 @@ const ADDRESS: Record<string, string> = {
 
 /** "Ollama, on this computer": where a provider runs is part of its name. */
 export const providerName = (provider: Provider, here: string): string =>
-  provider.methods.includes("local") ? `${provider.name}, ${here}` : provider.name;
+  provider.methods.includes("local") ? `${provider.name}, ${here}` : sayPlain(provider.name);
 
 /** The provider decides how it connects: a key, an account, or an address on this computer (settings-models.html). */
 export function ProviderDialog({

@@ -1,6 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useMemo, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
+import { sayPlain } from "../../bridge/refusal";
 import type { Session } from "./types";
 
 export type Model = NonNullable<Session["model"]>;
@@ -29,7 +30,7 @@ function modelsOf(providers: Rows): Models["all"] {
         model: { provider: provider.id, id, family },
         // Its short name, as everyone calls it: "Sonnet 5.5".
         name: name.replace(/^Claude /, ""),
-        from: provider.name,
+        from: sayPlain(provider.name),
       })),
     );
   // Two providers can offer the same model: then the name says whose it is.

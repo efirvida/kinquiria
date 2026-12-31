@@ -7361,6 +7361,10 @@ msgstr ""
 msgid "Another reason to include"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Another server (OpenAI-compatible)"
+msgstr ""
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Another subject"
 msgstr ""
