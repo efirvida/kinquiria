@@ -18144,6 +18144,10 @@ msgstr "Hacer la imagen"
 msgid "Make themes of the collections"
 msgstr "Hacer temas de las colecciones"
 
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
+msgid "Make this folder"
+msgstr "Crear esta carpeta"
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "Makes a folder with one .tex, its bibliography and its figures. It builds without this application."
 msgstr "Crea una carpeta con un solo .tex, su bibliografía y sus figuras. Se compila sin esta aplicación."
@@ -32047,6 +32051,10 @@ msgstr "Todavía no hay ninguna declaración"
 #: src/renderer/i18n/server-sentences.ts
 msgid "There is no such connector."
 msgstr "No existe ese conector."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "There is no such folder on {name}."
+msgstr "No existe esa carpeta en {name}."
 
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 msgid "There is no text in it. The pages may be pictures. Type the comments here."

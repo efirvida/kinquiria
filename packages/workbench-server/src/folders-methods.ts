@@ -180,9 +180,12 @@ export const FOLDERS_METHODS = {
       { stays: lit(true) },
     ),
   },
-  /** What folders are in one of a computer, to choose one. With no path, the one where the person begins there. */
+  /**
+   * What folders are in one of a computer, to choose one. With no path, the one where the person begins there. `make`: one that is
+   * not there is made first.
+   */
   "folders.look": {
-    params: object({ computer: nonEmpty() }, { path: str() }),
+    params: object({ computer: nonEmpty() }, { path: str(), make: bool() }),
     result: object({ path: nonEmpty(), folders: array(nonEmpty()) }, { above: nonEmpty() }),
   },
   "folders.add": {

@@ -389,6 +389,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "There is no reference here to read.": msg({ message: "There is no reference here to read." }),
   "There is no room for it on the disk of the project.": msg({ message: "There is no room for it on the disk of the project." }),
   "There is no such connector.": msg({ message: "There is no such connector." }),
+  "There is no such folder on {name}.": msg({ message: "There is no such folder on {name}." }),
   "There is not enough space on the disk.": msg({ message: "There is not enough space on the disk." }),
   "There is nothing to draw in this file.": msg({ message: "There is nothing to draw in this file." }),
   "There is nothing to read of what is to be reviewed.": msg({ message: "There is nothing to read of what is to be reviewed." }),

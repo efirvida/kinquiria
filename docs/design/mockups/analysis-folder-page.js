@@ -71,7 +71,7 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
     choose: choose('/home/blades', folders(['cohesive-fit', 'mesh-study', 'scarf-joint', 'tools'])),
     'choose-asking': choose('/home/blades', `<p class="notice" role="status">${use('clock')}<span>Asking campus-cluster…</span></p>`, true, true),
     'choose-silent': choose('/home/blades', `<p class="notice is-error" role="alert">${use('alert')}<span>campus-cluster does not answer.</span></p>`, true),
-    'choose-missing': choose('/home/blades/scarf', `<p class="notice is-error" role="alert">${use('alert')}<span>There is no such folder on campus-cluster.</span></p>`, true),
+    'choose-missing': choose('/home/blades/scarf', `<p class="notice is-error" role="alert">${use('alert')}<span>There is no such folder on campus-cluster.</span><button class="btn btn-sm" type="button">Make this folder</button></p>`, true),
     'choose-none': { title: 'Work in a folder of another computer', note: 'No computer is added yet. Add one first, by its server and your user.', actions: [cancel, ['Add a computer…', true]] },
     'delete-file': { title: 'Delete joint.sh?', role: 'alertdialog', note: 'It is deleted on campus-cluster, for good.', actions: [cancel, ['Delete', true]] },
     'take-out': { title: 'Take scarf-joint out of the list?', role: 'alertdialog', note: 'Nothing changes on campus-cluster: its files stay there.', actions: [cancel, ['Take it out', true]] },

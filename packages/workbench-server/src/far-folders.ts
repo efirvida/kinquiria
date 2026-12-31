@@ -61,6 +61,21 @@ export interface FarFoldersOptions {
 
 const GIVES_BACK_EVERY_MS = 60_000;
 
+const isMissing = (error: unknown): boolean =>
+  error instanceof PlaceError && error.problem === "not_found";
+
+/** Makes a folder there, with those above it that are missing. */
+async function makeWhole(files: PlaceFiles, path: string): Promise<void> {
+  try {
+    await files.makeFolder(path);
+  } catch (error) {
+    const above = path.replace(/[/\\][^/\\]*$/, "");
+    if (!isMissing(error) || above === "" || above === path) throw error;
+    await makeWhole(files, above);
+    await files.makeFolder(path);
+  }
+}
+
 const inWords = (error: PlaceError, name: string): MethodError => {
   switch (error.problem) {
     case "not_found":
@@ -307,10 +322,22 @@ export function createFarFolders(options: FarFoldersOptions) {
     look: ({
       computer,
       path = "",
+      make = false,
     }: Methods["folders.look"]["params"]): Promise<Methods["folders.look"]["result"]> =>
       on(computer, async (files) => {
-        const here = await files.real(path.trim());
-        const entries = await files.list(here);
+        // Where the person begins there is written `~`, as in a terminal.
+        const wanted = path.trim().replace(/^~(\/|$)/, "");
+        const read = async () => {
+          const here = await files.real(wanted);
+          return { here, entries: await files.list(here) };
+        };
+        const { here, entries } = await read().catch(async (error: unknown) => {
+          if (!isMissing(error)) throw error;
+          if (!make)
+            throw refusal("not_found", "There is no such folder on {name}.", { name: computer });
+          await makeWhole(files, wanted);
+          return read();
+        });
         const kinds = await Promise.all(
           entries.map(async ({ name, kind }) => ({
             name,

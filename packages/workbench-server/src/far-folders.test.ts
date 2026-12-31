@@ -94,8 +94,16 @@ describe("an analysis in a folder of another computer", {
     assert.deepEqual(folders.list(), { folders: [folder], computers: ["campus"], machines: [] });
     await assert.rejects(
       folders.look({ computer: "campus", path: "/none" }),
-      says(/not there on campus/, "not_found"),
+      says(/There is no such folder on campus/, "not_found"),
     );
+    // Whoever begins has no folder yet: it is made there, with the one above it.
+    const made = await folders.look({ computer: "campus", path: "~/studies/new", make: true });
+    assert.equal(made.path, join(there, "studies", "new"));
+    assert.deepEqual(made.folders, []);
+    assert.deepEqual((await folders.look({ computer: "campus", path: "~" })).folders, [
+      "joint",
+      "studies",
+    ]);
     await assert.rejects(
       folders.add({ computer: "campus", path: join(there, "joint/scripts/mesh.slurm") }),
       says(/That is a file/),

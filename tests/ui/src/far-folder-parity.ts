@@ -194,7 +194,7 @@ export async function answerFolders(page: Page, state: State): Promise<void> {
       case "folders.look":
         if (state === "choose-asking") return never();
         if (state === "choose-silent") return silent();
-        if (String(params.path).endsWith("/scarf")) throw new Refused(`There is no such folder on ${NAME}.`);
+        if (String(params.path).endsWith("/scarf")) throw Object.assign(new Refused(`There is no such folder on ${NAME}.`), { code: "not_found" });
         return { path: HOME, above: "/home", folders: ["cohesive-fit", "mesh-study", "scarf-joint", "tools"] };
       default:
         return undefined;

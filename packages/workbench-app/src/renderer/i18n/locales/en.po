@@ -18144,6 +18144,10 @@ msgstr "Make the picture"
 msgid "Make themes of the collections"
 msgstr "Make themes of the collections"
 
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
+msgid "Make this folder"
+msgstr "Make this folder"
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "Makes a folder with one .tex, its bibliography and its figures. It builds without this application."
 msgstr "Makes a folder with one .tex, its bibliography and its figures. It builds without this application."
@@ -32047,6 +32051,10 @@ msgstr "there is no statement yet"
 #: src/renderer/i18n/server-sentences.ts
 msgid "There is no such connector."
 msgstr "There is no such connector."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "There is no such folder on {name}."
+msgstr "There is no such folder on {name}."
 
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 msgid "There is no text in it. The pages may be pictures. Type the comments here."

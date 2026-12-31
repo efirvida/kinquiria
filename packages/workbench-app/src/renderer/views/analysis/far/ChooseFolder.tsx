@@ -3,6 +3,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../../bridge/bridge";
+import { refusalOf } from "../../../bridge/refusal";
 import { go } from "../../../route";
 import { Asking } from "../../../ui/Asking";
 import { Failure } from "../../../ui/Failure";
@@ -85,19 +86,23 @@ export function ChooseFolder({
   /** The person left before the machine came: nobody wants it. */
   const left = useRef(false);
   const [look, setLook] = useState<Look>();
-  const [refused, setRefused] = useState<string>();
+  const [refused, setRefused] = useState<{ readonly text: string; readonly missing: boolean }>();
   const [asking, setAsking] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   /** The answer of a question that was left is not of what is looked at now. */
   const asked = useRef(0);
   const show = useCallback(
-    async (of: string, folder: string) => {
+    async (of: string, folder: string, make = false) => {
       asked.current += 1;
       const mine = asked.current;
       setAsking(true);
       setRefused(undefined);
       try {
-        const found = await bridge.request("folders.look", { computer: of, path: folder });
+        const found = await bridge.request("folders.look", {
+          computer: of,
+          path: folder,
+          ...(make ? { make } : {}),
+        });
         if (mine !== asked.current) return;
         setLook(found);
         setPath(found.path);
@@ -106,7 +111,10 @@ export function ChooseFolder({
       } catch (error) {
         if (mine !== asked.current) return;
         setLook(undefined);
-        setRefused(messageOf(error));
+        setRefused({
+          text: messageOf(error),
+          missing: refusalOf(error).code === "not_found",
+        });
       } finally {
         if (mine === asked.current) setAsking(false);
       }
@@ -235,7 +243,17 @@ export function ChooseFolder({
           </Field>
           {refused !== undefined ? (
             <Failure>
-              <span>{refused}</span>
+              <span>{refused.text}</span>
+              {refused.missing && (
+                <button
+                  className="btn btn-sm"
+                  type="button"
+                  disabled={asking}
+                  onClick={() => void show(computer, path, true)}
+                >
+                  <Trans>Make this folder</Trans>
+                </button>
+              )}
             </Failure>
           ) : look === undefined ? (
             asking && (

@@ -383,7 +383,14 @@ test("the page of a computer that was just added leads to a folder of it", async
   await main(page).getByRole("button", { name: "Work in a folder there…" }).click();
   const asked = dialog(page, "Work in a folder of another computer");
   await expect(asked.getByRole("combobox", { name: "Computer" })).toHaveValue(NAME);
-  await asked.getByRole("button", { name: "joint", exact: true }).click();
+  // There is no folder for this work yet.
+  await asked.getByRole("textbox", { name: "Folder" }).fill("~/joint/new");
+  await page.keyboard.press("Enter");
+  await expect(asked.getByRole("alert")).toContainText(`There is no such folder on ${NAME}.`);
+  await asked.getByRole("button", { name: "Make this folder" }).click();
+  await expect(asked.getByRole("textbox", { name: "Folder" })).toHaveValue(/\/joint\/new$/);
+  expect(existsSync(join(app.cluster, "home", "joint", "new"))).toBe(true);
+  await asked.getByRole("button", { name: "Folder above" }).click();
   await expect(asked.getByRole("textbox", { name: "Folder" })).toHaveValue(/\/joint$/);
   await asked.getByRole("button", { name: "Open this folder" }).click();
   await expect(farTree(page, "scripts")).toBeVisible();

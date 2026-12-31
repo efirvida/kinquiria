@@ -59,6 +59,7 @@
 .an-dialog.is-wide { width: var(--dialog-wide); }
 .an-dialog .ask-remember { margin-top: var(--s-3); }
 .an-dialog .ref-fold { margin-top: var(--s-3); }
+.an-dialog .dialog-field + .notice { margin-top: var(--s-2); }
 .an-runs { margin-top: var(--s-3); max-height: 50vh; overflow: auto; }
 .an-main .saved-line { align-items: center; }
 
