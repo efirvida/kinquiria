@@ -14,6 +14,7 @@ import {
   recordAcquisition,
   storeAsset,
 } from "@kinquiria/library";
+import { outcomeOf } from "./acquire-batch.js";
 import { planAcquisition, runAcquisition, SiteGate } from "./index.js";
 
 const TS = "2026-10-24T12:00:00.000Z";
@@ -573,4 +574,17 @@ test("a check that nobody answers holds the works of its site and none of the ot
   assert.equal(result.attempted, result.results.length);
   assert.equal(new Set(ended).size, ended.length, "each work ends once");
   assert.ok(ended.length >= 2);
+});
+
+test("a work whose known open copy was not reached failed; one with none has no open copy", () => {
+  const attempt = (source: "metadata" | "landing-page", outcome: "error" | "no_location") => ({
+    source,
+    outcome,
+    url: "https://press.example/a.pdf",
+  });
+  assert.equal(outcomeOf("not_found", [attempt("metadata", "error")]).outcome, "failed");
+  assert.equal(
+    outcomeOf("not_found", [attempt("landing-page", "no_location")]).outcome,
+    "no_open_copy",
+  );
 });

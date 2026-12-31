@@ -350,10 +350,43 @@ describe("the real client (T4.8)", () => {
     assert.equal(calls.at(-2)?.headers.cookie, "sid=abc");
   });
 
-  it("follows at most five redirects", async () => {
+  it("gives the cookie of a domain to its other hosts, as the page of sessions of a publisher needs", async () => {
+    // As link.springer.com and idp.springer.com do: the file is served only with the cookie the other host set.
+    const { calls, http } = fake((url, headers) =>
+      url.host === "idp.press.example"
+        ? redirect(
+            "https://link.press.example/file.pdf",
+            "session=s; Domain=.press.example; Path=/",
+          )
+        : headers.cookie === "session=s"
+          ? new Response("file")
+          : redirect("https://idp.press.example/authorize"),
+    );
+    assert.equal((await http.get("https://link.press.example/file.pdf")).body, "file");
+    assert.equal(calls.length, 3);
+    await http.get("https://press.example.other/").catch(() => undefined);
+    assert.equal(calls[3]?.headers.cookie, undefined);
+  });
+
+  it("takes no cookie for a domain that is not the host's, nor for one that many owners share", async () => {
+    const { calls, http } = fake((url) => {
+      const headers = new Headers();
+      if (url.host === "a.co.uk") {
+        headers.append("set-cookie", "shared=1; Domain=co.uk");
+        headers.append("set-cookie", "foreign=1; Domain=b.co.uk");
+      }
+      return new Response("ok", { headers });
+    });
+    for (const host of ["a.co.uk", "b.co.uk", "a.co.uk"]) await http.get(`https://${host}/`);
+    assert.equal(calls[1]?.headers.cookie, undefined);
+    // It stays with the host that set it.
+    assert.equal(calls[2]?.headers.cookie, "shared=1");
+  });
+
+  it("follows at most ten redirects", async () => {
     const { calls, http } = fake((url) => redirect(`/${Number(url.pathname.slice(1) || 0) + 1}`));
-    await assert.rejects(http.get("https://a.example/"), /more than 5 redirects/);
-    assert.equal(calls.length, 6);
+    await assert.rejects(http.get("https://a.example/"), /more than 10 redirects/);
+    assert.equal(calls.length, 11);
   });
 
   it("does not pose as a browser", async () => {

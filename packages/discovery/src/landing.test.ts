@@ -61,6 +61,12 @@ describe("reading a landing page by published conventions (ADR-0028)", () => {
       ).blocked ?? "",
       /anti-bot/,
     );
+    // What Springer Nature and BMC serve in place of a PDF, by Fastly.
+    assert.match(
+      readLandingPage(`<html><head><title>Client Challenge</title></head></html>`, BASE).blocked ??
+        "",
+      /anti-bot/,
+    );
     assert.match(
       readLandingPage(`<HTML><HEAD><TITLE>Access Denied</TITLE></HEAD></HTML>`, BASE).blocked ?? "",
       /access check/,

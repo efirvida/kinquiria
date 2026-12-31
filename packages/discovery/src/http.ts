@@ -79,29 +79,39 @@ export function recordedHttp(recordings: Readonly<Record<string, HttpResponse>>)
   };
 }
 
-/** Redirects followed for one request. */
-export const MAX_REDIRECTS = 5;
+/** Redirects followed for one request: an open PDF of a large publisher takes six, by its page of sessions. */
+export const MAX_REDIRECTS = 10;
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
 interface StoredCookie {
+  readonly name: string;
   readonly value: string;
   readonly secure: boolean;
+  /** The host that set it, with its port; or, with `within`, the domain it gave the cookie to. */
+  readonly of: string;
+  readonly within: boolean;
 }
 
+/** "co.uk", "edu.au": names under which different owners register, so no cookie is for all of them. */
+const SHARED =
+  /^(?:[^.]+|(?:ac|co|com|edu|gob|gov|gouv|govt|mil|ne|net|nom|or|org|sch)\.[a-z]{2})$/;
+const isIn = (host: string, domain: string) => host === domain || host.endsWith(`.${domain}`);
+
 /**
- * Session cookies for same-host redirect chains: some hosts set a cookie on the first answer and
- * refuse the redirect target without it. Held in memory for the life of one client, keyed by the
- * exact host that set it (a `Domain` attribute is ignored, so a cookie is never offered to another
- * host or a sibling subdomain), never written anywhere, never read from a browser.
+ * Session cookies for redirect chains: some hosts set a cookie on the first answer and refuse the redirect target without it.
+ * A cookie goes back to the host that set it, and, when it says a `Domain` of that host, to the other hosts of that domain:
+ * a publisher opens the session in one host and serves the file from another, and without its cookie it sends the client round
+ * for ever. Held in memory for the life of one client, never written anywhere, never read from a browser.
  */
 function cookieJar() {
-  const byHost = new Map<string, Map<string, StoredCookie>>();
+  let cookies: readonly StoredCookie[] = [];
   return {
     header(url: URL): string | undefined {
-      const cookies = [...(byHost.get(url.host) ?? [])]
-        .filter(([, cookie]) => !cookie.secure || url.protocol === "https:")
-        .map(([name, cookie]) => `${name}=${cookie.value}`);
-      return cookies.length === 0 ? undefined : cookies.join("; ");
+      const sent = cookies
+        .filter(({ of, within }) => (within ? isIn(url.hostname, of) : of === url.host))
+        .filter(({ secure }) => !secure || url.protocol === "https:")
+        .map(({ name, value }) => `${name}=${value}`);
+      return sent.length === 0 ? undefined : sent.join("; ");
     },
     store(url: URL, setCookies: readonly string[]) {
       for (const line of setCookies) {
@@ -111,19 +121,22 @@ function cookieJar() {
         const name = pair.slice(0, equals);
         const attribute = (key: string) =>
           attributes.find((a) => a.toLowerCase().startsWith(`${key}=`))?.slice(key.length + 1);
+        const domain = attribute("domain")?.replace(/^\./, "").toLowerCase() ?? "";
+        // A host gives no cookie to a domain that is not its own.
+        if (domain !== "" && !isIn(url.hostname, domain)) continue;
+        const within = domain !== "" && !SHARED.test(domain) && !/^[\d.]+$/.test(domain);
+        const of = within ? domain : url.host;
         const maxAge = attribute("max-age");
         const expires = attribute("expires");
         const gone =
           (maxAge !== undefined && Number(maxAge) <= 0) ||
           (maxAge === undefined && expires !== undefined && Date.parse(expires) <= Date.now());
-        const cookies = byHost.get(url.host) ?? new Map<string, StoredCookie>();
-        if (gone) cookies.delete(name);
-        else
-          cookies.set(name, {
-            value: pair.slice(equals + 1),
-            secure: attributes.some((a) => a.toLowerCase() === "secure"),
-          });
-        byHost.set(url.host, cookies);
+        cookies = cookies.filter(
+          (one) => one.name !== name || one.of !== of || one.within !== within,
+        );
+        if (gone) continue;
+        const secure = attributes.some((a) => a.toLowerCase() === "secure");
+        cookies = [...cookies, { name, value: pair.slice(equals + 1), secure, of, within }];
       }
     },
   };
@@ -132,7 +145,7 @@ function cookieJar() {
 /**
  * The real client, over `fetch` (the global one unless a test gives its own). It says what it is
  * (`userAgent`) and is never made to look like a browser. Redirects are followed here, at most
- * `MAX_REDIRECTS`, so cookies stay with the host that set them and a request's own headers (a key)
+ * `MAX_REDIRECTS`, so cookies stay with the site that set them and a request's own headers (a key)
  * are not carried to another host.
  */
 export function fetchHttp(

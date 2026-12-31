@@ -71,6 +71,7 @@ const BLOCKS: readonly [RegExp, string][] = [
   [/<title>\s*Just a moment\.\.\.\s*<\/title>/i, "an anti-bot check (Cloudflare)"],
   [/_cf_chl_opt|id=["']challenge-form["']|cf-chl-widget/i, "an anti-bot check (Cloudflare)"],
   [/<title>[^<]*Attention Required[^<]*Cloudflare/i, "an anti-bot check (Cloudflare)"],
+  [/<title>\s*Client Challenge\s*<\/title>/i, "an anti-bot check (Fastly)"],
   [/captcha-delivery\.com|px-captcha|perimeterx/i, "a captcha"],
   [
     /<title>[^<]*(?:access denied|are you a robot|bot verification|access to this page has been denied)[^<]*<\/title>/i,

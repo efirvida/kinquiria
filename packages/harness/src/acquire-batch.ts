@@ -170,7 +170,7 @@ const PER_WORK = 16;
 /** A work that is still looking after this long is stopped and reported. */
 const PER_WORK_MS = 120_000;
 
-const outcomeOf = (
+export const outcomeOf = (
   status: string,
   attempts: AcquireResult["attempts"],
 ): { outcome: WorkOutcome; blocked?: { url: string; reason: string } } => {
@@ -184,7 +184,9 @@ const outcomeOf = (
       outcome: "open_it_yourself",
       blocked: { url: block.url, reason: block.detail ?? "the site asked for a check" },
     };
-  if (status === "not_found") return { outcome: "no_open_copy" };
+  // The references say where an open copy is, and it was not reached: that is no answer about whether there is one.
+  const unreached = attempts.some((a) => a.source === "metadata" && a.outcome === "error");
+  if (status === "not_found" && !unreached) return { outcome: "no_open_copy" };
   return { outcome: "failed" };
 };
 
