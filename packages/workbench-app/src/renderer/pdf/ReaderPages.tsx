@@ -66,8 +66,12 @@ interface PlacedMatch {
 /** What a match in view keeps between it and the edge. */
 const MATCH_MARGIN = 24;
 
+/** Where each PDF was left, until the window closes: a page, and how far down it. */
+const left = new Map<string, { readonly page: number; readonly fraction: number }>();
+
 export function ReaderPages({
   doc,
+  place,
   pages,
   name,
   zoom,
@@ -89,6 +93,8 @@ export function ReaderPages({
   overlay,
 }: {
   doc: PDFDocumentProxy;
+  /** What names this PDF: with it, a PDF that is opened again is where it was left. */
+  place?: string | undefined;
   pages: number;
   name: string;
   zoom: number;
@@ -177,6 +183,7 @@ export function ReaderPages({
         // Less than nothing when the page begins lower than the view.
         fraction: (top - (tops[current] ?? 0)) / height,
       };
+      if (place !== undefined) left.set(place, anchor.current);
     }
     setView((now) =>
       now.first === first + 1 &&
@@ -185,7 +192,7 @@ export function ReaderPages({
         ? now
         : { first: first + 1, last: last + 1, current: locked.current ? now.current : current + 1 },
     );
-  }, [scroller, tops, heights, base]);
+  }, [scroller, tops, heights, base, place]);
 
   // The Hand tool moves the page: dragging it scrolls the column both ways, as a hand on paper. A drag is never a click on what it
   // started over (a highlight, a note), and a press on a control or a card is left to it.
@@ -303,12 +310,20 @@ export function ReaderPages({
 
   /** The layout that the scroll was last set for. */
   const laidOut = useRef(tops);
-  // A different PDF starts at its top.
+  // A different PDF starts at its top, or where it was left.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `doc` is the PDF.
   useLayoutEffect(() => {
-    if (scroller.current !== null) scroller.current.scrollTop = 0;
-    anchor.current = { page: 1, fraction: 0 };
-    wanted.current = undefined;
+    const was = place === undefined ? undefined : left.get(place);
+    const { page, fraction } =
+      was !== undefined && was.page <= pages ? was : { page: 1, fraction: 0 };
+    if (scroller.current !== null)
+      scroller.current.scrollTop =
+        was === undefined
+          ? 0
+          : base() + (tops[page - 1] ?? 0) + fraction * (heights[page - 1] ?? 0);
+    anchor.current = { page, fraction };
+    // It says the page that it said, also when the next one takes more of the view.
+    wanted.current = was === undefined ? undefined : { page, at: scroller.current?.scrollTop ?? 0 };
     laidOut.current = tops;
   }, [doc, scroller]);
 
@@ -334,11 +349,12 @@ export function ReaderPages({
       locked.current = true;
       wanted.current = { page };
       anchor.current = { page, fraction: down / (heights[page - 1] ?? 1) };
+      if (place !== undefined) left.set(place, anchor.current);
       setView((now) => ({ ...now, current: page }));
       box.scrollTo({ top: target, behavior: near && !calm ? "smooth" : "auto" });
       settle();
     },
-    [tops, heights, scroller, base, settle],
+    [tops, heights, scroller, base, settle, place],
   );
   /** Brings the match in view, with some lines over it. One that is in view already does not move the page. */
   const showMatch = useCallback(

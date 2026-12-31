@@ -14,7 +14,7 @@ import {
   useState,
 } from "react";
 import { Icon } from "../ui/Icon";
-import { type Match, type PageText, pageRects, selectionRange } from "./anchor";
+import { type Match, type PageText, pageRects, selectionRange, wholeLines } from "./anchor";
 import { ChosenFigure } from "./ChosenFigure";
 import { boxesOfRange, pointOfBoundary, rectsOfTextRange } from "./dom";
 import { LEAST_SIDE, objectAt, regionOf } from "./figures";
@@ -25,6 +25,12 @@ import { loadPdfjs } from "./pdf";
 import type { Annotation, DetectedObject, PageActions, Pending, Tool } from "./types";
 import { useFigureName, useObjectName } from "./useFigureName";
 import { usePageColours } from "./usePageColours";
+
+/** Where a mark is drawn: its lines, or the box of its figure. */
+const linesOf = (item: Annotation): readonly Rect[] => {
+  const rects = item.anchor.rects as unknown as readonly Rect[];
+  return isRegion(item) ? rects : wholeLines(rects);
+};
 
 export interface PageInfo {
   readonly text: PageText;
@@ -288,9 +294,7 @@ export const PdfPage = memo(function PdfPage({
   };
 
   const annotationAt = (at: { x: number; y: number }) =>
-    annotations.find((item) =>
-      item.anchor.rects.some((rect) => contains(rect as unknown as Rect, at.x, at.y)),
-    );
+    annotations.find((item) => linesOf(item).some((rect) => contains(rect, at.x, at.y)));
   const onClick = (event: { target: EventTarget; clientX: number; clientY: number }) => {
     const selection = window.getSelection();
     if (boxed.current || (selection !== null && !selection.isCollapsed)) return;
@@ -457,7 +461,7 @@ export const PdfPage = memo(function PdfPage({
         </div>
         <div className="rd-marks">
           {annotations.map((item) =>
-            item.anchor.rects.map((rect, line) => (
+            linesOf(item).map((rect, line) => (
               <mark
                 // biome-ignore lint/suspicious/noArrayIndexKey: a text line can repeat on a page
                 key={`${item.id}-${line}`}
@@ -501,7 +505,7 @@ export const PdfPage = memo(function PdfPage({
           .filter((item) => item.kind === "note" && !isRegion(item))
           .map((item) => {
             // A passage that has a note carries its sign (ADR-0056 decision 4); the passage is what opens it.
-            const last = item.anchor.rects.at(-1);
+            const last = linesOf(item).at(-1);
             if (last === undefined) return null;
             return (
               <span

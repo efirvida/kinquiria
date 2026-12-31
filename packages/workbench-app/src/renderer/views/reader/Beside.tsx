@@ -43,9 +43,18 @@ export function useBeside<E extends HTMLElement>(under: Under) {
     );
     setSpot({ left, arrow: Math.max(12, Math.min(wide - 24, under.left - left + 16)) });
     if (gutter === null) return;
-    const below =
-      element.getBoundingClientRect().bottom - gutter.getBoundingClientRect().bottom + GAP;
-    if (below > 0) gutter.scrollTop += below;
+    const show = () => {
+      const card = element.getBoundingClientRect();
+      const seen = gutter.getBoundingClientRect();
+      const below = card.bottom - seen.bottom + GAP;
+      // Its head stays in sight when it is taller than what is seen.
+      if (below > 0) gutter.scrollTop += Math.min(below, Math.max(0, card.top - seen.top - GAP));
+    };
+    show();
+    // What it holds can come later, or grow as one writes in it.
+    const grown = new ResizeObserver(show);
+    grown.observe(element);
+    return () => grown.disconnect();
   }, [under.left, under.width]);
   return { box, arrow: spot.arrow, style: { left: spot.left, top: under.bottom + GAP } };
 }

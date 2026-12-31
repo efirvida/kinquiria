@@ -1,5 +1,5 @@
 /* The data behind a chart (chart-data.html). Loaded after files-viewers.css. Tokens only. */
-.cd-bar { display: flex; align-items: center; gap: var(--s-2); min-height: 36px; padding: 0 var(--s-3); border-bottom: 1px solid var(--border); background: var(--surface); }
+.cd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-height: 36px; padding: 0 var(--s-3); border-bottom: 1px solid var(--border); background: var(--surface); }
 .cd-bar .cd-where { margin-left: auto; font-size: var(--text-sm); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .cd-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: var(--s-5); overflow: auto; background: var(--sunken); }
 .cd-pic { width: min(100%, 900px); height: auto; max-height: 100%; border: 1px solid var(--border); background: var(--pdf-paper); color: var(--pdf-ink); font-family: var(--font-serif); }

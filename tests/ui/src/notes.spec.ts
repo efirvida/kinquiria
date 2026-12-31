@@ -105,6 +105,10 @@ test("the list is searched, filtered, sorted, and its columns are chosen", async
 
 test("the keys of the list: move, extend, open, rename and delete", async ({ page, app }) => {
   await open(page, app);
+  // N makes a note as soon as the page is open, with no row chosen.
+  await expect(page.getByRole("row").nth(1)).toBeVisible();
+  await page.keyboard.press("n");
+  await page.getByRole("dialog", { name: "New note" }).getByRole("button", { name: "Cancel" }).click();
   await row(page, SPECTRUM).focus();
   await page.keyboard.press("ArrowDown");
   await expect(row(page, RAINFLOW)).toBeFocused();

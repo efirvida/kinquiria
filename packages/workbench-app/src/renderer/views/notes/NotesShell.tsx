@@ -221,6 +221,21 @@ export function NotesShell({
       </p>
     );
 
+  // The key of the menu works from anywhere on the page of the list, and not only on a row of it.
+  const makeOne = useRef(desk.newNote);
+  makeOne.current = desk.newNote;
+  useEffect(() => {
+    if (page) return;
+    const key = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "n" || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.defaultPrevented || event.target !== window.document.body) return;
+      event.preventDefault();
+      makeOne.current();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [page]);
+
   return (
     <>
       <NotesSide

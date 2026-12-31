@@ -117,6 +117,27 @@ describe("tableOfPrinted", () => {
     assert.equal(tableOfPrinted(rows("B1"), [rule(118), rule(136), rule(218)])?.spans, undefined);
   });
 
+  it("reads a name printed on two lines, with its values at their middle, as one row", () => {
+    const table = tableOfPrinted(
+      [
+        ...row(["Group", "Species", "Slope"], 130),
+        ...row(["Eutheria", "730", "0.95"], 150),
+        ...words("Non-", 100, 168),
+        ...row(["", "404", "0.94"], 174),
+        ...words("Passeriformes", 100, 180),
+        ...row(["Passeriformes", "578", "0.86"], 198),
+      ],
+      [rule(118), rule(136), rule(204)],
+    );
+    assert.deepEqual(table?.rows, [
+      ["Group", "Species", "Slope"],
+      ["Eutheria", "730", "0.95"],
+      ["Non-Passeriformes", "404", "0.94"],
+      ["Passeriformes", "578", "0.86"],
+    ]);
+    assert.equal(table?.spans, undefined);
+  });
+
   it("counts the rows of a name by its middle, one after the other, and marks none that does not fit", () => {
     const COUNT = 8;
     const named = (names: readonly (readonly [string, number])[]) =>

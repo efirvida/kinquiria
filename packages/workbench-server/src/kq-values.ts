@@ -47,6 +47,9 @@ const texNumber = (value: string): string =>
 
 /** What every ledger record carries for its own bookkeeping: not values of the study. */
 const BOOKKEEPING = new Set(["schemaVersion", "kind", "id", "canonicalHash"]);
+/** What says how the study is held together, and what was looked at: records with nothing to print. */
+const ABOUT_OTHERS = new Set(["evidence-link", "check", "problem", "problem-link"]);
+const HASH = /^sha256:[0-9a-f]{64}$/;
 const MAX_VALUES = 500;
 const MAX_DEPTH = 4;
 
@@ -55,6 +58,7 @@ function scalarPaths(content: unknown, prefix: string, depth: number, out: strin
   for (const [name, value] of Object.entries(content)) {
     if (prefix === "" && BOOKKEEPING.has(name)) continue;
     const path = prefix === "" ? name : `${prefix}.${name}`;
+    if (typeof value === "string" && HASH.test(value)) continue;
     if (value === null || ["string", "number", "boolean"].includes(typeof value)) out.push(path);
     else if (depth < MAX_DEPTH) scalarPaths(value, path, depth + 1, out);
   }
@@ -62,9 +66,10 @@ function scalarPaths(content: unknown, prefix: string, depth: number, out: strin
 
 /**
  * What there is to print of a record: every scalar of a claim or a run; of a number of a kept table, the number and what its table says beside it;
- * of a kept figure or table, nothing, since its title and its hash are not values (ADR-0084).
+ * of a kept figure or table, nothing, since its title and its hash are not values (ADR-0084); of evidence, checks and open problems, nothing.
  */
 function fieldsOf(kind: string, content: unknown): string[] {
+  if (ABOUT_OTHERS.has(kind)) return [];
   const { type } = content as Partial<OwnValue>;
   if (kind === "artifact" && type !== undefined) {
     if (type === "value")
@@ -91,7 +96,7 @@ export interface ListedValue {
 }
 
 /**
- * Every scalar field of every admitted entity, resolved by the rule the build uses (`resolveValue`, the first library that
+ * What there is to print of every admitted entity, resolved by the rule the build uses (`resolveValue`, the first library that
  * has the entity), so that a value and its reason are the ones `\kqvalue` would give. The names of the fields of a drifted
  * entity are read from its live file (names only: no value is read from drifted bytes). At most MAX_VALUES values.
  */

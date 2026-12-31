@@ -1,14 +1,36 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /** How many changes can be taken back. */
 const MOST = 200;
 
-/** The changes of a file that a viewer works on as a whole, to go back and forward again. `now`: the text as it is. */
-export function usePast(now: () => string, write: (text: string) => void) {
+interface Changes {
+  readonly past: string[];
+  readonly ahead: string[];
+  /** The text when the file was left. */
+  readonly text: string;
+}
+/** The changes of each file that was left, until the window closes. */
+const left = new Map<string, Changes>();
+
+/**
+ * The changes of a file that a viewer works on as a whole, to go back and forward again. `now`: the text as it is. `path` names the
+ * file: who goes to another tab and returns can still go back, unless something else changed the file meanwhile.
+ */
+export function usePast(path: string, now: () => string, write: (text: string) => void) {
   const latest = useRef({ now, write });
   latest.current = { now, write };
-  const past = useRef<string[]>([]);
-  const ahead = useRef<string[]>([]);
+  const [was] = useState(() => {
+    const known = left.get(path);
+    return known?.text === now() ? known : undefined;
+  });
+  const past = useRef<string[]>(was?.past ?? []);
+  const ahead = useRef<string[]>(was?.ahead ?? []);
+  useEffect(
+    () => () => {
+      left.set(path, { past: past.current, ahead: ahead.current, text: latest.current.now() });
+    },
+    [path],
+  );
   /** `joined`: it goes on with the change before (a drag, a word being typed), and is undone with it. */
   const change = useCallback((next: string, joined = false) => {
     if (!joined) {

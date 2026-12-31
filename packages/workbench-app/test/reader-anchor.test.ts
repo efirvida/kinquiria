@@ -9,6 +9,7 @@ import {
   pageRects,
   selectionRange,
   shortName,
+  wholeLines,
 } from "../src/renderer/pdf/anchor.ts";
 
 const items = [
@@ -108,4 +109,34 @@ test("a PDF's short name is the first author's family name and the year, else it
   );
   assert.equal(shortName(undefined, { name: "okonkwo-2019.pdf" }), "okonkwo-2019");
   assert.equal(shortName(undefined, {}), "PDF");
+});
+
+test("an exponent is one line with its base, and does not cut the mark in two", () => {
+  const at = { left: 0, top: 0 };
+  const line = (x: number, top: number, width: number) => ({ left: x, top, width, height: 12 });
+  const raised = (x: number, top: number, width: number) => ({ left: x, top, width, height: 7 });
+  const twoLines = [
+    line(10, 100, 60),
+    raised(70, 96, 5),
+    raised(75, 96, 12),
+    line(87, 100, 100),
+    line(10, 114, 90),
+  ];
+  const whole = [
+    [10, 100, 177, 12],
+    [10, 114, 90, 12],
+  ];
+  assert.deepEqual(pageRects(twoLines, at, 1), whole);
+  // The pieces that a mark of before was kept in are drawn as its lines.
+  assert.deepEqual(wholeLines(twoLines.map((b) => [b.left, b.top, b.width, b.height])), whole);
+});
+
+test("a large first letter and another column stay apart from the lines beside them", () => {
+  const drop = [10, 100, 30, 40] as const;
+  const lines = [
+    [41, 100, 200, 12],
+    [41, 114, 200, 12],
+  ] as const;
+  assert.equal(wholeLines([drop, ...lines]).length, 3);
+  assert.equal(wholeLines([lines[0], [260, 103, 200, 12]]).length, 2);
 });

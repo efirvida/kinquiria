@@ -295,6 +295,31 @@ test("no references: every type answers an empty list", () =>
     assert.deepEqual((await rows(h, "passage")).passages, []);
   }));
 
+test("the values to insert are those of the study: links, checks, problems and hashes of files are not offered", () =>
+  withHarness(async (h) => {
+    const { path } = await h.call("library.libraries", {});
+    const root = path.find((one) => one.root !== undefined)?.root;
+    assert.ok(root, "a library with a root");
+    const other = (kind: string, id: string) => ({
+      kind,
+      id,
+      dir: `${kind}s`,
+      fields: { statement: "What is said", relation: "supports" },
+    });
+    await admit(root, [
+      run("R-0001", { mean: 4.25, input: `sha256:${"a".repeat(64)}` }),
+      other("evidence-link", "E-0001"),
+      other("check", "K-0001"),
+      other("problem", "OP-0001"),
+      other("problem-link", "OL-0001"),
+    ]);
+    const { values } = await rows(h, "value");
+    assert.deepEqual(
+      values.map(({ entity, field }) => `${entity}/${field}`),
+      ["R-0001/result.mean"],
+    );
+  }));
+
 test("definitions: the build's scan says a kq macro is used and whether the definitions are input, through the files it inputs", () =>
   withHarness(async (h) => {
     const main = h.fixture.manuscript;

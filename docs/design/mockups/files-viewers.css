@@ -95,7 +95,7 @@
 .drawn-under { position: absolute; left: var(--s-2); bottom: var(--s-2); margin: 0; padding: 2px var(--s-2); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-size: var(--text-sm); pointer-events: none; }
 .drawn-view[hidden] { display: none; } .drawn-view div.stage-3d { position: relative; } .drawn-foot .drawn-model { width: 72px; }
 .drawn-ramp { margin: 0 6px; vertical-align: middle; }
-.data-tree { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); width: 240px; padding: var(--s-3); border-right: 1px solid var(--border); overflow: auto; }
+.data-tree { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); width: min(240px, 40%); padding: var(--s-3); border-right: 1px solid var(--border); overflow: auto; }
 .data-tree .btn { width: 100%; justify-content: flex-start; } .data-tree .btn[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }
 
 /* A data package of somebody else (ADR-0106): the page of the check, with what it says of itself above. */

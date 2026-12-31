@@ -209,32 +209,67 @@ export function pageRects(
   page: { left: number; top: number },
   scale: number,
 ): Rect[] {
-  const points = boxes
-    .filter((box) => box.width > 0.5 && box.height > 0.5)
-    .map((box) => ({
-      x: (box.left - page.left) / scale,
-      y: (box.top - page.top) / scale,
-      w: box.width / scale,
-      h: box.height / scale,
-    }))
-    .sort((a, b) => a.y - b.y || a.x - b.x);
-  const lines: { x: number; y: number; w: number; h: number }[] = [];
-  for (const piece of points) {
-    const last = lines.at(-1);
-    const sameLine =
-      last !== undefined &&
-      Math.abs(last.y + last.h / 2 - (piece.y + piece.h / 2)) < Math.min(last.h, piece.h) / 2;
-    if (last !== undefined && sameLine && piece.x <= last.x + last.w + 2) {
-      const right = Math.max(last.x + last.w, piece.x + piece.w);
-      const top = Math.min(last.y, piece.y);
-      const bottom = Math.max(last.y + last.h, piece.y + piece.h);
-      last.x = Math.min(last.x, piece.x);
-      last.w = right - last.x;
-      last.y = top;
-      last.h = bottom - top;
-    } else lines.push({ ...piece });
+  return wholeLines(
+    boxes
+      .filter((box) => box.width > 0.5 && box.height > 0.5)
+      .map(
+        (box) =>
+          [
+            (box.left - page.left) / scale,
+            (box.top - page.top) / scale,
+            box.width / scale,
+            box.height / scale,
+          ] as const,
+      )
+      .sort((a, b) => a[1] - b[1] || a[0] - b[0]),
+  );
+}
+
+/** How far apart two pieces of one line may be, in points. */
+const TOUCH = 2;
+/** What is this much lower than its neighbour is a raised or a lowered figure of it, when it is also narrower. */
+const SMALL = 0.8;
+
+/** Two pieces of one line as one, or undefined when they are not of one line. */
+function joined(a: Rect, b: Rect): Rect | undefined {
+  const [ax, ay, aw, ah] = a;
+  const [bx, by, bw, bh] = b;
+  if (Math.max(ax, bx) - Math.min(ax + aw, bx + bw) > TOUCH) return undefined;
+  const x = Math.min(ax, bx);
+  const w = Math.max(ax + aw, bx + bw) - x;
+  const least = Math.min(ah, bh);
+  const alike = least >= SMALL * Math.max(ah, bh);
+  if (alike && Math.abs(ay + ah / 2 - (by + bh / 2)) < least / 2) {
+    const y = Math.min(ay, by);
+    return [x, y, w, Math.max(ay + ah, by + bh) - y];
   }
-  return lines.map(({ x, y, w, h }) => [x, y, w, h] as const);
+  const [line, figure] = ah > bh ? [a, b] : [b, a];
+  const shared = Math.min(ay + ah, by + bh) - Math.max(ay, by);
+  const raised = !alike && figure[2] < line[2] && shared > least / 4;
+  // The band of the line is kept: one that grew with each exponent would run over the line above.
+  return raised ? [x, line[1], w, line[3]] : undefined;
+}
+
+/**
+ * The rectangles of a passage, one for each line. An exponent is drawn above its line, so it comes as a piece apart that
+ * cuts the line in two; here they are one again, in marks that were kept in pieces too.
+ */
+export function wholeLines(rects: readonly Rect[]): Rect[] {
+  const lines: Rect[] = [];
+  const left = [...rects];
+  while (left.length > 0) {
+    let line = left.shift() as Rect;
+    for (let at = 0; at < left.length; at++) {
+      const both = joined(line, left[at] as Rect);
+      if (both === undefined) continue;
+      line = both;
+      left.splice(at, 1);
+      // What did not touch it before can touch it now.
+      at = -1;
+    }
+    lines.push(line);
+  }
+  return lines;
 }
 
 /** The first words of a text, for a name that does not need the whole note. */

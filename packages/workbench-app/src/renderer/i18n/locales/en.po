@@ -26504,8 +26504,8 @@ msgid "Select a claim to see its evidence and its checks."
 msgstr "Select a claim to see its evidence and its checks."
 
 #: src/renderer/viewers/manuscript/Details.tsx
-msgid "Select a claim, a value, a citation or a figure in the text to see it here."
-msgstr "Select a claim, a value, a citation or a figure in the text to see it here."
+msgid "Select a claim, a value or a citation in the text to see it here."
+msgstr "Select a claim, a value or a citation in the text to see it here."
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Select a document to see it here."

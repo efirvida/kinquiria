@@ -238,7 +238,11 @@ export function TablePage({
     return (
       <div
         className="stage-foot meta"
-        style={{ padding: "var(--s-1) var(--s-3)", borderTop: "1px solid var(--border)" }}
+        style={{
+          padding: "var(--s-1) var(--s-3)",
+          borderTop: "1px solid var(--border)",
+          flexWrap: "wrap",
+        }}
       >
         <span className="tnum">{t`Rows ${fromRow} to ${toRow} of ${rows}`}</span>
         <Turn

@@ -1343,6 +1343,7 @@ export function Reader({
           ) : (
             <ReaderPages
               doc={opening.pdf.doc}
+              place={key}
               pages={opening.pdf.pages}
               name={title}
               zoom={zoom}

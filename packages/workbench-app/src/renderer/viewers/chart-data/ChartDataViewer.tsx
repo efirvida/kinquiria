@@ -193,10 +193,18 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   const latest = useRef({ chart, document });
   latest.current = { chart, document };
   const past = usePast(
+    document.path,
     () => serializeChart(latest.current.chart),
     (text) => {
+      const next = parseChart(text);
+      if ("problem" in next) return;
+      // Which table was written last is not undone with the chart: the table is still there.
+      const { table: written } = latest.current.chart;
+      const { table: _, ...rest } = next;
       setSaved(undefined);
-      latest.current.document.setText(text);
+      latest.current.document.setText(
+        serializeChart(written === undefined ? rest : { ...rest, table: written }),
+      );
     },
   );
   const { change: write } = past;

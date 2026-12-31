@@ -490,9 +490,7 @@ export function Details({
         <div className="fx-empty">
           <Icon name="target" />
           <p>
-            <Trans>
-              Select a claim, a value, a citation or a figure in the text to see it here.
-            </Trans>
+            <Trans>Select a claim, a value or a citation in the text to see it here.</Trans>
           </p>
         </div>
       );

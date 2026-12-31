@@ -74,8 +74,15 @@
 @container reader (max-width: 759px) {
   .rd-toc { position: absolute; inset: 0 auto 0 0; z-index: 7; width: min(280px, 85%); box-shadow: var(--shadow-float); }
 }
-@container reader (max-width: 679px) {
+@container reader (max-width: 739px) {
   .rd-toc-btn > span { display: none; }
+}
+/* Narrower still, as beside another file, the tools are their pictures: the name stays for who listens and in the tip. */
+@container reader (max-width: 679px) {
+  .rd-toolbar .seg button { gap: 0; font-size: 0; }
+}
+@container reader (max-width: 489px) {
+  .rd-toolbar { flex-wrap: wrap; height: auto; padding-block: var(--s-1); }
 }
 
 /* Notes tab. The list groups what is on one passage. */

@@ -232,6 +232,14 @@ test("reader: pages run one after another; the page number follows the scroll an
   await more(page, "Next page");
   await expect(number).toHaveValue("2");
 
+  // Who looks at another tab and comes back is on the page that was being read.
+  const views = page.getByRole("tablist", { name: "Library views" });
+  await views.getByRole("tab", { name: "Bibliometrics" }).click();
+  await expect(gutter).toHaveCount(0);
+  await views.getByRole("tab", { name: /^okonkwo-2019/ }).click();
+  await expect(pageText(page, 2)).toBeVisible();
+  await expect(number).toHaveValue("2");
+
   // Zoom keeps the page in view; the tool survives the page change.
   await zoom(page, "Zoom in");
   await expect(number).toHaveValue("2");

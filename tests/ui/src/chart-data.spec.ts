@@ -337,6 +337,35 @@ test("a table that somebody changed is left as it is until the person says so", 
   expect(readFileSync(join(app.fixture.projectDir, TABLE), "utf8")).not.toContain("mine,1,2");
 });
 
+test("what is taken back after the table was written is written too, also when another file was looked at meanwhile", async ({ page, app }) => {
+  writeChart(app);
+  writeFileSync(join(app.fixture.projectDir, "other.md"), "# Other\n");
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  const save = async () => {
+    await button(page, "Save as CSV").click();
+    await button(page, "Open the table").waitFor();
+  };
+  await save();
+  const rows = table(app).length;
+  const steps = page.getByRole("group", { name: "Steps" });
+  await steps.getByRole("button", { name: "Series" }).click();
+  await button(page, "Delete points and lines").click();
+  const [n, s] = TOUGHENED[4]!;
+  await click(page, px(n), py(s));
+  await button(page, "Next: data").click();
+  await save();
+  expect(table(app)).toHaveLength(rows - 1);
+
+  await openFiles(page, "other.md");
+  await openFiles(page, CHART_PATH);
+  await picture(page).focus();
+  await page.keyboard.press("Control+z");
+  await save();
+  await expect(page.getByText(/was changed by somebody after it was written/)).toHaveCount(0);
+  expect(table(app)).toHaveLength(rows);
+});
+
 test("an image of the project becomes a chart from its menu", async ({ page, app }) => {
   mkdirSync(join(app.fixture.projectDir, "figures"), { recursive: true });
   writeFileSync(join(app.fixture.projectDir, "figures/plot.png"), chartPicture());

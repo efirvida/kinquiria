@@ -5,6 +5,7 @@
  * Coordinates are in points with y going down, as the reader has them.
  */
 import type { PrintedRule, PrintedText } from "./pdf-math.js";
+import { lineBreak } from "./pdf-text.js";
 
 /** A cell that covers others: they are after it in its row, or under it, and are empty. */
 export interface TableSpan {
@@ -174,6 +175,24 @@ function coveredBy(
 }
 
 /**
+ * The name of one row that is printed on two lines, with the values of the row at their middle: over and under them there is only that
+ * name. A row of one value more does not tell: it can be the value of two rows.
+ */
+function nameAround(
+  over: readonly string[],
+  own: readonly string[],
+  under: readonly string[],
+): { readonly column: number; readonly text: string } | undefined {
+  const filled = (cells: readonly string[]) =>
+    cells.flatMap((text, column) => (text === "" ? [] : [column]));
+  const [column, ...others] = filled(over);
+  if (column === undefined || others.length > 0 || filled(own).length < 2) return undefined;
+  if (String(filled(under)) !== String(column)) return undefined;
+  const [first, second] = [over[column] ?? "", under[column] ?? ""];
+  return { column, text: `${first}${lineBreak(first, second)}${second}` };
+}
+
+/**
  * The lines without those that stand between two rows: the name of several rows, printed at their middle, goes to the row over it.
  * `names` has the columns of a row where such a name was found.
  */
@@ -181,7 +200,9 @@ function namesOfRows(lines: readonly Line[], cells: readonly (readonly string[])
   const gaps = lines.slice(1).map(({ y }, at) => y - (lines[at] as Line).y);
   const usual = Math.max(0, ...gaps);
   const kept: { y: number; cells: string[]; names: number[] }[] = [];
+  let ended = -1;
   lines.forEach((line, at) => {
+    if (at <= ended) return;
     const own = cells[at] ?? [];
     const before = kept.at(-1);
     const after = cells[at + 1];
@@ -192,7 +213,11 @@ function namesOfRows(lines: readonly Line[], cells: readonly (readonly string[])
       (gaps[at - 1] ?? usual) < usual * 0.75 &&
       (gaps[at] ?? usual) < usual * 0.75 &&
       filled.every((column) => before.cells[column] === "" && after[column] === "");
-    if (!between) kept.push({ y: line.y, cells: [...own], names: [] });
+    const wrapped = between ? nameAround(before.cells, own, after) : undefined;
+    if (before !== undefined && wrapped !== undefined) {
+      before.cells = own.map((text, column) => (column === wrapped.column ? wrapped.text : text));
+      ended = at + 1;
+    } else if (!between) kept.push({ y: line.y, cells: [...own], names: [] });
     else
       for (const column of filled) {
         before.cells[column] = own[column] ?? "";

@@ -84,6 +84,7 @@ function Figure({ figure, document, host }: ViewerProps & { figure: FigureFile }
   const latest = useRef({ figure, document });
   latest.current = { figure, document };
   const past = usePast(
+    document.path,
     () => serializeFigure(latest.current.figure),
     (text) => {
       const next = parseFigure(text);
