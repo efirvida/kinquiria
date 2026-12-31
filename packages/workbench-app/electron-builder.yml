@@ -89,9 +89,9 @@ mac:
     - "!**/node_modules/onnxruntime-node/bin/napi-v6/{linux,win32}/**"
     - "!**/node_modules/@earendil-works/pi-tui/native/{linux,win32}/**"
     - "!**/node_modules/@anthropic-ai/sandbox-runtime/vendor/seccomp/**"
+  # The processor is said by the command: `package:mac` for Apple's, `package:mac-intel` for Intel's.
   target:
     - target: dmg
-      arch: [arm64]
   icon: assets/icon.png
   category: public.app-category.education
   # Signed with no identity: Apple's processors start nothing without a signature, and the one of a developer is not here yet.

@@ -7,6 +7,9 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
 
 ## [Unreleased]
 
+- A package for Macs with an Intel processor, beside the one for Apple's processors. Like it, it is not signed.
+- The notes of each version say why Windows and macOS warn about a program that is not signed, and what to do.
+
 ## [0.1.0] - 2026-12-31
 
 The first version that can be downloaded: an AppImage for Linux.

@@ -24,6 +24,10 @@ jobs:
             package: mac
             program: mac-arm64/Kinquiria.app/Contents/MacOS/Kinquiria
             installer: "*.dmg"
+          - system: macos-15-intel
+            package: mac-intel
+            program: mac/Kinquiria.app/Contents/MacOS/Kinquiria
+            installer: "*.dmg"
     steps:
       - name: Keep the ends of the lines as they are written
         run: git config --global core.autocrlf false

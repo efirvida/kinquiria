@@ -18,7 +18,8 @@
     "package:linux": "pnpm build && electron-builder --config electron-builder.yml --linux --x64 --publish never",
     "package:linux:dir": "pnpm build && electron-builder --config electron-builder.yml --linux --x64 --dir --publish never",
     "package:windows": "pnpm build && electron-builder --config electron-builder.yml --win --x64 --publish never",
-    "package:mac": "pnpm build && electron-builder --config electron-builder.yml --mac --arm64 --publish never"
+    "package:mac": "pnpm build && electron-builder --config electron-builder.yml --mac --arm64 --publish never",
+    "package:mac-intel": "pnpm build && electron-builder --config electron-builder.yml --mac --x64 --publish never"
   },
   "engines": {
     "node": ">=22.19.0"

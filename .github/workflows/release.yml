@@ -53,6 +53,10 @@ jobs:
           - system: macos-latest
             package: mac
             installer: "*.dmg"
+          # A Mac with an Intel processor: built on one, so that the native libraries are its own.
+          - system: macos-15-intel
+            package: mac-intel
+            installer: "*.dmg"
     steps:
       - name: Keep the ends of the lines as they are written
         run: git config --global core.autocrlf false
@@ -90,6 +94,7 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md > notes.md
           test -s notes.md || echo "See CHANGELOG.md." > notes.md
+          cat docs/release-install.md >> notes.md
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
