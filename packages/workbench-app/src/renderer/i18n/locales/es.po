@@ -29,7 +29,7 @@ msgstr ", sin comprobar en el registro"
 
 #: src/renderer/views/settings/Memory.tsx
 msgid ". Replaced by “{by}”"
-msgstr ". Reemplazado por «{by}»"
+msgstr ". Reemplazado por “{by}”"
 
 #: src/renderer/views/agent/Conversation.tsx
 msgid ". Support not checked."
@@ -41,7 +41,7 @@ msgstr ". Hay más: solo se leyeron las primeras {all}"
 
 #: src/renderer/views/files/FileViewer.tsx
 msgid ".{ext} files should open in “{missing}”, which is not installed. This one opened as {opened}."
-msgstr "Los archivos .{ext} deberían abrirse en «{missing}», que no está instalado. Este se ha abierto como {opened}."
+msgstr "Los archivos .{ext} deberían abrirse en “{missing}”, que no está instalado. Este se ha abierto como {opened}."
 
 #. placeholder {0}: isoDay(joined.at)
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -55,7 +55,7 @@ msgstr "· solo lectura"
 #. placeholder {0}: taken.name
 #: src/renderer/views/settings/KeyboardSettings.tsx
 msgid "“{0}” uses them. Change those first, or press others."
-msgstr "Las usa «{0}». Cambia antes esas, o pulsa otras."
+msgstr "Las usa “{0}”. Cambia antes esas, o pulsa otras."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "\"{form}\" is already a keyword of this reference"
@@ -67,7 +67,7 @@ msgstr "\"{form}\" no es una palabra clave de la biblioteca {id}"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "“{id}” has nothing to put in its place: {reason}"
-msgstr "«{id}» no tiene nada que poner en su lugar: {reason}"
+msgstr "“{id}” no tiene nada que poner en su lugar: {reason}"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "\"{keyword}\" already exists"
@@ -83,31 +83,31 @@ msgstr "“{main}” ya no está en el proyecto"
 
 #: src/renderer/views/files/newEntry.ts
 msgid "“{name}” already exists in {dir}/."
-msgstr "«{name}» ya existe en {dir}/."
+msgstr "“{name}” ya existe en {dir}/."
 
 #: src/renderer/views/files/newEntry.ts
 msgid "“{name}” already exists in the project."
-msgstr "«{name}» ya existe en el proyecto."
+msgstr "“{name}” ya existe en el proyecto."
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "“{name}” ends now, and its machine is given back. What it had written is lost. Your other machines are not touched."
-msgstr "«{name}» termina ahora y su máquina se devuelve. Lo que había escrito se pierde. Tus otras máquinas no se tocan."
+msgstr "“{name}” termina ahora y su máquina se devuelve. Lo que había escrito se pierde. Tus otras máquinas no se tocan."
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "“{name}” ends on {computer} now. What it had written stays there. Your other jobs are not touched."
-msgstr "«{name}» termina ahora en {computer}. Lo que había escrito se queda allí. Tus otros trabajos no se tocan."
+msgstr "“{name}” termina ahora en {computer}. Lo que había escrito se queda allí. Tus otros trabajos no se tocan."
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "“{name}” is forgotten here."
-msgstr "«{name}» se olvida aquí."
+msgstr "“{name}” se olvida aquí."
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "“{name}” is forgotten, and the copies that the application keeps of its files are deleted."
-msgstr "«{name}» se olvida, y se borran las copias de sus archivos que guarda la aplicación."
+msgstr "“{name}” se olvida, y se borran las copias de sus archivos que guarda la aplicación."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "“{name}” is not the name of a module."
-msgstr "«{name}» no es el nombre de un módulo."
+msgstr "“{name}” no es el nombre de un módulo."
 
 #: src/renderer/views/analysis/useJobsAsk.tsx
 msgid "“{name}” is stopped when the project closes. It has a few seconds to save what it has, and what it had written is kept."
@@ -119,19 +119,19 @@ msgstr "“{odd}” no puede ir en el archivo: otros ordenadores no admiten su n
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "“{path}” brings itself in"
-msgstr "«{path}» se incluye a sí mismo"
+msgstr "“{path}” se incluye a sí mismo"
 
 #: src/renderer/views/notes/NoteDetails.tsx
 msgid "“{tag}” is no longer in your vocabulary, so it is a plain tag now."
-msgstr "«{tag}» ya no está en tu vocabulario, así que ahora es una etiqueta corriente."
+msgstr "“{tag}” ya no está en tu vocabulario, así que ahora es una etiqueta corriente."
 
 #: src/renderer/views/notes/NoteDetails.tsx
 msgid "“{tag}” is now called “{word}” in your vocabulary."
-msgstr "«{tag}» ahora se llama «{word}» en tu vocabulario."
+msgstr "“{tag}” ahora se llama “{word}” en tu vocabulario."
 
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "“{title}” cannot be deleted while something rests on it. Remove it there first."
-msgstr "«{title}» no se puede eliminar mientras algo se apoye en ella. Quítala antes de ahí."
+msgstr "“{title}” no se puede eliminar mientras algo se apoye en ella. Quítala antes de ahí."
 
 #: src/renderer/views/library/review-queue.ts
 msgid "“{word}” is another name of it, in {references, plural, one {# reference} other {# references}}."
@@ -143,7 +143,7 @@ msgstr "“{words}”: escribe <0>{fix}</0>"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "“and” is applied before “or”."
-msgstr "«y» se aplica antes que «o»."
+msgstr "“y” se aplica antes que “o”."
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "({effective} px on screen)"
@@ -2159,7 +2159,7 @@ msgstr "{count, plural, one {Eliminar # recordatorio} other {Eliminar # recordat
 
 #: src/renderer/viewers/manuscript/invariants.ts
 msgid "{count, plural, one {it repeats # word of “{title}”} other {it repeats # words of “{title}”}}"
-msgstr "{count, plural, one {repite # palabra de «{title}»} other {repite # palabras de «{title}»}}"
+msgstr "{count, plural, one {repite # palabra de “{title}”} other {repite # palabras de “{title}”}}"
 
 #: src/renderer/views/settings/VoiceTexts.tsx
 msgid "{count, plural, one {Learn from # text} other {Learn from # texts}}"
@@ -3860,7 +3860,7 @@ msgstr "{pendingProposals, plural, one {# propuesta espera a una persona} other 
 
 #: src/renderer/views/agent/work-words.ts
 msgid "{place} for “{query}”"
-msgstr "{place}: «{query}»"
+msgstr "{place}: “{query}”"
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "{placed, plural, one {# found its place, {unplaced} did not.} other {# found their place, {unplaced} did not.}}"
@@ -5014,7 +5014,7 @@ msgstr "<0>Personas.</0> Un autor en una versión de una obra cuenta una vez, as
 #. placeholder {0}: dayOf(since)
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "<0>Planned</0> “{expects}”, in the <1>plan</1> since {0}"
-msgstr "<0>Planeada</0> «{expects}», en el <1>plan</1> desde el {0}"
+msgstr "<0>Planeada</0> “{expects}”, en el <1>plan</1> desde el {0}"
 
 #: src/renderer/views/files/FileViewer.tsx
 msgid "<0>Read only.</0> Files over 2 MB open for reading. All rows are here; you can order, filter, search and copy."
@@ -5059,7 +5059,7 @@ msgstr "<0>Qué la resolvería:</0> {0}"
 
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "<0>You asked for this:</0> “{asked}”. Checked: {changes}, and nothing else of the citations, numbers and formulas."
-msgstr "<0>Lo pediste:</0> «{asked}». Comprobado: {changes}, y nada más de las citas, los números y las fórmulas."
+msgstr "<0>Lo pediste:</0> “{asked}”. Comprobado: {changes}, y nada más de las citas, los números y las fórmulas."
 
 #: src/renderer/views/discover/Start.tsx
 msgid "0 is every work"
@@ -5231,7 +5231,7 @@ msgstr "Una afirmación…"
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "A colour theme of VS Code. There, the command “Developer: Generate Color Theme From Current Settings” writes the one you use."
-msgstr "Un tema de color de VS Code. Allí, la orden «Developer: Generate Color Theme From Current Settings» escribe el que usas."
+msgstr "Un tema de color de VS Code. Allí, la orden “Developer: Generate Color Theme From Current Settings” escribe el que usas."
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "A command of your own"
@@ -5433,7 +5433,7 @@ msgstr "Una línea de un color"
 
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 msgid "A line says “sorry”: this step is left without a proof."
-msgstr "Una línea dice «sorry»: ese paso está sin demostrar."
+msgstr "Una línea dice “sorry”: ese paso está sin demostrar."
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "A logarithmic axis has numbers above zero."
@@ -5475,7 +5475,7 @@ msgstr "Un espejo para los paquetes"
 
 #: src/renderer/views/files/newEntry.ts
 msgid "A name cannot contain “.” or “..”."
-msgstr "Un nombre no puede llevar «.» ni «..»."
+msgstr "Un nombre no puede llevar “.” ni “..”."
 
 #: src/renderer/views/files/newEntry.ts
 msgid "A name cannot contain /."
@@ -6148,15 +6148,15 @@ msgstr "Añadir “{0}”"
 #. placeholder {0}: note.tag
 #: src/renderer/views/notes/useNoteActions.tsx
 msgid "Add “{0}” to the vocabulary…"
-msgstr "Añadir «{0}» al vocabulario…"
+msgstr "Añadir “{0}” al vocabulario…"
 
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Add “{tag}” to the vocabulary?"
-msgstr "¿Añadir «{tag}» al vocabulario?"
+msgstr "¿Añadir “{tag}” al vocabulario?"
 
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "Add “{word}” to the dictionary"
-msgstr "Añadir «{word}» al diccionario"
+msgstr "Añadir “{word}” al diccionario"
 
 #. placeholder {0}: chosen.length
 #. placeholder {0}: pkg.name
@@ -7781,7 +7781,7 @@ msgstr "Preguntar al agente qué muestra"
 #. placeholder {0}: text.trim()
 #: src/renderer/shell/Palette.tsx
 msgid "Ask the agent: “{0}”"
-msgstr "Preguntar al agente: «{0}»"
+msgstr "Preguntar al agente: “{0}”"
 
 #: src/renderer/views/agent/Composer.tsx
 msgid "Ask your sources"
@@ -12191,7 +12191,7 @@ msgstr "Todos"
 
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Everyone who uses the library “{library}”"
-msgstr "Todos los que usan la biblioteca «{library}»"
+msgstr "Todos los que usan la biblioteca “{library}”"
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Everyone who uses this library sees the new name. The folder keeps its name."
@@ -13325,7 +13325,7 @@ msgstr "Para alguien con {PRODUCT_NAME}"
 
 #: src/renderer/views/settings/models.tsx
 msgid "For the kinds below that say “As any work”"
-msgstr "Para los tipos de abajo que dicen «Como cualquier trabajo»"
+msgstr "Para los tipos de abajo que dicen “Como cualquier trabajo”"
 
 #: src/renderer/views/computers/ComputersShell.tsx
 msgid "For work that takes days, or more memory than this computer has. You work in one of its folders as you do here, or you send it one script and the results come back tied to the code that made them."
@@ -13776,7 +13776,7 @@ msgstr "Volver"
 #. placeholder {0}: row.title
 #: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Go back to “{0}”?"
-msgstr "¿Volver a «{0}»?"
+msgstr "¿Volver a “{0}”?"
 
 #: src/renderer/views/settings/page.tsx
 msgid "Go back to {back}"
@@ -15151,7 +15151,7 @@ msgstr "¿Es esta obra?"
 
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "is linked from “{title}”"
-msgstr "está enlazada desde «{title}»"
+msgstr "está enlazada desde “{title}”"
 
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "is not empty"
@@ -15159,7 +15159,7 @@ msgstr "no está vacío"
 
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "is on the same thing as “{title}”"
-msgstr "es sobre lo mismo que «{title}»"
+msgstr "es sobre lo mismo que “{title}”"
 
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "is one of"
@@ -15514,7 +15514,7 @@ msgstr "No da puntos: se miden sobre la imagen."
 #. placeholder {0}: records.section
 #: src/renderer/viewers/manuscript/RecordsDialog.tsx
 msgid "It goes at the end of the section “{0}”, as a suggestion."
-msgstr "Va al final de la sección «{0}», como sugerencia."
+msgstr "Va al final de la sección “{0}”, como sugerencia."
 
 #: src/renderer/views/agent/Conversation.tsx
 msgid "It goes on in a new conversation from here. This one stays as it is, and so does what the agent changed in the project."
@@ -15541,7 +15541,7 @@ msgstr "Contiene {path}, que se conserva tal como llegó, así que no se ha elim
 
 #: src/renderer/ui/proof-words.ts
 msgid "It has a gap: a line says “sorry”"
-msgstr "Tiene un hueco: una línea dice «sorry»"
+msgstr "Tiene un hueco: una línea dice “sorry”"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "It has more than {most} files. Copy one of its folders."
@@ -15900,7 +15900,7 @@ msgstr "La supera"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "It printed: “{text}”"
-msgstr "Escribió: «{text}»"
+msgstr "Escribió: “{text}”"
 
 #: src/renderer/views/agent/SessionView.tsx
 msgid "It ran at {at} and found {found} works. The same search again will probably find the same, and it uses the model once more."
@@ -16091,7 +16091,7 @@ msgstr "Lleva {has}."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "it takes only words joined by “and”"
-msgstr "solo admite palabras unidas por «y»"
+msgstr "solo admite palabras unidas por “y”"
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "It takes several GB."
@@ -17092,7 +17092,7 @@ msgstr "LaTeX: {name}"
 
 #: src/renderer/viewers/shared/encodingRow.ts
 msgid "Latin 1 does not have “{missing}”, which is in this text."
-msgstr "Latin 1 no tiene «{missing}», que está en este texto."
+msgstr "Latin 1 no tiene “{missing}”, que está en este texto."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Latin 1 does not have the character “{missing}”: choose UTF-8 for this file"
@@ -17607,7 +17607,7 @@ msgstr "Enlaces que se actualizan"
 
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "links to “{title}”"
-msgstr "enlaza con «{title}»"
+msgstr "enlaza con “{title}”"
 
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Links to notes in maps"
@@ -20159,7 +20159,7 @@ msgstr "No hay guardada ninguna ejecución que hiciera estas imágenes, así que
 #. placeholder {0}: v("name")
 #: src/renderer/views/files/check/words.ts
 msgid "No section “{0}” was found"
-msgstr "No se encontró una sección «{0}»"
+msgstr "No se encontró una sección “{0}”"
 
 #: src/renderer/viewers/manuscript/Outline.tsx
 msgid "No sections in this file."
@@ -20172,7 +20172,7 @@ msgstr "Ninguna frase da un valor del proyecto, así que cada sección lleva el 
 #. placeholder {0}: text.trim()
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "No setting matches “{0}”."
-msgstr "Ningún ajuste coincide con «{0}»."
+msgstr "Ningún ajuste coincide con “{0}”."
 
 #: src/renderer/views/discover/Results.tsx
 msgid "No source answered, so this does not say that nothing exists."
@@ -20217,7 +20217,7 @@ msgstr "Sin corrector"
 #. placeholder {0}: v("name")
 #: src/renderer/views/files/check/words.ts
 msgid "No statement was found on “{0}”"
-msgstr "No se encontró una declaración sobre «{0}»"
+msgstr "No se encontró una declaración sobre “{0}”"
 
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "No subject could be read in this file. It has to be SKOS, or a table with a column for the name of each subject."
@@ -20320,7 +20320,7 @@ msgstr "No hay dos palabras clave que compartan {min} referencias. Baja el núme
 #. placeholder {0}: query.trim()
 #: src/renderer/views/analysis/Variables.tsx
 msgid "No variable matches “{0}”."
-msgstr "Ninguna variable coincide con «{0}»."
+msgstr "Ninguna variable coincide con “{0}”."
 
 #: src/renderer/views/analysis/Variables.tsx
 msgid "No variables yet. Run a block to make some."
@@ -21402,7 +21402,7 @@ msgstr "No se da nada de este proyecto a otro programa."
 
 #: src/renderer/shell/Palette.tsx
 msgid "Nothing in this project matches “{text}”."
-msgstr "Nada en este proyecto coincide con «{text}»."
+msgstr "Nada en este proyecto coincide con “{text}”."
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "Nothing is built until you choose a version."
@@ -21512,11 +21512,11 @@ msgstr "nada registrado"
 
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Nothing rests on “{title}”. It goes to the trash of this computer."
-msgstr "Nada se apoya en «{title}». Va a la papelera de este ordenador."
+msgstr "Nada se apoya en “{title}”. Va a la papelera de este ordenador."
 
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Nothing rests on “{title}”. This cannot be undone."
-msgstr "Nada se apoya en «{title}». Esto no se puede deshacer."
+msgstr "Nada se apoya en “{title}”. Esto no se puede deshacer."
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Nothing runs."
@@ -21930,7 +21930,7 @@ msgstr "Uno de los valores no es un número."
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "One on each line, as “Data availability”."
-msgstr "Una en cada línea, como «Disponibilidad de los datos»."
+msgstr "Una en cada línea, como “Disponibilidad de los datos”."
 
 #: src/renderer/views/settings/Project.tsx
 msgid "One on each line: units, names of samples, what must not be mixed."
@@ -21942,7 +21942,7 @@ msgstr "Uno en cada línea."
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "One on each line. “Discussion: 800” also limits its words."
-msgstr "Una en cada línea. «Discusión: 800» también limita sus palabras."
+msgstr "Una en cada línea. “Discusión: 800” también limita sus palabras."
 
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "One question that the study can answer."
@@ -24343,7 +24343,7 @@ msgstr "Referencia a una etiqueta…"
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Reference with its word: “figure 3”"
-msgstr "Referencia con su palabra: «figura 3»"
+msgstr "Referencia con su palabra: “figura 3”"
 
 #: src/renderer/i18n/start.ts
 #: src/renderer/views/agent/useMentions.ts
@@ -24401,7 +24401,7 @@ msgstr "No se ha buscado en las referencias. {0}"
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "References with their word: “figure 3”"
-msgstr "Referencias con su palabra: «figura 3»"
+msgstr "Referencias con su palabra: “figura 3”"
 
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "References you confirmed"
@@ -24808,7 +24808,7 @@ msgstr "Reemplazar por"
 
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "Replace with “{word}”"
-msgstr "Cambiar por «{word}»"
+msgstr "Cambiar por “{word}”"
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
@@ -26369,7 +26369,7 @@ msgstr "Sección"
 #. placeholder {0}: v("name")
 #: src/renderer/views/files/check/words.ts
 msgid "Section “{0}”: there"
-msgstr "Sección «{0}»: está"
+msgstr "Sección “{0}”: está"
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Section inside a section"
@@ -26588,7 +26588,7 @@ msgstr "Primero selecciona texto en el PDF"
 
 #: src/renderer/views/reader/Reader.tsx
 msgid "Select the new passage for “{subject}”."
-msgstr "Selecciona el pasaje nuevo de «{subject}»."
+msgstr "Selecciona el pasaje nuevo de “{subject}”."
 
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Select the notes first"
@@ -26977,19 +26977,19 @@ msgstr "Compartida con: {label}."
 
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "shares the keyword {words} with “{title}”"
-msgstr "comparte la palabra clave {words} con «{title}»"
+msgstr "comparte la palabra clave {words} con “{title}”"
 
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "shares the keywords {words} with “{title}”"
-msgstr "comparte las palabras clave {words} con «{title}»"
+msgstr "comparte las palabras clave {words} con “{title}”"
 
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "shares the tag {words} with “{title}”"
-msgstr "comparte la etiqueta {words} con «{title}»"
+msgstr "comparte la etiqueta {words} con “{title}”"
 
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "shares the tags {words} with “{title}”"
-msgstr "comparte las etiquetas {words} con «{title}»"
+msgstr "comparte las etiquetas {words} con “{title}”"
 
 #: src/renderer/views/notebook/FnHelp.tsx
 msgid "Shift+Tab again shows all of it. Esc closes it."
@@ -27748,7 +27748,7 @@ msgstr "Enunciado {label}"
 #. placeholder {0}: v("name")
 #: src/renderer/views/files/check/words.ts
 msgid "Statement on “{0}”: there"
-msgstr "Declaración sobre «{0}»: está"
+msgstr "Declaración sobre “{0}”: está"
 
 #: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/files/check/words.ts
@@ -28019,7 +28019,7 @@ msgstr "Sugerir de nuevo"
 
 #: src/renderer/views/map/MapShell.tsx
 msgid "Suggest connections"
-msgstr "Sugiere conexiones"
+msgstr "Sugerir conexiones"
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Suggest instead of editing"
@@ -30009,7 +30009,7 @@ msgstr "Se muestran las primeras {MAX_ROWS} filas de {total}."
 #. placeholder {0}: i18n.number(numbers.rows.length)
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "The first {MOST_NUMBERS} of {0}. Data as CSV has them all."
-msgstr "Las primeras {MOST_NUMBERS} de {0}. «Datos en CSV» las tiene todas."
+msgstr "Las primeras {MOST_NUMBERS} de {0}. “Datos en CSV” las tiene todas."
 
 #: src/renderer/views/discover/found.ts
 msgid "The first {read} were read"
@@ -30021,7 +30021,7 @@ msgstr "La primera que se guardó"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The first person is common: about {percent} of every hundred sentences say we or our."
-msgstr "La primera persona es habitual: unas {percent} de cada cien frases dicen «nosotros» o «nuestro»."
+msgstr "La primera persona es habitual: unas {percent} de cada cien frases dicen “nosotros” o “nuestro”."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The first person is hardly used."
@@ -30275,11 +30275,11 @@ msgstr "Las bibliotecas del proyecto cambiaron durante la exportación. Inténta
 
 #: src/renderer/shell/Palette.tsx
 msgid "The library “{name}” was not searched. Its folder holds another library."
-msgstr "No se ha buscado en la biblioteca «{name}». Su carpeta contiene otra biblioteca."
+msgstr "No se ha buscado en la biblioteca “{name}”. Su carpeta contiene otra biblioteca."
 
 #: src/renderer/shell/Palette.tsx
 msgid "The library “{name}” was not searched. Its folder was not found."
-msgstr "No se ha buscado en la biblioteca «{name}». No se encuentra su carpeta."
+msgstr "No se ha buscado en la biblioteca “{name}”. No se encuentra su carpeta."
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "The library and its folder stay as they are. Other projects keep using it."
@@ -30371,7 +30371,7 @@ msgstr "el manuscrito cambió mientras tanto: inténtalo de nuevo"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The manuscript has a section “{title}” already."
-msgstr "El manuscrito ya tiene una sección «{title}»."
+msgstr "El manuscrito ya tiene una sección “{title}”."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the manuscript is too long to be read at once"
@@ -30501,7 +30501,7 @@ msgstr "Los nodos que necesita están reservados o fuera de servicio."
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "The note “{title}” was made."
-msgstr "Se creó la nota «{title}»."
+msgstr "Se creó la nota “{title}”."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The note cannot be written: {problems}"
@@ -30679,7 +30679,7 @@ msgstr "No se buscó el pasaje."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The passage: “{quote}”"
-msgstr "El pasaje: «{quote}»"
+msgstr "El pasaje: “{quote}”"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "The passages of {id} were looked for again."
@@ -31117,7 +31117,7 @@ msgstr "El resultado es demasiado grande; acota la selección o pide una página
 #. placeholder {0}: note.file
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "The review copy is in <0>{0}</0>. This version is kept as “Sent for review”."
-msgstr "La copia para revisar está en <0>{0}</0>. Esta versión se guarda como «Enviada a revisión»."
+msgstr "La copia para revisar está en <0>{0}</0>. Esta versión se guarda como “Enviada a revisión”."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The review has already started."
@@ -32351,7 +32351,7 @@ msgstr "Esperan en Biblioteca, en Documentos por revisar. El archivo no cambia."
 
 #: src/renderer/views/files/check/words.ts
 msgid "They were never looked up. In the Library, “Complete this library” looks them up."
-msgstr "Nunca se consultaron. En la Biblioteca, «Completar esta biblioteca» las consulta."
+msgstr "Nunca se consultaron. En la Biblioteca, “Completar esta biblioteca” las consulta."
 
 #: src/renderer/setup/SetupGuide.tsx
 msgid "They work on this computer, without the network. You can also add them later."
@@ -34044,7 +34044,7 @@ msgstr "Uso de este mes"
 
 #: src/renderer/views/notes/NoteDetails.tsx
 msgid "Use “{word}”"
-msgstr "Usar «{word}»"
+msgstr "Usar “{word}”"
 
 #. placeholder {0}: program.replace(/-[0-9a-f]{6}$/, "")
 #: src/renderer/views/settings/Permissions.tsx
@@ -36690,7 +36690,7 @@ msgstr "Tu vocabulario"
 
 #: src/renderer/views/notes/NoteDetails.tsx
 msgid "Your vocabulary has “{word}”."
-msgstr "Tu vocabulario tiene «{word}»."
+msgstr "Tu vocabulario tiene “{word}”."
 
 #: src/renderer/views/settings/VoiceTexts.tsx
 msgid "Yours count first: leave them out to write in the manner of this journal."
