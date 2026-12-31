@@ -4,6 +4,7 @@ import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { listOf } from "../../i18n/list";
 import { resultsHref } from "../../route";
+import { useHasModel } from "../../ui/AgentModel";
 import { isoDay } from "../../ui/day";
 import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
@@ -248,7 +249,10 @@ function ProtocolForm({
     ({ keyState }) => keyState !== "missing",
   );
   const [name, setName] = useState("");
-  const [draft, setDraft] = useState<Protocol>(review?.protocol ?? EMPTY_PROTOCOL);
+  const [written, setDraft] = useState<Protocol>(review?.protocol ?? EMPTY_PROTOCOL);
+  // With no model there is no second reader to choose; a protocol that already has one goes on saying so.
+  const reads = useHasModel() || review?.protocol.readers === "agent";
+  const draft: Protocol = reads ? written : { ...written, readers: "one" };
   // Until the person chooses: the first source, as the mockup draws it.
   const [chosen, setChosen] = useState<readonly string[]>();
   const [more, setMore] = useState({ include: "", exclude: "", field: "" });
@@ -433,12 +437,12 @@ function ProtocolForm({
           }
         >
           <option value="one">{readers.one}</option>
-          <option value="agent">{readers.agent}</option>
+          {reads && <option value="agent">{readers.agent}</option>}
           <option value="two" disabled>
             {t`${readers.two} (needs a second person in the project)`}
           </option>
         </select>
-        <NotMeasured />
+        {reads && <NotMeasured />}
       </section>
       {failure !== undefined && <Failure>{failure}</Failure>}
       <div className="rv-acts">

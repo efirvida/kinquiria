@@ -190,10 +190,12 @@ test("the full texts, the values, the flow, a new version of the protocol and th
   await expect(rows(page)).toHaveCount(1);
   await expect(workRow(page, WORKS.sato.t)).toContainText("Suggests exclude, E4");
   const shown = main(page).locator("#rv-shown");
-  await expect(shown).toContainText("The text of 2 of the 6 works could not be obtained.");
+  // First they are added to the library; then their text can be looked for.
   await expect(shown).toContainText("2 are not in your library.");
+  await expect(shown).not.toContainText("no full text yet");
   await shown.getByRole("link", { name: "Add them" }).click();
   await expect(shown).not.toContainText("are not in your library");
+  await expect(shown).toContainText("2 of the 6 works have no full text yet.");
   await expect(main(page).getByRole("status").filter({ hasText: "2 works added to Thesis." })).toBeVisible();
   // The works whose text is missing are completed where every reference is.
   await shown.getByRole("link", { name: "Get full texts" }).click();

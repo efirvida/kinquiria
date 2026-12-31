@@ -2687,7 +2687,7 @@ msgid "{included, plural, one {{shown} of # included work.} other {{shown} of # 
 msgstr ""
 
 #: src/renderer/views/systematic/Screening.tsx
-msgid "{included, plural, one {The text of {noText} of the # work could not be obtained.} other {The text of {noText} of the # works could not be obtained.}}"
+msgid "{included, plural, one {{withoutText} of the # work has no full text yet.} other {{withoutText} of the # works have no full text yet.}}"
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx

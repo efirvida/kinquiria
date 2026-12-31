@@ -516,7 +516,8 @@ export function useScreening({
   const counts = review?.[stage];
   const earlier = review?.earlier[stage] ?? 0;
   const included = review?.abstract.include ?? 0;
-  const noText = review?.noText ?? 0;
+  // A work is added to the library first: only then can its text be looked for.
+  const withoutText = (review?.noText ?? 0) - missing.length;
   const shown = rows.length;
 
   const main = (
@@ -626,24 +627,6 @@ export function useScreening({
             : shown === 0
               ? t`None here.`
               : shown < total && t`${shown} of ${total} works.`}
-          {stage === "full" && noText > 0 && (
-            <>
-              {" "}
-              {plural(included, {
-                one: `The text of ${noText} of the # work could not be obtained.`,
-                other: `The text of ${noText} of the # works could not be obtained.`,
-              })}{" "}
-              <a
-                href={HREF.library}
-                onClick={(event) => {
-                  event.preventDefault();
-                  onFullTexts();
-                }}
-              >
-                {t`Get full texts`}
-              </a>
-            </>
-          )}
           {stage === "full" && missing.length > 0 && (
             <>
               {" "}
@@ -673,6 +656,24 @@ export function useScreening({
                   {plural(missing.length, { one: "Add it", other: "Add them" })}
                 </a>
               )}
+            </>
+          )}
+          {stage === "full" && withoutText > 0 && (
+            <>
+              {missing.length > 0 ? <br /> : " "}
+              {plural(included, {
+                one: `${withoutText} of the # work has no full text yet.`,
+                other: `${withoutText} of the # works have no full text yet.`,
+              })}{" "}
+              <a
+                href={HREF.library}
+                onClick={(event) => {
+                  event.preventDefault();
+                  onFullTexts();
+                }}
+              >
+                {t`Get full texts`}
+              </a>
             </>
           )}
         </p>

@@ -247,7 +247,9 @@ export const SYSTEMATIC_SCREENS: readonly PlaceScreen[] = Object.entries(STATES)
     await seedInboxParity(app);
     await seedPanelCounts(app);
     if (state.empty !== true) {
-      const { id } = await seedReview(app);
+      const { id, keys } = await seedReview(app);
+      // One of the works with no text is in the library already: the page draws both what is to be added and what has no text.
+      if (name === "full-text" || name === "retracted") await app.call("discover.import", { keys: [keys.hale], libraryId: "thesis" });
       // One more version of the protocol: what was decided is of an earlier one.
       if (name === "earlier") await app.call("systematic.protocol.save", { id, protocol: { ...PROTOCOL, criteria: [...CRITERIA, E4], question: `${PROTOCOL.question} ` } });
       if (state.elsewhere === true) {

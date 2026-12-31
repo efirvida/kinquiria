@@ -53,7 +53,7 @@
     const list = WORKS.filter(inList);
     if (!list.includes(current)) current = list[0];
     tbody.innerHTML = list.map(w => '<tr data-i="' + WORKS.indexOf(w) + '" aria-selected="' + (w === current) + '" tabindex="' + (w === current ? 0 : -1) + '"><td><div class="cell-lead"><span class="cell-title" title="' + esc(w.t) + '">' + esc(w.t) + '</span>' + retracted(w) + '</div><span class="cell-meta">' + esc(w.m) + '</span></td><td>' + verdict(w) + '</td></tr>').join('');
-    $('rv-shown').innerHTML = (list.length ? list.length < COUNT[show] ? list.length + ' of ' + COUNT[show] + ' works.' : '' : 'None here.') + (stage === 'full' ? ' The text of 5 of the 33 works could not be obtained. <a href="library.html#complete">Get full texts</a> 2 are not in your library. <a href="#full-text">Add them</a>' : '');
+    $('rv-shown').innerHTML = (list.length ? list.length < COUNT[show] ? list.length + ' of ' + COUNT[show] + ' works.' : '' : 'None here.') + (stage === 'full' ? ' 1 is not in your library. <a href="#full-text">Add it</a><br>4 of the 33 works have no full text yet. <a href="library.html#complete">Get full texts</a>' : '');
     $('rv-progress').textContent = 190 - COUNTS.abstract.todo - COUNTS.abstract.conflict + ' of 190 decided';
     drawWork();
   }
