@@ -1,11 +1,11 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { useBridge } from "../../bridge/bridge";
 import { AskDialog } from "../../ui/AskDialog";
 import { Fold } from "../../ui/Fold";
+import { type SaidOfColumn as Said, useSaidOfColumns } from "../../viewers/shared/useSaidOfColumns";
 
-type Said = Methods["columns.read"]["result"]["columns"][number];
 type Written = Methods["columns.save"]["params"]["columns"][number];
 
 /** What each column of a table is, and its unit, in the words of the person (ADR-0097). */
@@ -13,10 +13,7 @@ export function Columns({ path, names }: { path: string; names: readonly string[
   const { t } = useLingui();
   const bridge = useBridge();
   const [asking, setAsking] = useState(false);
-  const read = useRequest("columns.read", { path });
-  useEvent("columns.changed", (changed) => {
-    if (changed.path === path) read.reload();
-  });
+  const read = useSaidOfColumns(path);
   const here = [...new Set(names.map((name) => name.trim()).filter(Boolean))];
   if (here.length === 0) return null;
   const said = new Map(read.data?.columns.map((one) => [one.name, one]));

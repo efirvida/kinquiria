@@ -4,6 +4,7 @@ import { NumbersTable, useChartExport } from "../../ui/ChartExport";
 import { Icon } from "../../ui/Icon";
 import type { MenuAction, MenuRow } from "../../ui/Menu";
 import { useContribution } from "../shared/useContribution";
+import { useSaidOfColumns } from "../shared/useSaidOfColumns";
 import type { DocumentHandle, HostApi, LiveContributions } from "../types";
 import { ChartSide, useChartNames } from "./ChartSide";
 import {
@@ -15,6 +16,7 @@ import {
   numbersOf,
   ROLES,
   rolesOf,
+  titleOf,
 } from "./chart";
 import { HEIGHT, useDrawing, WIDTH } from "./chartDrawing";
 import { useSheetMenus } from "./sheetMenus";
@@ -50,6 +52,19 @@ export function CsvChart({
   const draw = useDrawing();
   const { rows, order, view, setView } = sheet;
   const columns = useMemo(() => columnsOf(sheet.columns, rows), [sheet.columns, rows]);
+  const saidOf = useSaidOfColumns(document.path).data?.columns;
+  /** The columns as a chart calls them: `x` says nothing on an axis when it was said what it is. */
+  const titled = useMemo(
+    () =>
+      columns.map((column) => ({
+        ...column,
+        name: titleOf(
+          column.name,
+          saidOf?.find(({ name }) => name === column.name.trim()),
+        ),
+      })),
+    [columns, saidOf],
+  );
   const choice = choiceOf(view, columns);
   const said = JSON.stringify(choice);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `said` is the choice; the object is new at every draw
@@ -59,8 +74,8 @@ export function CsvChart({
   const { kind: type } = choice;
   const needed = rolesOf(type).filter((role) => ROLES[type][role] && choice[role] === undefined);
   const drawing = useMemo(
-    () => (needed.length > 0 || drawn.data.length === 0 ? undefined : draw(choice, columns, drawn)),
-    [needed.length, drawn, columns, choice, draw],
+    () => (needed.length > 0 || drawn.data.length === 0 ? undefined : draw(choice, titled, drawn)),
+    [needed.length, drawn, titled, choice, draw],
   );
 
   const n = i18n.number(drawn.data.length);

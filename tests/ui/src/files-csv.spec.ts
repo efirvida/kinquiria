@@ -394,15 +394,21 @@ test("the table runs with no inline script or handler refused by the page's poli
 
 const COUPONS = "coupon,batch,stress,cycles\na,B1,60,100\nb,B1,50,300\nc,B2,40,NA\nd,B2,30,about 5\ne,B2,20,700\nf,B3,10,900\n";
 
+const stressAgainstCycles = async (page: Page) => {
+  await axis(page, "X", "cycles");
+  await axis(page, "Y", "stress");
+};
+
 test("a chart of the rows the table shows: it counts what it leaves out, follows the filter and keeps its columns", async ({ page, app }) => {
   const file = await openSheet(page, app, COUPONS);
   await chartMode(page);
   const chart = page.locator("figure.ch");
   const caption = chart.locator("figcaption");
-  // The first columns that vary and fit.
+  // The first columns that vary and fit, in their order: the first goes across, as in any spreadsheet.
   const pick = (name: string) => page.getByRole("region", { name: "Columns of the chart" }).getByRole("combobox", { name, exact: true });
-  await expect(pick("X").locator("option:checked")).toHaveText("cycles");
-  await expect(pick("Y").locator("option:checked")).toHaveText("stress");
+  await expect(pick("X").locator("option:checked")).toHaveText("stress");
+  await expect(pick("Y").locator("option:checked")).toHaveText("cycles");
+  await stressAgainstCycles(page);
   await expect(pick("Colour").locator("option:checked")).toHaveText("batch");
   await expect(caption).toHaveText("stress against cycles. n = 4. 2 of 6 rows are not drawn: a value is missing in 1, and is not a number in 1.");
   await expect(chart.locator("path.m")).toHaveCount(4);
@@ -430,8 +436,8 @@ test("a chart of the rows the table shows: it counts what it leaves out, follows
   await expect(caption).toHaveText("Mean stress for each batch. n = 3. All 3 rows are drawn. The filter hides 3 more.");
 
   await axis(page, "Kind", "Surface");
-  await expect(chart.getByRole("heading")).toHaveText("Choose a column for Y");
-  await axis(page, "Y", "cycles");
+  await expect(chart.getByRole("heading")).toHaveText("Choose a column for Z");
+  await axis(page, "Z", "stress");
   await page.getByRole("button", { name: "Show the rows as points in 3D" }).click();
   await expect(pick("Kind").locator("option:checked")).toHaveText("Points");
   await expect(pick("Z").locator("option:checked")).not.toHaveText("None");
@@ -442,6 +448,7 @@ test("a chart of the rows the table shows: it counts what it leaves out, follows
 test("a chart leaves as a picture with its colours named and what it says, and its numbers as a table and as a CSV", async ({ page, app }) => {
   await openSheet(page, app, COUPONS);
   await chartMode(page);
+  await stressAgainstCycles(page);
   await expect(page.locator("figure.ch path.m")).toHaveCount(4);
   const saved = async (as: string) => {
     const download = page.waitForEvent("download");
@@ -480,8 +487,8 @@ test("a chart leaves as a picture with its colours named and what it says, and i
 });
 
 test("one row for each pair of X and Y is drawn as a surface", async ({ page, app }) => {
-  const lines = ["x,z,y"];
-  for (let x = 0; x < 4; x++) for (let y = 0; y < 5; y++) lines.push(`${x},${x * y},${y}`);
+  const lines = ["x,y,z"];
+  for (let x = 0; x < 4; x++) for (let y = 0; y < 5; y++) lines.push(`${x},${y},${x * y}`);
   await openSheet(page, app, `${lines.join("\n")}\n`);
   await chartMode(page);
   await axis(page, "Kind", "Surface");

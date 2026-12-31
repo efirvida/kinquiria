@@ -14,6 +14,7 @@ import {
   shorts,
   surfaceOf,
   ticksOf,
+  titleOf,
 } from "../src/renderer/viewers/csv/chart.ts";
 import { afterDelete, afterInsert, NO_VIEW } from "../src/renderer/viewers/csv/view.ts";
 
@@ -64,10 +65,20 @@ describe("the chart of a table", () => {
   });
 
   it("starts with columns that vary, and forgets a choice that no longer fits", () => {
-    assert.deepEqual(firstChoice("points", columns), { kind: "points", x: 3, y: 2, colour: 1 });
+    assert.deepEqual(firstChoice("points", columns), { kind: "points", x: 2, y: 3, colour: 1 });
     assert.deepEqual(firstChoice("heat", columns), { kind: "heat", x: 1, colour: 3 });
     const chart: Choice = { kind: "histogram", x: 0 };
     assert.equal(choiceOf({ ...NO_VIEW, chart }, columns).kind, "points");
+  });
+
+  it("calls a column what was said of it when that is short, with its unit once", () => {
+    assert.equal(titleOf("y", { what: "Stress", unit: "MPa" }), "Stress (MPa)");
+    assert.equal(titleOf("stress (MPa)", { unit: "MPa" }), "stress (MPa)");
+    assert.equal(
+      titleOf("r", { what: "What the machine wrote each second of the whole test" }),
+      "r",
+    );
+    assert.equal(titleOf("r", undefined), "r");
   });
 
   it("keeps its columns when others come and go", () => {

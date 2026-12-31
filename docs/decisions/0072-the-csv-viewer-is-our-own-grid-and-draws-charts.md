@@ -102,7 +102,7 @@ What was built on that page, and the numbers the decisions left to state:
 - **The chart is our own SVG, not ECharts** (decision 14), because the page draws it so and no dependency was to be added without asking. It lives with the viewer (`viewers/csv/chart.ts`, `chartDrawing.tsx`). It does not turn in three dimensions. Going to ECharts is still open to the maintainer.
 - **Stated numbers:** a sample above 5,000 points; 8 values by colour; 24 values on an axis of bars or of a heat map, and the caption says how many have no place; a histogram has ⌈log₂ n⌉ + 1 groups.
 - **A column fills a role of numbers when more than half of its values are numbers.** The rows where it holds something else are left out and counted apart from the ones with no value.
-- **The first chart** takes the first columns that vary and fit, so the mode never opens on an empty page when the table can be drawn.
+- **The first chart** takes the first columns that vary and fit, so the mode never opens on an empty page when the table can be drawn. They are taken in their order, the first across, as spreadsheets do (ADR-0109), and an axis is called what was said of its column when that is short (ADR-0097) (2026-12-30).
 
 ## Amendment 2026-12-25: the columns of the chart are in the dock
 

@@ -491,6 +491,9 @@ export const chartMode = (page: Page) =>
 const chart = (state: string, act: (page: Page) => Promise<void>): FilesScreen =>
   table(state === "" ? "chart" : `chart-${state}`, async (page) => {
     await chartMode(page);
+    // The axes of the mockup: the life across, as a fatigue chart is read.
+    await axis(page, "X", "cycles");
+    await axis(page, "Y", "stress_max_mpa");
     await act(page);
   });
 const text = (state: string, open: FilesScreen["open"], more: Partial<FilesScreen> = {}): FilesScreen => ({
@@ -668,7 +671,11 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
     await page.locator("#chart-numbers").waitFor();
   }),
   chart("menu", (page) => page.getByRole("button", { name: "More for this table" }).click()),
-  chart("surface", (page) => axis(page, "Kind", "Surface")),
+  chart("surface", async (page) => {
+    await axis(page, "Kind", "Surface");
+    await axis(page, "Y", "temp_c");
+    await axis(page, "Z", "cycles");
+  }),
   chart("empty", (page) => axis(page, "Y", "Choose a column")),
   table("menu-cell", async (page) => cell(page, 2, 2).click({ button: "right" })),
   table("menu-row", async (page) => page.locator('.grid-wrap tbody tr[data-row="4"] > th').click({ button: "right" })),

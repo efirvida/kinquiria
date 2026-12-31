@@ -70,7 +70,10 @@ export function columnsOf(names: readonly string[], rows: Rows): Column[] {
   });
 }
 
-/** The first chart of a kind: the first columns that vary and can fill what it needs; what finds none is left to choose. */
+/**
+ * The first chart of a kind: the first columns that vary and can fill what it needs, in the order that a spreadsheet takes them (the
+ * first goes across); what finds none is left to choose.
+ */
 export function firstChoice(kind: Kind, columns: readonly Column[]): Choice {
   const varies = ({ values }: Column) => values === undefined || values.length > 1;
   const places = (test: (column: Column) => boolean) =>
@@ -87,9 +90,9 @@ export function firstChoice(kind: Kind, columns: readonly Column[]): Choice {
     }) as Choice;
   switch (kind) {
     case "points":
-      return pick({ x: numbers[1], y: numbers[0], colour: groups[0] });
+      return pick({ x: numbers[0], y: numbers[1], colour: groups[0] });
     case "line":
-      return pick({ x: numbers[1], y: numbers[0] });
+      return pick({ x: numbers[0], y: numbers[1] });
     case "bars":
       return pick({ x: words[0], y: numbers[1] ?? numbers[0] });
     case "histogram":
@@ -97,8 +100,17 @@ export function firstChoice(kind: Kind, columns: readonly Column[]): Choice {
     case "heat":
       return pick({ x: words[0], y: words[1], colour: numbers[1] ?? numbers[0] });
     case "surface":
-      return pick({ x: numbers[0], y: numbers[2], z: numbers[1] });
+      return pick({ x: numbers[0], y: numbers[1], z: numbers[2] });
   }
+}
+
+/** A longer description is a sentence, and not what an axis is called. */
+const LONGEST_TITLE = 40;
+/** What a column is called in a chart: what was said of it when that is short, else its name; with its unit. */
+export function titleOf(name: string, said: { what?: string; unit?: string } | undefined): string {
+  const { what = "", unit } = said ?? {};
+  const title = what !== "" && what.length <= LONGEST_TITLE ? what : name;
+  return unit === undefined || title.includes(unit) ? title : `${title} (${unit})`;
 }
 
 /** The choice of a view that still fits the table, or the first one. */
