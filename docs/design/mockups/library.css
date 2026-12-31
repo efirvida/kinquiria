@@ -331,8 +331,9 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
 .inbox-counts > div { display: flex; align-items: baseline; gap: var(--s-2); }
 .inbox-counts dt { font-size: var(--text-sm); color: var(--ink-muted); }
 .inbox-counts dd { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-.inbox > .toolbar .field { flex: 0 1 180px; min-width: 88px; }
+.inbox > .toolbar .field { flex: 1 1 96px; max-width: 180px; min-width: 88px; }
 .inbox > .toolbar .btn { flex: none; }
+.inbox > .toolbar { flex-wrap: wrap; height: auto; row-gap: 6px; padding-block: 6px; }
 .inbox-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; }
 .inbox-result { margin: 2px 0 0; font-size: var(--text-sm); color: var(--ink-muted); white-space: normal; }
 .inbox-result .i { color: var(--primary); }
