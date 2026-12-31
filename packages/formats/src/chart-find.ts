@@ -150,6 +150,10 @@ const median = (values: readonly number[]) =>
 
 /** Marks bigger than this part of the area's smaller side are not marks. */
 const BIGGEST_MARK = 0.12;
+/** How much paler than its colour the outline of a hollow mark may be at a place, in times of what is the same colour. */
+const PALE = 2;
+/** The part of the outline of a hollow mark that has to be of its colour. */
+const CLOSED = 0.75;
 
 /**
  * The centres of the marks of one colour. A line of the same colour through them is left out, because the marks are thicker than
@@ -159,23 +163,59 @@ export function findMarks(pixels: Pixels, area: Area, colour: Colour): Found {
   const mask = maskOf(pixels, area, colour);
   const { width, height, on } = mask;
   const biggest = Math.max(8, BIGGEST_MARK * Math.min(width, height));
-  for (const hole of blobs(mask, 0, false))
-    if (!hole.edge && hole.right - hole.left < biggest && hole.bottom - hole.top < biggest)
+  // The outline of a hollow mark can be pale at a place, as in a compressed picture, and its inside is then not closed: it is
+  // looked for with the pale ones too, and is of this colour when most of what is around it is.
+  const pale = maskOf(pixels, area, colour, SAME_COLOUR * PALE);
+  const outline = on.slice();
+  const isOwn = (at: number) => outline[at] === 1;
+  /** The insides of the hollow marks: the middle of each and how large it is. */
+  const holes: { x: number; y: number; size: number }[] = [];
+  for (const [among, sure] of [
+    [mask, true],
+    [pale, false],
+  ] as const)
+    for (const hole of blobs(among, 0, false)) {
+      if (hole.edge || hole.right - hole.left >= biggest || hole.bottom - hole.top >= biggest)
+        continue;
+      if (!sure) {
+        const inside = new Set(hole.cells);
+        const around = new Set(
+          hole.cells
+            .flatMap((at) => [at - 1, at + 1, at - width, at + width])
+            .filter((at) => !inside.has(at)),
+        );
+        // Beside the edge of the hole is the soft side of the outline, and its ink is one further.
+        const closed = [...around].filter((at) =>
+          [at, at - 1, at + 1, at - width, at + width].some(isOwn),
+        );
+        if (closed.length < around.size * CLOSED) continue;
+      }
+      // The first look has filled what was closed; the second meets it again.
+      if (hole.cells.every((at) => on[at] === 1)) continue;
       for (const at of hole.cells) on[at] = 1;
+      holes.push({
+        x: hole.cells.reduce((sum, at) => sum + (at % width), 0) / hole.cells.length,
+        y: hole.cells.reduce((sum, at) => sum + Math.floor(at / width), 0) / hole.cells.length,
+        size: hole.cells.length,
+      });
+    }
   const far = depth(mask);
   const pieces = blobs(mask, 1, true).filter((piece) => piece.cells.length >= 4);
   if (pieces.length === 0) return { points: [], unsure: [] };
   // The thickness of a mark: the middle one of the pieces, each by its thickest place. A line's piece has marks on it.
-  const thickest = pieces.map((piece) => Math.max(...piece.cells.map((at) => far[at] ?? 0)));
+  const thickest = pieces.map((piece) =>
+    piece.cells.reduce((most, at) => Math.max(most, far[at] ?? 0), 0),
+  );
   const mark = median(thickest.filter((value) => value >= Math.max(...thickest) * 0.5));
-  if (mark < 1.4) return { points: [], unsure: [] };
+  // Thinner is a line, and thicker is the paper or what fills a part of the chart.
+  if (mark < 1.4 || mark > biggest) return { points: [], unsure: [] };
   // What is left when everything thinner than most of a mark is taken away, grown again to its size.
   const core = new Uint8Array(on.length);
   far.forEach((value, at) => {
     if (value >= mark * 0.62) core[at] = 1;
   });
   const reach = mark * 0.62;
-  const found: { at: Place; size: number; long: number }[] = [];
+  const found: { at: Place; size: number; long: number; holes: typeof holes }[] = [];
   for (const seed of blobs({ width, height, on: core }, 1, true)) {
     let [sumX, sumY, size] = [0, 0, 0];
     let [left, right, top, bottom] = [width, 0, height, 0];
@@ -205,14 +245,31 @@ export function findMarks(pixels: Pixels, area: Area, colour: Colour): Found {
       at: [mask.left + sumX / size + 0.5, mask.top + sumY / size + 0.5],
       size,
       long: Math.max(right - left, bottom - top) + 1,
+      holes: holes.filter(({ x, y }) => taken.has(Math.round(y) * width + Math.round(x))),
     });
   }
-  const usual = median(found.map((one) => one.size));
-  const length = median(found.map((one) => one.long));
-  const marks = found.filter((one) => one.size > usual * 0.4 && one.long < biggest * 2);
+  // Hollow marks that touch hang together, and each still has its own inside. Two that lie one over the other share theirs in
+  // smaller parts, which are not taken for marks.
+  const alone = found.filter((one) => one.holes.length === 1).flatMap((one) => one.holes);
+  const inside =
+    alone.length > 0
+      ? median(alone.map(({ size }) => size))
+      : holes.reduce((most, { size }) => Math.max(most, size), 0);
+  const apart: Place[] = [];
+  const together = found.filter((one) => {
+    const whole = one.holes.filter(({ size }) => size > inside * 0.6 && size < inside * 1.6);
+    if (whole.length < 2) return true;
+    apart.push(...whole.map(({ x, y }): Place => [mask.left + x + 0.5, mask.top + y + 0.5]));
+    return false;
+  });
+  const usual = median(together.map((one) => one.size));
+  const length = median(together.map((one) => one.long));
+  const marks = together.filter((one) => one.size > usual * 0.4 && one.long < biggest * 2);
   return {
-    points: marks
-      .filter((one) => one.size <= usual * 1.5 || one.long <= length * 1.25)
+    points: [
+      ...marks.filter((one) => one.size <= usual * 1.5 || one.long <= length * 1.25),
+      ...apart.map((at) => ({ at })),
+    ]
       .sort((a, b) => a.at[0] - b.at[0])
       .map(({ at }) => ({ at })),
     unsure: marks

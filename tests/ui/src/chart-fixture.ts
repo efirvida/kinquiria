@@ -43,16 +43,18 @@ function png(paint: (dot: (x: number, y: number, ink: Ink) => void) => void): Bu
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
 const BLACK: Ink = [26, 26, 26];
+/** The frame of a chart: its four lines, two pixels thick. */
+const frame = (dot: (x: number, y: number, ink: Ink) => void) => {
+  for (let x = 89; x < 619; x++) for (const y of [39, 40, 379, 380]) dot(x, y, BLACK);
+  for (let y = 39; y < 381; y++) for (const x of [89, 90, 617, 618]) dot(x, y, BLACK);
+};
 /** The picture of the chart: its frame, its marks along the axes and a disc for each point. */
 export const chartPicture = (lines = false): Buffer =>
   png((dot) => {
     const box = (x0: number, y0: number, x1: number, y1: number, ink: Ink) => {
       for (let y = Math.round(y0); y < y1; y++) for (let x = Math.round(x0); x < x1; x++) dot(x, y, ink);
     };
-    box(89, 39, 619, 41, BLACK);
-    box(89, 379, 619, 381, BLACK);
-    box(89, 39, 91, 381, BLACK);
-    box(617, 39, 619, 381, BLACK);
+    frame(dot);
     for (let e = 4; e < 7; e++) box(px(10 ** e) - 1, 373, px(10 ** e) + 1, 380, BLACK);
     for (const v of [200, 300, 400]) box(90, py(v) - 1, 97, py(v) + 1, BLACK);
     // The line of the authors, a power law, that goes through the first series.
@@ -300,6 +302,7 @@ export const bandHalf = (x: number) => 15 + x / 30;
 export const BAND = [128, 184, 216] as [number, number, number];
 export const bandPicture = (): Buffer =>
   png((dot) => {
+    frame(dot);
     for (let x = 120; x < 580; x++) {
       for (let y = Math.round(bandLine(x) - bandHalf(x)); y < Math.round(bandLine(x) + bandHalf(x)); y++) dot(x, y, BAND);
       for (let y = Math.round(bandLine(x)) - 1; y < Math.round(bandLine(x)) + 1; y++) dot(x, y, BLUE);

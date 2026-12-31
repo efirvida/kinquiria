@@ -15,7 +15,7 @@ import type {
   Place,
   ReadingAxis,
 } from "@kinquiria/formats";
-import { canLie, colourAt, lies, scaleColours, tracePoints } from "@kinquiria/formats";
+import { axisLine, canLie, colourAt, lies, scaleColours, tracePoints } from "@kinquiria/formats";
 
 /** What a person does to the data of a chart, as changes of its file. Pure. */
 
@@ -392,10 +392,10 @@ const INSIDE = 3;
 /** Half of a mark that is on a corner of a ternary chart. */
 const CORNER = 8;
 /**
- * The part of the picture where the points are: the one that was drawn, else what the known values of the axes enclose, else the
- * whole picture.
+ * The part of the picture where the points are: the one that was drawn, else what the lines of the axes enclose, else what their
+ * known values do, else the whole picture.
  */
-export function plotArea(chart: ChartFile): Area {
+export function plotArea(chart: ChartFile, pixels?: Pixels): Area {
   if (chart.area) return chart.area;
   if (chart.kind === "polar" && chart.centre) {
     const [cx, cy] = chart.centre;
@@ -426,11 +426,16 @@ export function plotArea(chart: ChartFile): Area {
       };
   }
   const span = (axis: ChartAxis, direction: 0 | 1, whole: number): [number, number] => {
-    const at = axis.known.flatMap((known) => (known.at ? [known.at[direction]] : []));
-    const [from, to] = [Math.min(...at), Math.max(...at)];
-    return axis.scale !== "category" && at.length >= 2 && to - from > whole * 0.2
-      ? [from, to]
-      : [0, whole];
+    const places = axis.known
+      .flatMap((known) => (known.at ? [known.at] : []))
+      .sort((a, b) => a[direction] - b[direction]);
+    const [first, last] = [places[0], places.at(-1)];
+    if (axis.scale === "category" || first === undefined || last === undefined) return [0, whole];
+    const [from, to] = [first[direction], last[direction]];
+    if (to - from <= whole * 0.2) return [0, whole];
+    // The values that are marked are seldom those of the two ends: the points go as far as the axis does.
+    const line = pixels && axisLine(pixels, first, last, direction);
+    return line ? [Math.min(from, line[0]), Math.max(to, line[1])] : [from, to];
   };
   const [left, right] = span(chart.x, 0, chart.picture.width);
   const [top, bottom] = span(chart.y, 1, chart.picture.height);

@@ -13,12 +13,14 @@ import {
   findMap,
   footOf,
   hasBars,
+  inkIn,
   lies,
   mainColours,
   mapColours,
   measure,
   type Place,
   parseChart,
+  pickedColour,
   readAxes,
   readChart,
   serializeChart,
@@ -229,11 +231,15 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
             : picking
               ? "pick"
               : tool;
-  const area = plotArea(chart);
+  const area = useMemo(() => plotArea(chart, picture?.pixels), [picture, chart]);
   const parts = figure.panels ?? readParts;
   const colours = useMemo(
-    () => (picture === undefined ? [] : mainColours(picture.pixels, plotArea(chart))),
-    [picture, chart],
+    () => (picture === undefined ? [] : mainColours(picture.pixels, area)),
+    [picture, area],
+  );
+  const ink = useMemo(
+    () => (picture === undefined ? undefined : inkIn(picture.pixels, area)),
+    [picture, area],
   );
   const trace = chart.series[series]?.trace;
   const open = drawing && trace !== undefined;
@@ -271,7 +277,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     const own = on.series[index];
     if (picture === undefined || own?.trace === undefined) return undefined;
     const look = (among: readonly Colour[]) =>
-      tighten(picture.pixels, plotArea(on), own.trace as ChartTrace, among);
+      tighten(picture.pixels, plotArea(on, picture.pixels), own.trace as ChartTrace, among);
     const found = (own.colour && look([own.colour])) ?? look([...colours, ...INKS]);
     if (found === undefined) return undefined;
     const next = withTrace(on, index, {
@@ -389,16 +395,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
       setCurrent({ series, point: chart.series[series]?.points.length ?? 0 });
     } else if (mode === "line" || mode === "curve") drawTo(at);
     else if (mode === "pick" && picture !== undefined && !map) {
-      const { pixels } = picture;
-      const i =
-        (Math.min(pixels.height - 1, Math.floor(at[1])) * pixels.width +
-          Math.min(pixels.width - 1, Math.floor(at[0]))) *
-        4;
-      const colour: Colour = [
-        pixels.data[i] ?? 0,
-        pixels.data[i + 1] ?? 0,
-        pixels.data[i + 2] ?? 0,
-      ];
+      const colour = pickedColour(picture.pixels, area, at);
       change(changeSeries(chart, series, { colour }));
       setPicking(false);
     } else setCurrent(undefined);
@@ -691,7 +688,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
             chart={chart}
             selected={series}
             look={look}
-            colours={colours}
+            colours={ink === undefined ? colours : [...colours, ink]}
             picking={picking}
             outcome={outcome}
             tool={picking ? "move" : tool}
@@ -915,6 +912,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
       failure,
       changedByHand,
       colours,
+      ink,
       document.dirty,
       document.saving,
       document.failure,

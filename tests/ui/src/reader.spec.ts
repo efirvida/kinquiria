@@ -743,6 +743,27 @@ test("reader: a figure is named under the hand, a click takes all of it, and its
   await expect(page.locator("#rd-figure")).toHaveCount(0);
 });
 
+test("reader: the bar of a figure at the right stays in what is seen of the page, and nothing has to be scrolled across", async ({ page, app }) => {
+  await giveFigures(page);
+  await start(page, app);
+  await expect(pageText(page, 1)).toContainText("Fatigue tests");
+  await tool(page, "Figure").click();
+  const gutter = page.locator(".pdf-gutter");
+  const across = () => gutter.evaluate((element) => element.scrollWidth - element.clientWidth);
+  const before = await across();
+  const seen = (await gutter.boundingBox())!;
+  const sheet = (await page.locator(".rd-page").first().boundingBox())!;
+  const right = Math.min(sheet.x + sheet.width, seen.x + seen.width) - 30;
+  await page.mouse.move(right - 40, sheet.y + 90);
+  await page.mouse.down();
+  await page.mouse.move(right, sheet.y + 150, { steps: 6 });
+  await page.mouse.up();
+  const bar = (await figureBar(page, "Marked area").boundingBox())!;
+  expect(bar.x + bar.width).toBeLessThanOrEqual(seen.x + seen.width);
+  expect(bar.x).toBeGreaterThanOrEqual(seen.x);
+  expect(await across()).toBe(before);
+});
+
 test("reader: the Figure tool frames what is on the page, draws a box where nothing was found, and its corners adjust it", async ({ page, app }) => {
   await giveFigures(page);
   await start(page, app);

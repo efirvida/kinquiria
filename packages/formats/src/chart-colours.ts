@@ -1,4 +1,5 @@
 /** How the colours of a chart are compared, and which ones its series may be drawn in (ADR-0082). Pure. */
+import type { Place } from "./chart-data.js";
 import type { Area, Colour, Pixels } from "./chart-find.js";
 
 const linear = Array.from({ length: 256 }, (_, i) => {
@@ -40,6 +41,8 @@ export function likeColour(colour: Colour, near = SAME_COLOUR): (other: Colour) 
 const SHADES = 12;
 /** How far a colour is from the mix of another with the paper, and is still taken for a soft edge. */
 const MIXED = 24;
+/** Two colours whose hues are nearer than this, in radians, are one in two tones. */
+const SAME_HUE = 0.35;
 /** How many places of a picture are looked at for its colours. */
 const LOOKED = 500_000;
 /** The part of the places of a light colour that are inside it, when it is a series and not the soft edge of another. */
@@ -105,6 +108,57 @@ const paperIn = (shades: readonly Shade[]): Colour =>
 /** The colour of the paper, which in a scan is not white. */
 export const paperOf = (pixels: Pixels, area: Area): Colour => paperIn(shadesOf(pixels, area));
 
+/** The colour of the ink, when a good part of what is drawn there is in it: many series are black. */
+export function inkIn(pixels: Pixels, area: Area): Colour | undefined {
+  return shadesOf(pixels, area).find(({ colour, solid }) => {
+    const [light, a, b] = inked(...colour);
+    return solid >= 12 && light < 0.45 && Math.hypot(a, b) < 0.04;
+  })?.colour;
+}
+
+/** How far from a place on the paper, in parts of the picture, the colour of what is drawn is looked for. */
+const NEAR = 0.012;
+/**
+ * The colour a person means who presses a place: the one that is there; on the paper, as inside a hollow mark, that of what is
+ * drawn nearest.
+ */
+export function pickedColour(pixels: Pixels, area: Area, [x, y]: Place): Colour {
+  const { width, height, data } = pixels;
+  const [left, top] = [Math.min(width - 1, Math.floor(x)), Math.min(height - 1, Math.floor(y))];
+  const at = (a: number, b: number): Colour => {
+    const i = (b * width + a) * 4;
+    return [data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0];
+  };
+  const own = at(left, top);
+  const paper = seen(...paperOf(pixels, area));
+  const away = (colour: Colour) =>
+    Math.hypot(...seen(...colour).map((part, i) => part - (paper[i] ?? 0)));
+  if (away(own) > SAME_COLOUR) return own;
+  /** The place around another, no further than `reach`, that `cost` finds the best. */
+  const best = (
+    x: number,
+    y: number,
+    reach: number,
+    cost: (far: number, colour: Colour) => number,
+  ) => {
+    let found: { place: readonly [number, number]; cost: number } | undefined;
+    for (let b = Math.max(0, y - reach); b <= Math.min(height - 1, y + reach); b++)
+      for (let a = Math.max(0, x - reach); a <= Math.min(width - 1, x + reach); a++) {
+        const here = cost(Math.hypot(a - x, b - y), at(a, b));
+        if (here < (found?.cost ?? Number.POSITIVE_INFINITY)) found = { place: [a, b], cost: here };
+      }
+    return found?.place;
+  };
+  const reach = Math.max(4, Math.round(width * NEAR));
+  const drawn = best(left, top, reach, (far, colour) =>
+    far <= reach && away(colour) > SAME_COLOUR * 2 ? far : Number.POSITIVE_INFINITY,
+  );
+  if (drawn === undefined) return own;
+  // The first that is met is its soft edge: its colour is a little further in.
+  const inside = best(...drawn, 2, (_, colour) => -away(colour));
+  return inside === undefined ? own : at(...inside);
+}
+
 /** The colours that are not of the paper nor of the ink, most used first: what a series may be drawn in. */
 export function mainColours(pixels: Pixels, area: Area, most = 6): Colour[] {
   const found = shadesOf(pixels, area);
@@ -116,7 +170,9 @@ export function mainColours(pixels: Pixels, area: Area, most = 6): Colour[] {
   for (const { colour, all, solid } of found) {
     const whole = solid >= 12 && solid > all * WHOLE;
     const look = seen(...colour);
+    const own = inked(...colour);
     // The ink has no colour of its own, and neither has the paper.
+    if (Math.hypot(own[1], own[2]) < 0.04) continue;
     if (Math.min(Math.hypot(look[1], look[2]), Math.hypot(look[1] - warm, look[2] - cold)) < 0.04)
       continue;
     if (same(look, [light, warm, cold]) && !whole) continue;
@@ -130,7 +186,15 @@ export function mainColours(pixels: Pixels, area: Area, most = 6): Colour[] {
       );
       return part < 1 && Math.hypot(...mixed) < MIXED;
     });
-    if (edge && !whole) continue;
+    // A compressed picture has other tones of a colour around it, which are not of that mix.
+    const tone = chosen.some((one) => {
+      const turn = Math.abs(Math.atan2(look[2], look[1]) - Math.atan2(one.look[2], one.look[1]));
+      return (
+        Math.min(turn, 2 * Math.PI - turn) < SAME_HUE &&
+        Math.hypot(look[1], look[2]) < 1.4 * Math.hypot(one.look[1], one.look[2])
+      );
+    });
+    if ((edge || tone) && !whole) continue;
     chosen.push({ colour, look });
     if (chosen.length === most) break;
   }

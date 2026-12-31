@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mainColours } from "./chart-colours.js";
+import { inkIn, likeColour, mainColours, pickedColour } from "./chart-colours.js";
 import { type Chart, type Place, readChart, valuesOf } from "./chart-data.js";
 import {
   type Colour,
@@ -14,6 +14,7 @@ import {
   findPieces,
   type Pixels,
 } from "./chart-find.js";
+import { axisLine } from "./chart-frame.js";
 import { chartPicture } from "./chart-picture.test.helper.js";
 
 const BLUE: Colour = [0, 114, 178];
@@ -396,4 +397,56 @@ test("a scan of a band: the paper is what the picture has most, and not white", 
   assert.ok(points.length > 20);
   for (const { high, low } of points)
     assert.ok(Math.abs((high ?? 0) - 180) < 1.6 && Math.abs((low ?? 0) - 250) < 1.6);
+});
+
+test("hollow marks that touch, and one whose outline is pale at a place, are found one by one", () => {
+  const p = chartPicture();
+  const row = Array.from({ length: 12 }, (_, i): Place => [150 + i * 12, 80]);
+  for (const at of row) p.ring(at, 5, BLUE);
+  p.ring([400, 200], 5, BLUE);
+  p.box(404, 198, 406, 202, [90, 160, 205]);
+  const { points, unsure } = findMarks(p.pixels, area, BLUE);
+  assert.equal(unsure.length, 0);
+  assert.equal(points.length, 13);
+  row.forEach((at, i) => {
+    assert.ok(off(points[i], at) < 1.5, `mark ${i}`);
+  });
+  assert.ok(off(points[12], [400, 200]) < 1.5);
+});
+
+test("to look for the colour of the paper finds nothing, however large it is", () => {
+  const p = chartPicture(1400, 900);
+  p.disc([200, 200], 5, BLUE);
+  const whole = { left: 0, top: 0, right: 1400, bottom: 900 };
+  assert.equal(findMarks(p.pixels, whole, [255, 255, 255]).points.length, 0);
+});
+
+test("the plot goes as far as the line of its axis, and not only to the values that were marked", () => {
+  const p = chartPicture();
+  p.box(90, 379, 618, 381, INK);
+  p.box(89, 40, 91, 380, INK);
+  const across = axisLine(p.pixels, [180, 383], [420, 382], 0);
+  assert.ok(across && Math.abs(across[0] - 90) <= 2 && Math.abs(across[1] - 618) <= 2, `${across}`);
+  const down = axisLine(p.pixels, [90, 300], [90, 120], 1);
+  assert.ok(down && Math.abs(down[0] - 40) <= 2 && Math.abs(down[1] - 381) <= 2, `${down}`);
+  assert.equal(axisLine(p.pixels, [180, 200], [420, 200], 0), undefined);
+});
+
+test("a press inside a hollow mark takes the colour of its outline; one far from everything, that of the paper", () => {
+  const p = chartPicture();
+  p.ring([300, 200], 5, BLUE);
+  const picked = pickedColour(p.pixels, area, [300.5, 200.5]);
+  assert.ok(likeColour(BLUE)(picked), `${picked}`);
+  assert.deepEqual(pickedColour(p.pixels, area, [400, 100]), [255, 255, 255]);
+});
+
+test("a black series is offered as the ink, and another tone of a colour is not another series", () => {
+  const p = chartPicture();
+  for (let i = 0; i < 8; i++) {
+    p.disc([130 + i * 50, 120], 5, INK);
+    p.disc([130 + i * 50, 240], 6, [150, 205, 225]);
+    p.disc([130 + i * 50, 240], 5, BLUE);
+  }
+  assert.deepEqual(mainColours(p.pixels, area), [BLUE]);
+  assert.deepEqual(inkIn(p.pixels, area), INK);
 });

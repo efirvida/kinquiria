@@ -10,6 +10,16 @@ export interface Under {
 
 const REACH = 40;
 const GAP = 12;
+/** What is left between it and the edge of what is seen. */
+const EDGE = 4;
+
+/** From where to where the page is seen across, in the pixels of its stage. */
+function seenPart(element: HTMLElement, gutter: HTMLElement | null) {
+  const stage = element.offsetParent;
+  if (gutter === null || stage === null) return undefined;
+  const from = gutter.getBoundingClientRect().left - stage.getBoundingClientRect().left;
+  return [from + EDGE, from + gutter.clientWidth - EDGE] as const;
+}
 
 /**
  * What a passage opens, under it and inside the page, so that it scrolls with the page (reader-page.js `place`): the card
@@ -23,9 +33,15 @@ export function useBeside<E extends HTMLElement>(under: Under) {
     const element = box.current;
     if (element === null) return;
     const wide = element.offsetWidth;
-    const left = Math.max(-REACH, Math.min(under.width - wide + REACH, under.left));
-    setSpot({ left, arrow: Math.max(12, Math.min(wide - 24, under.left - left + 16)) });
     const gutter = element.closest<HTMLElement>(".pdf-gutter");
+    // The part of the page that is seen can be narrower than the page: what opens stays in it, whole when it fits.
+    const [first, last] = seenPart(element, gutter) ?? [-REACH, under.width + REACH];
+    const left = Math.max(
+      -REACH,
+      first,
+      Math.min(under.width + REACH, last, under.left + wide) - wide,
+    );
+    setSpot({ left, arrow: Math.max(12, Math.min(wide - 24, under.left - left + 16)) });
     if (gutter === null) return;
     const below =
       element.getBoundingClientRect().bottom - gutter.getBoundingClientRect().bottom + GAP;
