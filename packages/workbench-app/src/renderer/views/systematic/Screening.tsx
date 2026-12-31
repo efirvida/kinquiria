@@ -9,6 +9,7 @@ import { Failure } from "../../ui/Failure";
 import { Icon, type IconName } from "../../ui/Icon";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { RetractionMark } from "../../ui/RetractionMark";
+import { useLeft } from "../../ui/useLeft";
 import type { AgentContext } from "../library/LibraryAgent";
 import { isWritable, type Location, nameOf } from "../library/types";
 import { useSay } from "../library/vocabulary-ui";
@@ -382,6 +383,7 @@ function WorkPanel({
  */
 export function useScreening({
   active,
+  page,
   review,
   path,
   onDetails,
@@ -389,6 +391,8 @@ export function useScreening({
   onFullTexts,
 }: {
   active: boolean;
+  /** The id of the review in the address, before the review is read. */
+  page: string | undefined;
   review: Review | undefined;
   path: readonly Location[];
   onDetails(): void;
@@ -399,9 +403,11 @@ export function useScreening({
   const bridge = useBridge();
   const { say, fail } = useSay();
   const { word } = useWords();
-  const [stage, setStage] = useState<Stage>("abstract");
-  const [show, setShow] = useState<Show>("todo");
-  const [selected, setSelected] = useState<string>();
+  // A text is read in the reader and decided here: on the way back the list is where it was.
+  const kept = page === undefined ? undefined : `review:${page}`;
+  const [stage, setStage] = useLeft<Stage>(kept && `${kept}:stage`, "abstract");
+  const [show, setShow] = useLeft<Show>(kept && `${kept}:show`, "todo");
+  const [selected, setSelected] = useLeft<string | undefined>(kept && `${kept}:work`, undefined);
   const [reasoning, setReasoning] = useState<string>();
   const [menu, setMenu] = useState<MenuPoint>();
   const [focus, setFocus] = useState(0);

@@ -5,6 +5,7 @@ import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"
 import { passageHref, readerHref } from "../../pdf/target";
 import { Failure } from "../../ui/Failure";
 import { Icon, type IconName } from "../../ui/Icon";
+import { useLeft } from "../../ui/useLeft";
 import { useSay } from "../library/vocabulary-ui";
 import {
   CELL_FILTERS,
@@ -193,17 +194,24 @@ function CellPanel({
 /** Extraction (reviews.html#extraction): the values of each included work, and the one selected in the dock. */
 export function useExtraction({
   active,
+  page,
   review,
   onDetails,
 }: {
   active: boolean;
+  /** The id of the review in the address, before the review is read. */
+  page: string | undefined;
   review: Review | undefined;
   onDetails(): void;
 }): { main: ReactNode; details: ReactNode } {
   const { t } = useLingui();
   const states = useStates();
   const [only, setOnly] = useState<CellShown | "">("");
-  const [picked, setPicked] = useState<{ key: string; field: string }>();
+  // The sentence of a value is copied in the reader: on the way back the value is still the one chosen.
+  const [picked, setPicked] = useLeft<{ key: string; field: string } | undefined>(
+    page === undefined ? undefined : `review:${page}:value`,
+    undefined,
+  );
   const [focus, setFocus] = useState(0);
   const table = useRef<HTMLTableElement>(null);
   const id = review?.id;

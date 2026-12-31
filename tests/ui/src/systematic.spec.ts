@@ -208,9 +208,22 @@ test("the full texts, the values, the flow, a new version of the protocol and th
   await page.goBack();
   await expect(main(page)).toBeVisible();
 
+  // The stage that was being read is still there on the way back from the text.
+  await expect(page.locator("#rv-stage")).toHaveValue("full");
+  await dock(page).getByRole("link", { name: "Open the text" }).click();
+  await expect(page).toHaveURL(/#\/reader/);
+  await page.goBack();
+  await expect(page.locator("#rv-stage")).toHaveValue("full");
+  await expect(workRow(page, WORKS.sato.t)).toHaveAttribute("aria-selected", "true");
+
   // The values: one confirmed, one whose sentence is not on the page corrected.
   await part(page, "Extraction").click();
   await valueCell(page, "Whitfield 2021", 4).click();
+  await expect(dock(page).getByText("Suggested")).toBeVisible();
+  // So is the value, whose sentence is copied there.
+  await dock(page).getByRole("link", { name: "Open the page" }).click();
+  await expect(page).toHaveURL(/#\/reader/);
+  await page.goBack();
   await expect(dock(page).getByText("Suggested")).toBeVisible();
   await dock(page).getByRole("button", { name: "Confirm" }).click();
   await expect(dock(page).getByText("Confirmed")).toBeVisible();

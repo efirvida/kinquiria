@@ -76,6 +76,7 @@ function Page({ path, onFullTexts }: PageProps) {
   const details = () => setDock("reference");
   const screening = useScreening({
     active: part === "screening" && !fresh,
+    page: id,
     review,
     path,
     onDetails: details,
@@ -85,7 +86,12 @@ function Page({ path, onFullTexts }: PageProps) {
     },
     onFullTexts,
   });
-  const extraction = useExtraction({ active: part === "extraction", review, onDetails: details });
+  const extraction = useExtraction({
+    active: part === "extraction",
+    page: id,
+    review,
+    onDetails: details,
+  });
   const flow = useFlow({ active: part === "flow", review, onDetails: details });
   const shown = {
     screening: screening.details,
