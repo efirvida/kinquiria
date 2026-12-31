@@ -54,10 +54,11 @@ The interface is in English and Spanish, with light and dark themes.
 
 Kinquiria is a pre-release. Know this before you trust it with your thesis:
 
-- There is no published release. It runs from source on **Linux**; a workflow also builds a Linux AppImage
-  (`.github/workflows/package.yml`). Two more, run by hand, pass the tests on
-  Windows and macOS and build the application there; those packages are not signed and not published, and commands
-  the agent asks for run isolated on Linux only, so elsewhere they are refused.
+- It is made and tested on **Linux**. Each version is an AppImage that GitHub builds from its tag and starts on a
+  clean system before it is published ([releases](https://github.com/efirvida/kinquiria/releases),
+  `.github/workflows/release.yml`). The packages for Windows and macOS are built from the same tag, but they are not
+  signed and nobody has used them for real work; commands the agent asks for run isolated on Linux only, so
+  elsewhere they are refused.
 - It has a large automatic test suite, but few people have used it for a real investigation. Keep a copy of
   your work.
 - Programming interfaces and file layouts may still change.

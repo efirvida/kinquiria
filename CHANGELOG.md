@@ -1,12 +1,15 @@
 # Changelog
 
 What changes for a person who uses Kinquiria, newest first. The format is based on
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions will follow
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-No version has been released yet: everything below is in the source and will be part of the first one.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html), and each one is built and published by GitHub from its tag
+([ADR-0117](docs/decisions/0117-a-version-is-published-by-github-from-a-tag.md)).
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-31
+
+The first version that can be downloaded: an AppImage for Linux.
 
 ### Library and literature
 
@@ -70,7 +73,7 @@ No version has been released yet: everything below is in the source and will be 
 
 ### Known limits
 
-- Tried on Linux only. No installer has been published.
+- Tried on Linux only. The packages for Windows and macOS are not signed and nobody has used them for real work.
 - IEEE Xplore, Web of Science and Springer Nature are written from their documentation and have not been tried with a real
   key.
 - The text of a scanned PDF is read only when it is asked, and only when no page has text. Its prose comes out well; numbers,
