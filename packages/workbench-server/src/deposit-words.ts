@@ -60,7 +60,8 @@ const EN = {
   unsaid: "not described",
   again: "How to run it again",
   againWith: (folder: string) =>
-    `The exact version of every program is in \`${folder}/pixi.lock\`. With pixi (https://pixi.sh), from this folder: \`pixi install --frozen --manifest-path ${folder}/pixi.toml\`, and then \`pixi run --manifest-path ${folder}/pixi.toml python <script>\`. The scripts look for their files from this folder.`,
+    `The exact version of every program is in \`${folder}/pixi.lock\`. With pixi (https://pixi.sh), from this folder, because the code looks for its files from here:`,
+  againNotebook: "What a notebook shows is written beside it, in a file that ends in `.run.ipynb`.",
   licences: "Licences",
   dataLicence: "Data",
   codeLicence: "Code",
@@ -130,7 +131,9 @@ const ES: DepositWords = {
   unsaid: "sin describir",
   again: "Cómo volver a ejecutarlo",
   againWith: (folder) =>
-    `La versión exacta de cada programa está en \`${folder}/pixi.lock\`. Con pixi (https://pixi.sh), desde esta carpeta: \`pixi install --frozen --manifest-path ${folder}/pixi.toml\`, y después \`pixi run --manifest-path ${folder}/pixi.toml python <script>\`. Los scripts buscan sus archivos desde esta carpeta.`,
+    `La versión exacta de cada programa está en \`${folder}/pixi.lock\`. Con pixi (https://pixi.sh), desde esta carpeta, porque el código busca aquí sus archivos:`,
+  againNotebook:
+    "Lo que muestra un cuaderno se escribe a su lado, en un archivo que termina en `.run.ipynb`.",
   licences: "Licencias",
   dataLicence: "Datos",
   codeLicence: "Código",

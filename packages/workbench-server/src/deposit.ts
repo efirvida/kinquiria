@@ -45,8 +45,10 @@ import {
 import type { EnvironmentPackage, EnvironmentSummary } from "./environments.js";
 import { type EquationTies, type HeldEquation, theoremKey } from "./equation-ties.js";
 import { domainAsync, refusal, safeMessage } from "./errors.js";
+import { quoted } from "./far-script.js";
 import { sha256OfFile } from "./file-io.js";
 import { readKept } from "./kept-file.js";
+import { RUN_NOTEBOOK, runNotebookPath } from "./kernel.js";
 import type { createManuscriptService } from "./manuscript.js";
 import type { Methods } from "./methods.js";
 import type { RunFile } from "./notebook.js";
@@ -67,6 +69,9 @@ type Save = Methods["deposit.save"]["params"];
 type PartId = Read["parts"][number]["id"];
 type Says = Read["parts"][number]["files"][number]["says"][number];
 type Lack = Read["lacks"][number];
+
+const isNotebook = (path: string): boolean => /\.ipynb$/i.test(path);
+const isProgram = (path: string): boolean => isNotebook(path) || /\.py$/i.test(path);
 
 const MOST_FILES = 5000;
 /** A text longer than this is not looked into: data in columns, mostly. Its beginning says enough. */
@@ -333,9 +338,7 @@ export function createDeposit(options: DepositOptions) {
       options.manuscript.list(),
       options.results(),
     ]);
-    const programs = files
-      .filter(({ path }) => /\.(py|ipynb)$/i.test(path))
-      .map(({ path }) => path);
+    const programs = files.filter(({ path }) => isProgram(path)).map(({ path }) => path);
     const reads = new Map(
       await Promise.all(
         programs.map(async (path) => {
@@ -683,6 +686,8 @@ export function createDeposit(options: DepositOptions) {
           `${environmentFolder}/${file}`,
           {},
         );
+      if (chosen.some(({ part, path }) => part === "code" && isNotebook(path)))
+        await add(runNotebookPath(), `${environmentFolder}/${RUN_NOTEBOOK}`, {});
       const environment = options.environment();
       if (environment !== undefined) {
         const asked = new Set([
@@ -767,6 +772,7 @@ export function createDeposit(options: DepositOptions) {
         runs,
         theorems,
         tables,
+        code: chosen.filter(({ part }) => part === "code").map(({ path }) => path),
         count: (id) => chosen.filter(({ part }) => part === id).length,
         resultsFolder,
         ...(goes("environment") ? { environmentFolder } : {}),
@@ -941,6 +947,24 @@ function planText(
   ].join("\n\n")}\n`;
 }
 
+/** What to type to run it again: what made the results or, with none, every program of the package. */
+function againCommands(folder: string, runs: readonly CrateRun[], code: readonly string[]): string {
+  const word = (text: string) =>
+    /^[\w./-]+$/.test(text) ? text : /["$`\\!%]/.test(text) ? quoted(text) : `"${text}"`;
+  const made = new Set(runs.map(({ program }) => program));
+  const programs = code.filter((path) => isProgram(path) && (made.size === 0 || made.has(path)));
+  const manifest = `--manifest-path ${word(`${folder}/pixi.toml`)}`;
+  return [
+    "```sh",
+    `pixi install --frozen ${manifest}`,
+    ...programs.map(
+      (path) =>
+        `pixi run --frozen ${manifest} python ${isNotebook(path) ? `${word(`${folder}/${RUN_NOTEBOOK}`)} ` : ""}${word(path)}`,
+    ),
+    "```",
+  ].join("\n");
+}
+
 function readmeText({
   read,
   words,
@@ -949,6 +973,7 @@ function readmeText({
   runs,
   theorems,
   tables,
+  code,
   count,
   resultsFolder,
   environmentFolder,
@@ -962,6 +987,7 @@ function readmeText({
   readonly runs: readonly CrateRun[];
   readonly theorems: readonly Theorem[];
   readonly tables: readonly { readonly to: string; readonly table: DescribedTable }[];
+  readonly code: readonly string[];
   readonly count: (part: PartId) => number;
   readonly resultsFolder: string;
   readonly environmentFolder?: string;
@@ -1070,7 +1096,12 @@ function readmeText({
         ]),
     ...(environmentFolder === undefined
       ? []
-      : [`## ${words.again}`, words.againWith(environmentFolder)]),
+      : [
+          `## ${words.again}`,
+          words.againWith(environmentFolder),
+          againCommands(environmentFolder, runs, code),
+          ...(code.some(isNotebook) ? [words.againNotebook] : []),
+        ]),
     `## ${words.licences}`,
     `- ${words.dataLicence}: ${licence(read.dataLicence)}\n- ${words.codeLicence}: ${licence(read.codeLicence)}`,
     words.metadata,

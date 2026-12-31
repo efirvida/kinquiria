@@ -13,6 +13,7 @@ Journals and funders ask for the data and the code of a study, and for two texts
 
 1. **The package is one folder and its .zip.** It holds the data, the code, the kept results, the environment with its exact versions and the study plan. The manuscript and the other files are offered and stay out by default. Files keep their paths, so the code runs from the folder.
 2. **It is described twice.** `README.md` is for people. `ro-crate-metadata.json` is for programs: [RO-Crate 1.1](https://www.researchobject.org/ro-crate/specification/1.1/) with the [Process Run Crate 0.5](https://www.researchobject.org/workflow-run-crate/profiles/process_run_crate/) profile. Each kept result is what an action made, with the script or notebook, the files it read and the program that ran it. That profile rests on version 1.1, so the package does not declare 1.2.
+   `README.md` gives the commands that run it again, ready to copy: the ones that made the kept results or, with none, every script and notebook. A notebook needs a program to run it without a screen, and its environment has none, so `run_notebook.py` goes beside the environment when a notebook is in the package. It needs only `ipykernel`, which is there, and writes what comes out in another file (added 2026-12-31).
 3. **Only what the records say is written.** An action whose inputs are not known names none.
 4. **It says what to look at, and stops nothing.** No description, no licence, a script that reads a file that stays out, results that did not come out the same, a file with a folder of the computer. The person decides.
 5. **What may harm somebody waits for the person.** A file with something like a password, and data with e-mail addresses, stay out until the person puts them in. An article of a library never goes in without the person putting it in ([ADR-0112](0112-references-leave-the-library-as-a-file-and-a-shared-work-carries-its-own.md)).
@@ -32,7 +33,7 @@ What was said is in `.kinquiria/deposit/deposit.json`, with the package made las
 | A script or a notebook | `File` and `SoftwareSourceCode`, with what it needs to run |
 | A kept result | `File`, the `result` of the action that made it |
 | The run that made a result | `CreateAction`: `instrument` is the script or notebook, `object` the files it read, `endTime` when it was kept, `agent` who kept it |
-| The environment | Its two files, with the exact versions |
+| The environment | Its two files, with the exact versions, and `run_notebook.py` when there is a notebook |
 | A reference that the work uses | `ScholarlyArticle`, the `citation` of the package, and an entry of `references/references.bib` |
 | An accepted claim | Its words and its passages, in `references/claims.md` |
 

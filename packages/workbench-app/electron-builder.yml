@@ -34,6 +34,7 @@ files:
   # The Python kernel worker is read from `src/` when it is not beside the compiled module (kernel.ts).
   - "**/node_modules/@kinquiria/workbench-server/src/kernel_worker.py"
   - "**/node_modules/@kinquiria/workbench-server/src/kernel_host.py"
+  - "**/node_modules/@kinquiria/workbench-server/src/run_notebook.py"
 # npm brings its own pieces inside, and electron-builder leaves out what a package has bundled: without them the plugins of a
 # provider could not be installed (ADR-0110).
 extraResources:

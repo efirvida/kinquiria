@@ -126,6 +126,9 @@ const sidecar = (name: string): string => {
 export const kernelWorkerPath = (): string => sidecar("kernel_worker.py");
 /** What keeps a worker on another computer (ADR-0108). */
 export const kernelHostPath = (): string => sidecar("kernel_host.py");
+/** What runs a notebook again in a package to deposit (ADR-0093): it goes with the environment. */
+export const RUN_NOTEBOOK = "run_notebook.py";
+export const runNotebookPath = (): string => sidecar(RUN_NOTEBOOK);
 
 const pythonOf = (options: { python?: string | (() => string | undefined) }): string => {
   if (typeof options.python === "function") {

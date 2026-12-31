@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { chmod, cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -12,6 +13,7 @@ import { checkCrate } from "./crate-check.js";
 import { isOrcid } from "./deposit-methods.js";
 import { isLicensed, readSupport } from "./deposit-references.js";
 import { availabilityOf, contributionsOf } from "./deposit-words.js";
+import { runNotebookPath } from "./kernel.js";
 import { crateMetadata } from "./ro-crate.js";
 import { checkProofs, errorOf, markPassage, withHarness } from "./test-support.js";
 import { fitsInZip } from "./zip-file.js";
@@ -50,6 +52,14 @@ const put = async ({ fixture }: Harness, files: Record<string, string>) => {
   }
 };
 const PAPER = "thesis:S-0001";
+const NOTEBOOK = JSON.stringify({
+  cells: [
+    { cell_type: "code", execution_count: null, metadata: {}, outputs: [], source: "print(6 * 7)" },
+  ],
+  metadata: {},
+  nbformat: 4,
+  nbformat_minor: 5,
+});
 const FOUND = "Fixture full text number 1 about wave propagation";
 const TABLE = "term,estimate\nb,-0.088\n";
 /** A project with an analysis, a result it made, and files of every kind. */
@@ -574,6 +584,52 @@ test(
       assert.doesNotMatch(text, /open_one/);
     }),
 );
+
+test("the package says what to type to run it again, and brings what runs a notebook", async () => {
+  await withHarness(async (harness) => {
+    await put(harness, {
+      "analysis/a fit.ipynb": NOTEBOOK,
+      ".kinquiria/environment/pixi.toml":
+        '[workspace]\nchannels = ["conda-forge"]\nname = "study"\n\n[dependencies]\npython = "3.12.*"\n',
+      ".kinquiria/environment/pixi.lock":
+        "version: 6\nenvironments:\n  default:\n    packages:\n      linux-64:\n      - conda: https://conda.anaconda.org/conda-forge/linux-64/python-3.12.1-0.conda\npackages:\n- conda: https://conda.anaconda.org/conda-forge/linux-64/python-3.12.1-0.conda\n",
+    });
+    const folder = join(harness.fixture.projectDir, (await made(harness)).made?.folder ?? "");
+    const readme = readFileSync(join(folder, "README.md"), "utf8");
+    const run = "pixi run --frozen --manifest-path environment/pixi.toml python";
+    assert.ok(
+      readme.includes(`\n${run} environment/run_notebook.py "analysis/a fit.ipynb"\n`),
+      readme,
+    );
+    assert.match(readme, /```sh\npixi install --frozen --manifest-path environment\/pixi\.toml\n/);
+    assert.deepEqual(
+      readFileSync(join(folder, "environment", "run_notebook.py")),
+      readFileSync(runNotebookPath()),
+    );
+  });
+});
+
+const python = process.env.KINQUIRIA_PYTHON ?? "python3";
+const kernels = spawnSync(python, ["-c", "import ipykernel, jupyter_client"]).status === 0;
+test("what runs a notebook leaves it as it was, and ends with an error when a cell does", {
+  skip: kernels ? false : "this Python has no ipykernel",
+}, async () => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-again-"));
+  try {
+    const run = () =>
+      spawnSync(python, [runNotebookPath(), "a.ipynb"], { cwd: dir, encoding: "utf8" });
+    await writeFile(join(dir, "a.ipynb"), NOTEBOOK);
+    assert.equal(run().status, 0);
+    assert.equal(readFileSync(join(dir, "a.ipynb"), "utf8"), NOTEBOOK);
+    assert.match(readFileSync(join(dir, "a.run.ipynb"), "utf8"), /"text": "42\\n"/);
+    await writeFile(join(dir, "a.ipynb"), NOTEBOOK.replace("print(6 * 7)", "1 / 0"));
+    const failed = run();
+    assert.equal(failed.status, 1);
+    assert.match(failed.stderr, /ZeroDivisionError/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 test("an article is licensed when it says so of itself, and not when it speaks of another work", () => {
   for (const said of [
