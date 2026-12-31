@@ -52,6 +52,20 @@ function firstBelow(tops: readonly number[], heights: readonly number[], y: numb
  * place from the start, so the scroll bar is the whole file's; only the pages near the viewport are drawn
  * (canvas, text layer, marks) and the others are empty slots of the same size.
  */
+export interface Jump {
+  readonly page: number;
+  readonly y?: number | "match" | undefined;
+  readonly n: number;
+}
+/** Where the match that is shown is on its page, in points. */
+interface PlacedMatch {
+  readonly page: number;
+  readonly y: number;
+  readonly height: number;
+}
+/** What a match in view keeps between it and the edge. */
+const MATCH_MARGIN = 24;
+
 export function ReaderPages({
   doc,
   pages,
@@ -83,8 +97,8 @@ export function ReaderPages({
   scroller: RefObject<HTMLDivElement | null>;
   /** A page's size at scale 1. */
   sizeOf(page: number): Size;
-  /** Asks the column to scroll a page, or a height of it in points, to the top; a new `n` is a new request. */
-  jump: { readonly page: number; readonly y?: number | undefined; readonly n: number } | undefined;
+  /** Asks the column to go to a page, to a height of it in points or to the match that is shown on it; a new `n` is a new request. */
+  jump: Jump | undefined;
   annotationsOf(page: number): readonly Annotation[];
   matchesOf(page: number): PageMatches;
   activeId: string | undefined;
@@ -153,7 +167,8 @@ export function ReaderPages({
       const height = heights[current] ?? 1;
       anchor.current = {
         page: current + 1,
-        fraction: Math.max(0, (top - (tops[current] ?? 0)) / height),
+        // Less than nothing when the page begins lower than the view.
+        fraction: (top - (tops[current] ?? 0)) / height,
       };
     }
     setView((now) =>
@@ -268,43 +283,95 @@ export function ReaderPages({
     };
   }, [scroller, measure, settle]);
 
+  /** The layout that the scroll was last set for. */
+  const laidOut = useRef(tops);
   // A different PDF starts at its top.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `doc` is the PDF.
   useLayoutEffect(() => {
     if (scroller.current !== null) scroller.current.scrollTop = 0;
     anchor.current = { page: 1, fraction: 0 };
+    laidOut.current = tops;
   }, [doc, scroller]);
 
-  // Zoom keeps the page that was in view in view, at the same place in it.
-  const lastZoom = useRef(zoom);
+  // A zoom, and the size of a page that was only supposed until it was read, keep what is in view in view, at the same place in it.
   useLayoutEffect(() => {
     const box = scroller.current;
-    if (box === null || lastZoom.current === zoom) return;
-    lastZoom.current = zoom;
+    if (box === null || laidOut.current === tops) return;
+    laidOut.current = tops;
     const { page, fraction } = anchor.current;
     box.scrollTop = base() + (tops[page - 1] ?? 0) + fraction * (heights[page - 1] ?? 0);
-  }, [zoom, tops, heights, scroller, base]);
+  }, [tops, heights, scroller, base]);
 
-  // A request to scroll to a page: smooth when it is near, at once when it is far or when motion is reduced.
-  const lastJump = useRef<number>(undefined);
+  /** Scrolls a page, from `down` pixels of it, to the top: smooth when it is near, at once when it is far or when motion is reduced. */
+  const scrollTo = useCallback(
+    (page: number, down: number) => {
+      const box = scroller.current;
+      if (box === null) return;
+      const target = Math.max(0, base() + (tops[page - 1] ?? 0) + down);
+      const near = Math.abs(target - box.scrollTop) < SMOOTH_SCREENS * box.clientHeight;
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      locked.current = true;
+      anchor.current = { page, fraction: down / (heights[page - 1] ?? 1) };
+      setView((now) => ({ ...now, current: page }));
+      box.scrollTo({ top: target, behavior: near && !calm ? "smooth" : "auto" });
+      settle();
+    },
+    [tops, heights, scroller, base, settle],
+  );
+  /** Brings the match in view, with some lines over it. One that is in view already does not move the page. */
+  const showMatch = useCallback(
+    ({ page, y, height }: PlacedMatch) => {
+      const box = scroller.current;
+      if (box === null) return;
+      const top = base() + (tops[page - 1] ?? 0) + y * zoom - box.scrollTop;
+      const inView = top >= MATCH_MARGIN && top + height * zoom <= box.clientHeight - MATCH_MARGIN;
+      if (!inView || locked.current) scrollTo(page, y * zoom - box.clientHeight / 3);
+    },
+    [scroller, base, tops, zoom, scrollTo],
+  );
+
+  // A request to go to a page. Its match is placed when the page is drawn, which may be later: until then the page is at its top.
+  const asked = useRef<Jump>(undefined);
+  const placed = useRef<PlacedMatch>(undefined);
+  const awaited = useRef(false);
   useLayoutEffect(() => {
+    if (jump === undefined || jump.n === asked.current?.n) return;
+    asked.current = jump;
+    awaited.current = false;
+    if (jump.y !== "match") {
+      // A place in the page keeps a line of what is over it.
+      scrollTo(jump.page, jump.y === undefined ? -8 : jump.y * zoom - 28);
+    } else if (placed.current?.page === jump.page) showMatch(placed.current);
+    else {
+      awaited.current = true;
+      scrollTo(jump.page, -8);
+    }
+  }, [jump, zoom, scrollTo, showMatch]);
+  const show = useRef(showMatch);
+  show.current = showMatch;
+  const onMatch = useCallback((page: number, match: Omit<PlacedMatch, "page"> | undefined) => {
+    if (match === undefined) {
+      if (placed.current?.page === page) placed.current = undefined;
+      return;
+    }
+    placed.current = { page, ...match };
+    if (!awaited.current || asked.current?.page !== page) return;
+    awaited.current = false;
+    show.current(placed.current);
+  }, []);
+  // Who moves the page meanwhile is not taken from there.
+  useEffect(() => {
     const box = scroller.current;
-    if (box === null || jump === undefined || jump.n === lastJump.current) return;
-    lastJump.current = jump.n;
-    const down = (jump.y ?? 0) * zoom;
-    // A place in the page keeps a line of what is over it.
-    const target = Math.max(
-      0,
-      base() + (tops[jump.page - 1] ?? 0) + down - (jump.y === undefined ? 8 : 28),
-    );
-    const near = Math.abs(target - box.scrollTop) < SMOOTH_SCREENS * box.clientHeight;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    locked.current = true;
-    anchor.current = { page: jump.page, fraction: down / (heights[jump.page - 1] ?? 1) };
-    setView((now) => ({ ...now, current: jump.page }));
-    box.scrollTo({ top: target, behavior: near && !calm ? "smooth" : "auto" });
-    settle();
-  }, [jump, tops, heights, zoom, scroller, base, settle]);
+    const stay = () => {
+      awaited.current = false;
+    };
+    box?.addEventListener("wheel", stay, { passive: true });
+    box?.addEventListener("pointerdown", stay);
+    return () => {
+      box?.removeEventListener("wheel", stay);
+      box?.removeEventListener("pointerdown", stay);
+    };
+  }, [scroller]);
 
   // The pages near the view, and those read last while they fit: going back to one does not draw it again.
   const held = useRef<{ doc: PDFDocumentProxy; zoom: number; pages: readonly number[] }>(undefined);
@@ -364,6 +431,7 @@ export function ReaderPages({
                 matches={shown.matches}
                 currentMatch={shown.current}
                 onSize={onSize}
+                onMatch={onMatch}
                 actions={actions}
                 chosen={chosen?.page === number ? chosen : undefined}
                 withText={withText}

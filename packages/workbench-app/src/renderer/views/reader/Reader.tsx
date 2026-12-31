@@ -24,7 +24,7 @@ import { colourRows, useColourNames } from "../../pdf/HighlightColours";
 import { URGENCY, workOf } from "../../pdf/page-work";
 import { byPage, isRegion, isWhole, passagesOf, quoteIn } from "../../pdf/passages";
 import type { OpenedPdf } from "../../pdf/pdf";
-import { ReaderPages } from "../../pdf/ReaderPages";
+import { type Jump, ReaderPages } from "../../pdf/ReaderPages";
 import { inboxIdOf, type ReaderTarget } from "../../pdf/target";
 import {
   type Annotation,
@@ -297,8 +297,8 @@ export function Reader({
     pdf === undefined ? undefined : { page: shown },
   );
   // The page number follows the scroll; this is how a number, a row or a match moves it.
-  const [jump, setJump] = useState<{ page: number; y?: number | undefined; n: number }>();
-  const goTo = useCallback((to: number, y?: number) => {
+  const [jump, setJump] = useState<Jump>();
+  const goTo = useCallback((to: number, y?: Jump["y"]) => {
     setPage(to);
     setJump((now) => ({ page: to, y, n: (now?.n ?? 0) + 1 }));
   }, []);
@@ -332,7 +332,7 @@ export function Reader({
     if (asked.page === undefined || pagesOfPdf === undefined || openedAt.current === asked.hash)
       return;
     openedAt.current = asked.hash;
-    goTo(Math.min(asked.page, pagesOfPdf));
+    goTo(Math.min(asked.page, pagesOfPdf), asked.quote === undefined ? undefined : "match");
   }, [asked, pagesOfPdf, goTo]);
 
   // ---- the text: find, the cited passage, and the notes of another file of this source ----

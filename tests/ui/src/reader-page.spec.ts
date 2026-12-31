@@ -2,6 +2,7 @@ import { copyFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
 import { openApp, test } from "./library-app.ts";
+import { pdfDrawn, place, wordsAt } from "./reader-app.ts";
 
 /** A link with `&page=N` (a grounded answer's "Open source N at the passage") opens the PDF at page N. */
 const TINY = join(import.meta.dirname, "../fixtures/reader/okonkwo-2019.pdf");
@@ -64,4 +65,22 @@ test("reader: the cited passage's highlight goes at once on a click in the page 
   await expect(page.locator(".rd-slot[data-page='2'] .rd-match.is-current").first()).toBeVisible();
   await page.locator(".rd-slot[data-page='2'] .rd-text").click({ position: { x: 5, y: 5 } });
   await expect(page.locator(".rd-match")).toHaveCount(0);
+});
+
+test("reader: a passage low in a far page is brought in view, on pages of another size than supposed; so is each match of a find", async ({ page, app }) => {
+  const low = (text: string) => `${wordsAt(72, 760, `Heading ${text}`)}${wordsAt(72, 90, `There is no universal exponent ${text}`)}`;
+  // A4: until a page is read it is supposed to be a letter, which is shorter.
+  const bytes = Buffer.from(pdfDrawn(Array.from({ length: 17 }, (_, at) => low(`number ${at + 1}`))).toString("latin1").replaceAll("[0 0 612 792]", "[0 0 595 842]"), "latin1");
+  const base = place(app, "papers/tall.pdf", bytes);
+  await openApp(page, app, `${base}&page=11&q=${encodeURIComponent("There is no universal exponent number 11")}`);
+  const match = page.locator(".rd-match.is-current");
+  await expect(match).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("textbox", { name: "Page number" })).toHaveValue("11");
+  await page.keyboard.press("Control+f");
+  await page.keyboard.type("number 3");
+  await expect(page.getByText("1 of 2")).toBeVisible();
+  for (let turn = 0; turn < 2; turn++) {
+    await expect(match).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Enter");
+  }
 });

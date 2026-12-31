@@ -205,7 +205,7 @@ export function Start({
               <ProjectName name={name} />
               <p className="meta">
                 <Trans>
-                  Empty project · <code>{shortPath(project.path, home)}</code>
+                  No files yet · <code>{shortPath(project.path, home)}</code>
                 </Trans>
               </p>
             </header>

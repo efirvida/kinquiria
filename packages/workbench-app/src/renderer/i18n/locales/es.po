@@ -11934,11 +11934,6 @@ msgstr "Tarjeta vacía"
 msgid "Empty cells"
 msgstr "Celdas vacías"
 
-#. placeholder {0}: shortPath(project.path, home)
-#: src/renderer/views/startup/Start.tsx
-msgid "Empty project · <0>{0}</0>"
-msgstr "Proyecto vacío · <0>{0}</0>"
-
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "Empty: packages come from conda-forge."
 msgstr "Vacía: los paquetes vienen de conda-forge."
@@ -19751,6 +19746,11 @@ msgstr "Ningún archivo elegido"
 #: src/renderer/views/files/menus.ts
 msgid "No file is open to its right."
 msgstr "No hay ningún archivo abierto a su derecha."
+
+#. placeholder {0}: shortPath(project.path, home)
+#: src/renderer/views/startup/Start.tsx
+msgid "No files yet · <0>{0}</0>"
+msgstr "Aún sin archivos · <0>{0}</0>"
 
 #: src/renderer/views/library/ExportedLibrary.tsx
 #: src/renderer/views/library/FolderImport.tsx

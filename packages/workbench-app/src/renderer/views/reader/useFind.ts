@@ -7,7 +7,7 @@ export function useFind(
   texts: ReadonlyMap<number, PageText>,
   /** How many pages have been read: the text map grows with it. */
   scanned: number,
-  goTo: (page: number) => void,
+  goTo: (page: number, y: "match") => void,
 ) {
   // A new object asks for the caret again, while it is open.
   const [asked, setAsked] = useState<object>();
@@ -30,7 +30,7 @@ export function useFind(
     const signature = `${query}|${at}|${hit?.page}`;
     if (hit === undefined || signature === followed.current) return;
     followed.current = signature;
-    goTo(hit.page);
+    goTo(hit.page, "match");
   }, [hit, query, at, goTo]);
   // The same matches are the same list, so a page is drawn again only when its own change.
   const byPage = useMemo(() => {

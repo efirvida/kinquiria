@@ -11934,11 +11934,6 @@ msgstr ""
 msgid "Empty cells"
 msgstr ""
 
-#. placeholder {0}: shortPath(project.path, home)
-#: src/renderer/views/startup/Start.tsx
-msgid "Empty project · <0>{0}</0>"
-msgstr ""
-
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "Empty: packages come from conda-forge."
 msgstr ""
@@ -19750,6 +19745,11 @@ msgstr ""
 
 #: src/renderer/views/files/menus.ts
 msgid "No file is open to its right."
+msgstr ""
+
+#. placeholder {0}: shortPath(project.path, home)
+#: src/renderer/views/startup/Start.tsx
+msgid "No files yet · <0>{0}</0>"
 msgstr ""
 
 #: src/renderer/views/library/ExportedLibrary.tsx

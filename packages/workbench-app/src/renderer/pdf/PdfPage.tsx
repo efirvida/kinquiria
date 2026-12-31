@@ -61,6 +61,7 @@ export const PdfPage = memo(function PdfPage({
   matches,
   currentMatch,
   onSize,
+  onMatch,
   actions,
   chosen,
   withText = true,
@@ -88,6 +89,8 @@ export const PdfPage = memo(function PdfPage({
   currentMatch: number | undefined;
   /** The page's size at scale 1, once known. */
   onSize(number: number, size: { width: number; height: number }): void;
+  /** Where the match that is shown is, in points, once the page is drawn; undefined when there is none any more. Always the same function. */
+  onMatch?(number: number, match: { y: number; height: number } | undefined): void;
   actions: PageActions;
   /** The figure or the box that is chosen on this page. */
   chosen?: Pending | undefined;
@@ -360,6 +363,16 @@ export const PdfPage = memo(function PdfPage({
       pageRects(rectsOfTextRange(info.divs, info.text, match.start, match.end), box, now),
     );
   }, [info, matches]);
+
+  const [, matchY, , matchHeight] =
+    (currentMatch === undefined ? undefined : matchRects[currentMatch]?.[0]) ?? [];
+  const isPlaced = matchY !== undefined && matchHeight !== undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another match on the same line is another match.
+  useEffect(() => {
+    if (!isPlaced) return;
+    onMatch?.(number, { y: matchY, height: matchHeight });
+    return () => onMatch?.(number, undefined);
+  }, [isPlaced, matchY, matchHeight, currentMatch, number, onMatch]);
 
   const px = (value: number) => value * scale;
   /** A mark is named by the words it is on; an area has none. */
