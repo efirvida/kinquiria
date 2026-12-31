@@ -19,6 +19,7 @@ import {
   type FolderImportStartEvent,
   importPdfFolder,
   MAX_ASSET_BYTES,
+  mended,
   type PdfStructureProvider,
 } from "@kinquiria/library";
 import { registerPdfExtractor } from "./acquire-tools.js";
@@ -182,7 +183,7 @@ export async function importFolder(
         if (request.requestBudget === 0) return undefined;
         const answer = await lookupCrossrefWork(doi, http);
         if (answer.status !== "found") return undefined;
-        const work = answer.work;
+        const work = mended(answer.work);
         // Crossref uses CSL names, but title and container-title are arrays on its wire API.
         return {
           ...work,

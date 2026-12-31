@@ -40,3 +40,37 @@ const HEADING =
 
 /** An abstract as words, without its own heading. */
 export const abstractText = (marked: string): string => plainText(marked).replace(HEADING, "");
+
+/** The letters that Windows-1252 writes with the bytes 0x80 to 0x9F, in their order; a space where there is none. */
+const WINDOWS = "€ ‚ƒ„…†‡ˆ‰Š‹Œ Ž  ‘’“”•–—˜™š›œ žŸ";
+const byteOf = (letter: string): number => {
+  const at = letter === " " ? -1 : WINDOWS.indexOf(letter);
+  return at < 0 ? letter.charCodeAt(0) : 0x80 + at;
+};
+const LATE = `[\\u0080-\\u00BF${WINDOWS.replaceAll(" ", "")}]`;
+/** A letter of two, three or four bytes, read as if each byte were a letter. */
+const SPLIT = new RegExp(`[Â-ß]${LATE}|[à-ï]${LATE}{2}|[ð-ô]${LATE}{3}`, "g");
+/** One that nobody writes on purpose: "MANHû" ends a quotation, and "Å²" and "Ø²" are of a physicist. */
+const CERTAIN = /[Â-ß][\u0080-\u009F]|[ÂÃ][¡-ª¬-º¼-¿]|â€[\u0080-\u009F‘’“”•–—˜™š›œžŸ¦]/;
+
+/**
+ * "LÃ³pez" is "López" that somebody saved in the wrong encoding before it was registered: some records of Crossref are so.
+ * The letters are put back in every text of the value. A text with no certain sign of it stays as it is.
+ */
+export function mended<Value>(value: Value): Value {
+  if (typeof value === "string") {
+    if (!CERTAIN.test(value)) return value;
+    return value.replace(SPLIT, (letters) => {
+      try {
+        return new TextDecoder("utf-8", { fatal: true }).decode(
+          Uint8Array.from([...letters].map(byteOf)),
+        );
+      } catch {
+        return letters;
+      }
+    }) as Value;
+  }
+  if (Array.isArray(value)) return value.map(mended) as Value;
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, mended(one)])) as Value;
+}

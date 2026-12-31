@@ -208,3 +208,14 @@ test("a name that is begun while a file comes back keeps the keyboard", async ({
   await expect(page.getByRole("textbox", { name: "b.txt", exact: true })).toBeAttached();
   await expect(name).toBeFocused();
 });
+
+test("with many files open, the one on screen keeps its name", async ({ page, app }) => {
+  const names = ["first", "second", "third", "fourth", "fifth", "sixth"].map((name) => `${name}-long-name.tex`);
+  await start(page, app);
+  for (const name of names) writeFileSync(join(app.fixture.projectDir, "data", name), "\\documentclass{article}\n");
+  await expect(row(page, names.at(-1) as string)).toBeVisible();
+  for (const name of names) await row(page, name).dblclick();
+  const whole = active(page).locator(".trunc");
+  await expect(whole).toHaveText(names.at(-1) as string);
+  expect(await whole.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+});

@@ -92,6 +92,13 @@ test("the interface speaks Spanish at once, keeps it over a reload, and goes bac
   await page.reload();
   await expect(bar.getByRole("link", { name: "Biblioteca" })).toBeVisible();
   await shoot(page, "spanish", info.project.name);
+  // The keys have the names of a Spanish keyboard.
+  await bar.getByRole("link", { name: "Biblioteca" }).click();
+  await page.keyboard.press("F1");
+  await page.getByRole("dialog").getByRole("searchbox").fill("supr");
+  await expect(page.getByRole("dialog").locator(".help-keys kbd")).toHaveText(["Supr"]);
+  await page.getByRole("dialog").getByRole("button", { name: "Cerrar" }).first().click();
+  await page.evaluate(() => { location.hash = "#/settings/appearance"; });
   await page.getByRole("combobox", { name: "Idioma de la interfaz" }).selectOption("en");
   await expect(page.getByRole("navigation", { name: "Activities" })).toBeVisible();
 });

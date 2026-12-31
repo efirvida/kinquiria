@@ -357,6 +357,9 @@ function WorkPanel({
           {found !== "" && <mark>{found}</mark>}
           {after}
         </p>
+        {before + found + after === "" && (
+          <p className="meta">{t`The sources give no abstract of this work.`}</p>
+        )}
       </section>
       {excluded !== undefined && (
         <section className="ref-sec">

@@ -8,6 +8,7 @@ import { isoMinute } from "../../ui/day";
 import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
+import { useShortPath } from "../../ui/useShortPath";
 import { usePdfSelection } from "../reader/use-selection";
 import { useDoiFill } from "./doi-fill";
 import { KeywordSuggest } from "./KeywordSuggest";
@@ -711,7 +712,7 @@ export function ReferenceEditor({
   const bridge = useBridge();
   const [initial] = useState(() => formValues(row));
   const at = isoMinute(row.importedAt);
-  const source = fromOf(row);
+  const source = useShortPath()(fromOf(row));
   return (
     <DraftEditor
       initial={initial}

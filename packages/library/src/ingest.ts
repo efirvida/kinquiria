@@ -9,7 +9,7 @@
  */
 
 import { contentHash } from "@kinquiria/core/content-hash";
-import { abstractText, plainText } from "./plain-text.js";
+import { abstractText, mended, plainText } from "./plain-text.js";
 import type { DescriptorFields, ImportFormat } from "./records.js";
 
 /** The version of each adapter's parsing rules. A change means a new value. */
@@ -137,7 +137,7 @@ const WORDS: ReadonlySet<string> = new Set(["title", "abstract", "container"]);
 /** Drop `undefined` values so a mapped field object holds only declared data, and take the marks out of its words. */
 export function compactFields(fields: Record<string, unknown>): IngestedFields {
   const compact: Record<string, unknown> = {};
-  for (const [name, value] of Object.entries(fields)) {
+  for (const [name, value] of Object.entries(mended(fields))) {
     if (value !== undefined && value !== "" && !(Array.isArray(value) && value.length === 0)) {
       compact[name] =
         typeof value !== "string" || !WORDS.has(name)

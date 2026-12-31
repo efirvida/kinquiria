@@ -121,6 +121,10 @@ msgstr "“{odd}” no puede ir en el archivo: otros ordenadores no admiten su n
 msgid "“{path}” brings itself in"
 msgstr "“{path}” se incluye a sí mismo"
 
+#: src/renderer/views/library/review-queue.ts
+msgid "“{short}” has the initials of “{long}”."
+msgstr "“{short}” tiene las iniciales de “{long}”."
+
 #: src/renderer/views/notes/NoteDetails.tsx
 msgid "“{tag}” is no longer in your vocabulary, so it is a plain tag now."
 msgstr "“{tag}” ya no está en tu vocabulario, así que ahora es una etiqueta corriente."
@@ -4763,7 +4767,7 @@ msgstr "<0>{0}</0> {1}, con al menos {2}"
 msgid "<0>{0}</0> and others are of packages that this document does not load: <1/>."
 msgstr "<0>{0}</0> y otras son de paquetes que este documento no carga: <1/>."
 
-#. placeholder {0}: keysNow("Ctrl+Shift+P")
+#. placeholder {0}: keysSaid("Ctrl+Shift+P")
 #: src/renderer/shell/HelpDialog.tsx
 msgid "<0>{0}</0> does any of them by its name, from any place."
 msgstr "<0>{0}</0> hace cualquiera de ellos por su nombre, desde cualquier sitio."
@@ -8096,6 +8100,11 @@ msgstr "antecedentes"
 msgid "Background"
 msgstr "Antecedentes"
 
+#: src/renderer/ui/own-keys.ts
+msgctxt "key"
+msgid "Backspace"
+msgstr "Retroceso"
+
 #: src/renderer/viewers/molecule/MoleculeViewer.tsx
 msgid "Balls and sticks"
 msgstr "Bolas y varillas"
@@ -10913,6 +10922,7 @@ msgstr "Definición"
 msgid "definition changed"
 msgstr "definición cambiada"
 
+#: src/renderer/ui/own-keys.ts
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/LibraryManager.tsx
@@ -11987,6 +11997,11 @@ msgstr "Vacía. Haz doble clic para escribir."
 msgid "Encoding"
 msgstr "Codificación"
 
+#: src/renderer/ui/own-keys.ts
+msgctxt "key"
+msgid "End"
+msgstr "Fin"
+
 #: src/renderer/views/analysis/far/UnderFile.tsx
 msgid "End the terminal"
 msgstr "Terminar el terminal"
@@ -12022,8 +12037,9 @@ msgstr "Ingeniería e informática"
 
 #: src/renderer/setup/setup-items.ts
 msgid "Engram keeps short reminders of what you tell the agent: what you prefer, what you decided and what did not work. Each project has its own. They stay on this computer."
-msgstr "Engram guarda recordatorios breves de lo que le dices al agente: lo que prefieres, lo que decidiste y lo que no funcionó. Cada proyecto tiene los suyos. Se quedan en esta computadora."
+msgstr "Engram guarda recordatorios breves de lo que le dices al agente: lo que prefieres, lo que decidiste y lo que no funcionó. Cada proyecto tiene los suyos. Se quedan en este ordenador."
 
+#: src/renderer/ui/own-keys.ts
 #: src/renderer/views/notes/NotesTable.tsx
 msgid "Enter"
 msgstr "Intro"
@@ -13245,7 +13261,7 @@ msgstr "Carpetas de las bibliotecas"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "folders_read lists what is in a folder of another computer."
-msgstr "folders_read dice lo que hay en una carpeta de otra computadora."
+msgstr "folders_read dice lo que hay en una carpeta de otro ordenador."
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Follow the theme"
@@ -14367,6 +14383,11 @@ msgstr "Retener mensajes y sonidos"
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 msgid "Holds no value"
 msgstr "No tiene ningún valor"
+
+#: src/renderer/ui/own-keys.ts
+msgctxt "key"
+msgid "Home"
+msgstr "Inicio"
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 msgid "Horizontal"
@@ -15790,6 +15811,10 @@ msgstr "Está en camino desde {sent}."
 #: src/renderer/views/library/ThemePage.tsx
 msgid "It is one of the keywords of this theme."
 msgstr "Es una de las palabras clave de este tema."
+
+#: src/renderer/views/library/review-queue.ts
+msgid "It is one word in two endings."
+msgstr "Es una misma palabra con dos terminaciones."
 
 #: src/renderer/ui/proof-words.ts
 msgid "It is proved, and it states something else than when it was added"
@@ -21936,6 +21961,10 @@ msgstr "Un archivo que otra persona abre en {PRODUCT_NAME} como una biblioteca: 
 msgid "One folder that a repository and other programs can read, and its .zip. You deposit it: nothing is sent from here."
 msgstr "Una carpeta que un repositorio y otros programas saben leer, y su .zip. La depositas tú: desde aquí no se envía nada."
 
+#: src/renderer/views/library/review-queue.ts
+msgid "One long word differs by up to two letters."
+msgstr "Una palabra larga cambia en una o dos letras."
+
 #: src/renderer/views/environments/making.tsx
 msgid "One more download, the first time"
 msgstr "Una descarga más, la primera vez"
@@ -22003,6 +22032,10 @@ msgstr "Un tema es parte del otro."
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "One thing on each line. Each claim can say later which one it answers."
 msgstr "Una cosa en cada línea. Después, cada afirmación puede decir a cuál responde."
+
+#: src/renderer/views/library/review-queue.ts
+msgid "One word differs by a letter."
+msgstr "Una palabra cambia en una letra."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "only a CSV, a TSV, a PNG, a JPEG or an SVG can go into a manuscript"
@@ -23257,10 +23290,12 @@ msgstr "Permisos"
 msgid "Permissions of the agent"
 msgstr "Permisos del agente"
 
+#: src/renderer/ui/own-keys.ts
 #: src/renderer/views/reader/Reader.tsx
 msgid "PgDn"
 msgstr "AvPág"
 
+#: src/renderer/ui/own-keys.ts
 #: src/renderer/views/reader/Reader.tsx
 msgid "PgUp"
 msgstr "RePág"
@@ -31388,6 +31423,7 @@ msgid "The sources did not answer. Try again in a minute."
 msgstr "Las fuentes no respondieron. Inténtalo en un minuto."
 
 #: src/renderer/views/discover/WorkDetails.tsx
+#: src/renderer/views/systematic/Screening.tsx
 msgid "The sources give no abstract of this work."
 msgstr "Las fuentes no dan el resumen de esta obra."
 
@@ -32328,6 +32364,10 @@ msgstr "No están en ninguna biblioteca del proyecto; puede tenerlas la lista de
 msgid "They are stopped when the project closes. They have a few seconds to save what they have, and what they had written is kept."
 msgstr "Se detienen al cerrarse el proyecto. Tienen unos segundos para guardar lo que tengan, y lo que habían escrito se conserva."
 
+#: src/renderer/views/library/review-queue.ts
+msgid "They are the same words without the first."
+msgstr "Son las mismas palabras sin la primera."
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "They are written from the ledger, at their admitted version."
 msgstr "Se escriben desde las afirmaciones, en su versión aceptada."
@@ -32351,6 +32391,10 @@ msgstr "Se insertan en este orden"
 #: src/renderer/views/files/check/words.ts
 msgid "They have no DOI, so they could not be looked up."
 msgstr "No tienen DOI, así que no se pudieron consultar."
+
+#: src/renderer/views/library/review-queue.ts
+msgid "They have the same words in another order."
+msgstr "Tienen las mismas palabras en otro orden."
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "They let you build without the network. If you clear them, the next build downloads what it needs again."
@@ -32586,7 +32630,7 @@ msgstr "Este ordenador no tiene colab, el programa de Google que se usa para est
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "This computer has no ssh, which is needed to work in the machine."
-msgstr "Esta computadora no tiene ssh, que hace falta para trabajar en la máquina."
+msgstr "Este ordenador no tiene ssh, que hace falta para trabajar en la máquina."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "This computer has no ssh. Install OpenSSH and try again."
@@ -36087,7 +36131,7 @@ msgstr "Escribiendo en el proyecto"
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Writing on another computer"
-msgstr "Escribiendo en otra computadora"
+msgstr "Escribiendo en otro ordenador"
 
 #: src/renderer/views/notes/NotesFilters.tsx
 #: src/renderer/views/notes/NotesTable.tsx
@@ -36128,7 +36172,7 @@ msgstr "Escribió en el proyecto"
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Wrote on another computer"
-msgstr "Escribió en otra computadora"
+msgstr "Escribió en otro ordenador"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/Bibliometrics.tsx

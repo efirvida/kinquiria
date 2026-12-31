@@ -121,6 +121,10 @@ msgstr "“{odd}” cannot go in the file: other computers do not take its name 
 msgid "“{path}” brings itself in"
 msgstr "“{path}” brings itself in"
 
+#: src/renderer/views/library/review-queue.ts
+msgid "“{short}” has the initials of “{long}”."
+msgstr "“{short}” has the initials of “{long}”."
+
 #: src/renderer/views/notes/NoteDetails.tsx
 msgid "“{tag}” is no longer in your vocabulary, so it is a plain tag now."
 msgstr "“{tag}” is no longer in your vocabulary, so it is a plain tag now."
@@ -4763,7 +4767,7 @@ msgstr "<0>{0}</0> {1}, at least {2}"
 msgid "<0>{0}</0> and others are of packages that this document does not load: <1/>."
 msgstr "<0>{0}</0> and others are of packages that this document does not load: <1/>."
 
-#. placeholder {0}: keysNow("Ctrl+Shift+P")
+#. placeholder {0}: keysSaid("Ctrl+Shift+P")
 #: src/renderer/shell/HelpDialog.tsx
 msgid "<0>{0}</0> does any of them by its name, from any place."
 msgstr "<0>{0}</0> does any of them by its name, from any place."
@@ -8096,6 +8100,11 @@ msgstr "background"
 msgid "Background"
 msgstr "Background"
 
+#: src/renderer/ui/own-keys.ts
+msgctxt "key"
+msgid "Backspace"
+msgstr "Backspace"
+
 #: src/renderer/viewers/molecule/MoleculeViewer.tsx
 msgid "Balls and sticks"
 msgstr "Balls and sticks"
@@ -10913,6 +10922,7 @@ msgstr "Definition"
 msgid "definition changed"
 msgstr "definition changed"
 
+#: src/renderer/ui/own-keys.ts
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/LibraryManager.tsx
@@ -11987,6 +11997,11 @@ msgstr "Empty. Double-click to write."
 msgid "Encoding"
 msgstr "Encoding"
 
+#: src/renderer/ui/own-keys.ts
+msgctxt "key"
+msgid "End"
+msgstr "End"
+
 #: src/renderer/views/analysis/far/UnderFile.tsx
 msgid "End the terminal"
 msgstr "End the terminal"
@@ -12024,6 +12039,7 @@ msgstr "Engineering and computing"
 msgid "Engram keeps short reminders of what you tell the agent: what you prefer, what you decided and what did not work. Each project has its own. They stay on this computer."
 msgstr "Engram keeps short reminders of what you tell the agent: what you prefer, what you decided and what did not work. Each project has its own. They stay on this computer."
 
+#: src/renderer/ui/own-keys.ts
 #: src/renderer/views/notes/NotesTable.tsx
 msgid "Enter"
 msgstr "Enter"
@@ -14368,6 +14384,11 @@ msgstr "Hold messages and sounds"
 msgid "Holds no value"
 msgstr "Holds no value"
 
+#: src/renderer/ui/own-keys.ts
+msgctxt "key"
+msgid "Home"
+msgstr "Home"
+
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 msgid "Horizontal"
 msgstr "Horizontal"
@@ -15790,6 +15811,10 @@ msgstr "It is on its way since {sent}."
 #: src/renderer/views/library/ThemePage.tsx
 msgid "It is one of the keywords of this theme."
 msgstr "It is one of the keywords of this theme."
+
+#: src/renderer/views/library/review-queue.ts
+msgid "It is one word in two endings."
+msgstr "It is one word in two endings."
 
 #: src/renderer/ui/proof-words.ts
 msgid "It is proved, and it states something else than when it was added"
@@ -21936,6 +21961,10 @@ msgstr "One file that another person opens in {PRODUCT_NAME} as a library: its r
 msgid "One folder that a repository and other programs can read, and its .zip. You deposit it: nothing is sent from here."
 msgstr "One folder that a repository and other programs can read, and its .zip. You deposit it: nothing is sent from here."
 
+#: src/renderer/views/library/review-queue.ts
+msgid "One long word differs by up to two letters."
+msgstr "One long word differs by up to two letters."
+
 #: src/renderer/views/environments/making.tsx
 msgid "One more download, the first time"
 msgstr "One more download, the first time"
@@ -22003,6 +22032,10 @@ msgstr "One theme is part of the other."
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "One thing on each line. Each claim can say later which one it answers."
 msgstr "One thing on each line. Each claim can say later which one it answers."
+
+#: src/renderer/views/library/review-queue.ts
+msgid "One word differs by a letter."
+msgstr "One word differs by a letter."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "only a CSV, a TSV, a PNG, a JPEG or an SVG can go into a manuscript"
@@ -23257,10 +23290,12 @@ msgstr "Permissions"
 msgid "Permissions of the agent"
 msgstr "Permissions of the agent"
 
+#: src/renderer/ui/own-keys.ts
 #: src/renderer/views/reader/Reader.tsx
 msgid "PgDn"
 msgstr "PgDn"
 
+#: src/renderer/ui/own-keys.ts
 #: src/renderer/views/reader/Reader.tsx
 msgid "PgUp"
 msgstr "PgUp"
@@ -31388,6 +31423,7 @@ msgid "The sources did not answer. Try again in a minute."
 msgstr "The sources did not answer. Try again in a minute."
 
 #: src/renderer/views/discover/WorkDetails.tsx
+#: src/renderer/views/systematic/Screening.tsx
 msgid "The sources give no abstract of this work."
 msgstr "The sources give no abstract of this work."
 
@@ -32328,6 +32364,10 @@ msgstr "They are not in a library of the project; the manuscript's own list may 
 msgid "They are stopped when the project closes. They have a few seconds to save what they have, and what they had written is kept."
 msgstr "They are stopped when the project closes. They have a few seconds to save what they have, and what they had written is kept."
 
+#: src/renderer/views/library/review-queue.ts
+msgid "They are the same words without the first."
+msgstr "They are the same words without the first."
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "They are written from the ledger, at their admitted version."
 msgstr "They are written from the ledger, at their admitted version."
@@ -32351,6 +32391,10 @@ msgstr "They go in, in this order"
 #: src/renderer/views/files/check/words.ts
 msgid "They have no DOI, so they could not be looked up."
 msgstr "They have no DOI, so they could not be looked up."
+
+#: src/renderer/views/library/review-queue.ts
+msgid "They have the same words in another order."
+msgstr "They have the same words in another order."
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "They let you build without the network. If you clear them, the next build downloads what it needs again."

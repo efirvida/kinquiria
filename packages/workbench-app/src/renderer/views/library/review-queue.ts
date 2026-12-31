@@ -1,4 +1,5 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
+import type { MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/runtime-macro";
 import { i18n } from "../../i18n/language.ts";
 import type { ThemeProposalView } from "./theme-tree";
@@ -269,8 +270,26 @@ export const originOf = (item: QueueItem): string | undefined =>
         : undefined;
 
 /** Why a pair was suggested, in words; what a model or a procedure wrote is shown as it is. */
+/** What the comparison of words says, which is written in English in the record (`harness`, proposeFromKeywordGroups). */
+const COMPARED: Record<string, MessageDescriptor> = {
+  "one word in two endings": msg`It is one word in two endings.`,
+  "one word differs by a letter": msg`One word differs by a letter.`,
+  "one long word differs by up to two letters": msg`One long word differs by up to two letters.`,
+  "the same words without the first": msg`They are the same words without the first.`,
+};
+function comparison(said: string): string {
+  const whole = COMPARED[said];
+  if (whole !== undefined) return i18n._(whole);
+  const initials = /^“(.+)” spells the initials of “(.+)”$/.exec(said);
+  if (initials !== null)
+    return i18n._(msg`“${{ short: initials[1] }}” has the initials of “${{ long: initials[2] }}”.`);
+  return / have the same words in another order$/.test(said)
+    ? i18n._(msg`They have the same words in another order.`)
+    : said;
+}
+
 export function pairReason(pair: ProposalView): string {
-  if (pair.vocabulary === undefined) return pair.evidence;
+  if (pair.vocabulary === undefined) return comparison(pair.evidence);
   const { name: vocabulary, code, adds } = pair.vocabulary;
   if (adds === undefined) return i18n._(msg`${{ vocabulary }} lists them as names of one subject.`);
   const { word, references } = subjectOf(pair);

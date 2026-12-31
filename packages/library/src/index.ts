@@ -47,7 +47,7 @@ export * from "./network-terms.js";
 export * from "./networks.js";
 export * from "./normalize.js";
 export * from "./pdf-structure.js";
-export { abstractText, plainText } from "./plain-text.js";
+export { abstractText, mended, plainText } from "./plain-text.js";
 export { inTurn } from "./record-commit.js";
 export * from "./records.js";
 export * from "./reference-tree.js";

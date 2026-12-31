@@ -11,6 +11,7 @@ import { Menu, MenuButton, type MenuRow } from "../../ui/Menu";
 import { rowTo } from "../../ui/roving";
 import { StatusLabel } from "../../ui/StatusLabel";
 import { EMPTY_SELECTION, type Modifiers, pick, type Selection } from "../../ui/selection";
+import { useShortPath } from "../../ui/useShortPath";
 import {
   AddToLibrary,
   DiscardDialog,
@@ -240,6 +241,7 @@ export function ImportsMain({
   onImportFrom(program: Program): void;
 }) {
   const { t } = useLingui();
+  const short = useShortPath();
   const [group, setGroup] = useState<Readiness | "">("");
   const [search, setSearch] = useState("");
   const [menuAt, setMenuAt] = useState<{
@@ -556,7 +558,7 @@ export function ImportsMain({
                     <td>
                       <span
                         className="cell-title lb-plain"
-                        title={origin?.qualifiedRef ?? fromOf(row)}
+                        title={origin?.qualifiedRef ?? short(fromOf(row))}
                       >
                         {origin === undefined ? fileName(row.source) : nameIn(origin.libraryId)}
                       </span>
@@ -789,6 +791,7 @@ export function InboxSummary({
   onDiscard?: () => void;
 }) {
   const { t } = useLingui();
+  const short = useShortPath();
   const nameIn = libraryNameIn(path);
   const { fields } = row;
   const from = exclusionOf(row);
@@ -867,7 +870,7 @@ export function InboxSummary({
           </dd>
           <dt>{t`From`}</dt>
           <dd>
-            <span className="id">{fromOf(row)}</span>
+            <span className="id">{short(fromOf(row))}</span>
           </dd>
           <dt>{t`Imported`}</dt>
           <dd>{isoMinute(row.importedAt)}</dd>

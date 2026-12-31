@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ingestProviderJson, PROVIDER } from "./adapters.js";
-import { abstractText, plainText } from "./plain-text.js";
+import { abstractText, mended, plainText } from "./plain-text.js";
 
 describe("plainText", () => {
   it("takes away the marks of the publisher and keeps the words apart", () => {
@@ -47,5 +47,38 @@ describe("plainText", () => {
     assert.equal(abstractText("<jats:title>Abstract</jats:title><jats:p>Many"), "Many");
     for (const whole of ["Abstract algebra is", "Abstraction helps", "ABSTRACTIONS OF"])
       assert.equal(abstractText(whole), whole);
+  });
+});
+
+describe("mended", () => {
+  it("puts back the letters of a text saved in the wrong encoding, in every part of a record", () => {
+    const authors = [{ given: "Ã\u0081ngel", family: "LÃ³pez-Urrutia", sequence: 2 }];
+    assert.deepEqual(mended({ authors }), {
+      authors: [{ given: "Ángel", family: "López-Urrutia", sequence: 2 }],
+    });
+    assert.equal(
+      mended("Itâ€™s 25 Â°C, KozÅ‚owski and GarcÃ\u00ADa"),
+      "It’s 25 °C, Kozłowski and García",
+    );
+  });
+  it("leaves every other text as it is", () => {
+    for (const text of [
+      "López",
+      "«MANHû",
+      "“AMANHÔ",
+      "12 Å²",
+      "Ø² of 3 mm",
+      "Straße §3",
+      "MÜNCHEN",
+      "naïve",
+    ])
+      assert.equal(mended(text), text);
+  });
+  it("mends the authors of a record of Crossref", () => {
+    const item = { DOI: "10.1000/x", title: ["T"], author: [{ given: "J.", family: "MÃ¼ller" }] };
+    const { entries } = ingestProviderJson(JSON.stringify({ message: { items: [item] } }), {
+      provider: PROVIDER.crossref,
+    });
+    assert.match(JSON.stringify(entries[0]?.fields.authors), /Müller/);
   });
 });

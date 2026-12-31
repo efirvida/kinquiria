@@ -1,4 +1,7 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/runtime-macro";
 import { getAppearance } from "../appearance/appearance";
+import { i18n } from "../i18n/language.ts";
 import { type Chord, canBeKeys, chordOf, pressOf } from "./chords";
 
 /**
@@ -9,9 +12,25 @@ import { type Chord, canBeKeys, chordOf, pressOf } from "./chords";
 
 /** The keys a command has now, for those it was made with. */
 export const keysNow = (original: Chord): Chord => getAppearance().keys[original] ?? original;
+/** The keys that have a name of their own in each language, as they are written on the keyboards sold there. */
+const NAMED: Record<string, MessageDescriptor> = {
+  Enter: msg`Enter`,
+  Del: msg`Del`,
+  PgUp: msg`PgUp`,
+  PgDn: msg`PgDn`,
+  Home: msg({ message: "Home", context: "key" }),
+  End: msg({ message: "End", context: "key" }),
+  Backspace: msg({ message: "Backspace", context: "key" }),
+};
+/** Those keys, for a person to read. */
+export const keysSaid = (original: Chord): string =>
+  keysNow(original).replace(/[A-Z][a-z]\w+/g, (key) => {
+    const name = NAMED[key];
+    return name === undefined ? key : i18n._(name);
+  });
 /** The keys in brackets at the end of a tip, as they are now: `Save (Ctrl+S)`. */
 export const tipNow = (tip: string): string =>
-  tip.replace(/\(([^()]+)\)$/, (_, keys: string) => `(${keysNow(keys)})`);
+  tip.replace(/\(([^()]+)\)$/, (_, keys: string) => `(${keysSaid(keys)})`);
 
 /** What an editor with the keys of another program does with a press before the application hears it. */
 type Taker = (event: KeyboardEvent) => boolean;

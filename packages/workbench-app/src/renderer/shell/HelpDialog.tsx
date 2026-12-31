@@ -9,7 +9,7 @@ import { useAgentModel } from "../ui/AgentModel";
 import { Icon } from "../ui/Icon";
 import { Modal } from "../ui/Modal";
 import { menuCommands } from "../ui/menu-commands";
-import { keysNow } from "../ui/own-keys";
+import { keysSaid } from "../ui/own-keys";
 import { useOnline } from "../ui/useOnline";
 import { guideOf, type KeyGroup, keysOf } from "./help-keys";
 
@@ -21,7 +21,7 @@ function Keys({ keys }: { keys: string }) {
       {keys.split("  ").map((key, at) => (
         <Fragment key={key}>
           {at > 0 && " "}
-          {key === "or" ? t`or` : <kbd>{keysNow(key)}</kbd>}
+          {key === "or" ? t`or` : <kbd>{keysSaid(key)}</kbd>}
         </Fragment>
       ))}
     </dd>
@@ -62,7 +62,7 @@ function HelpDialog({ onClose, welcome }: { onClose(): void; welcome: boolean })
       ([name, rows]) =>
         [
           name,
-          rows.filter(([what, keys]) => `${what} ${keys}`.toLowerCase().includes(wanted)),
+          rows.filter(([what, keys]) => `${what} ${keysSaid(keys)}`.toLowerCase().includes(wanted)),
         ] as const,
     )
     .filter(([, rows]) => rows.length > 0);
@@ -117,7 +117,7 @@ function HelpDialog({ onClose, welcome }: { onClose(): void; welcome: boolean })
       </div>
       <p className="dialog-note">
         <Trans>
-          <kbd>{keysNow("Ctrl+Shift+P")}</kbd> does any of them by its name, from any place.
+          <kbd>{keysSaid("Ctrl+Shift+P")}</kbd> does any of them by its name, from any place.
         </Trans>
       </p>
       <section className="help-keys" tabIndex={0} aria-label={t`Commands and keys`}>

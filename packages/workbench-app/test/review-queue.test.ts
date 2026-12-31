@@ -200,6 +200,16 @@ test("a vocabulary: two names of one subject are a pair, and the subject one key
   );
   assert.equal(titleOf(items[1] as (typeof items)[number]), "Cycle counting");
   assert.equal(pairOrigin(pair), "from MSC2020");
+  // What the comparison of words wrote is said in the language of the person, and any other reason stays as it came.
+  assert.equal(
+    pairReason(proposal({ evidence: "one word in two endings" })),
+    "It is one word in two endings.",
+  );
+  assert.equal(
+    pairReason(proposal({ evidence: "“FEM” spells the initials of “finite element method”" })),
+    "“FEM” has the initials of “finite element method”.",
+  );
+  assert.equal(pairReason(proposal({ evidence: "said by the agent" })), "said by the agent");
   assert.equal(pairReason(pair), "MSC2020 lists them as names of one subject.");
   assert.equal(
     pairReason(subject),

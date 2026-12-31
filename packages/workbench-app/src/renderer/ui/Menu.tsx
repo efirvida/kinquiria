@@ -17,7 +17,7 @@ import { rowsWith } from "./agent-model";
 import { Icon, type IconName } from "./Icon";
 import { useAim } from "./menu-aim";
 import { useMenuCommands } from "./menu-commands";
-import { keysNow } from "./own-keys";
+import { keysSaid } from "./own-keys";
 
 /** A row that does something, or that says why it cannot. */
 export interface MenuAction {
@@ -170,9 +170,9 @@ function Row({
       {row.hint !== undefined && <span className="hint">{row.hint}</span>}
       {row.keys !== undefined &&
         (look === "analysis" ? (
-          <kbd>{keysNow(row.keys)}</kbd>
+          <kbd>{keysSaid(row.keys)}</kbd>
         ) : (
-          <span className="hint">{keysNow(row.keys)}</span>
+          <span className="hint">{keysSaid(row.keys)}</span>
         ))}
       {(row.dot !== undefined || (row.radio === "end" && row.icon === undefined)) && (
         <Icon name="check" className="check" />

@@ -52,6 +52,8 @@
 .fx-head .fx-tabs { display: flex; min-width: 0; overflow: hidden; }
 .fx-head .tabbar-end { flex: none; gap: var(--s-2); }
 .fx-head .tab { flex: 0 1 auto; min-width: 0; }
+/* The open file keeps its name; the others give up their room first. */
+.fx-head .tab[aria-selected="true"] { flex-shrink: 0; max-width: 220px; }
 .fx-head .seg button { height: 22px; }
 .fx-state { max-width: 260px; }
 .fx-state .i:first-child { flex: none; }

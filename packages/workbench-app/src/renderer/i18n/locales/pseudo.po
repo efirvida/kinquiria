@@ -121,6 +121,10 @@ msgstr ""
 msgid "“{path}” brings itself in"
 msgstr ""
 
+#: src/renderer/views/library/review-queue.ts
+msgid "“{short}” has the initials of “{long}”."
+msgstr ""
+
 #: src/renderer/views/notes/NoteDetails.tsx
 msgid "“{tag}” is no longer in your vocabulary, so it is a plain tag now."
 msgstr ""
@@ -4763,7 +4767,7 @@ msgstr ""
 msgid "<0>{0}</0> and others are of packages that this document does not load: <1/>."
 msgstr ""
 
-#. placeholder {0}: keysNow("Ctrl+Shift+P")
+#. placeholder {0}: keysSaid("Ctrl+Shift+P")
 #: src/renderer/shell/HelpDialog.tsx
 msgid "<0>{0}</0> does any of them by its name, from any place."
 msgstr ""
@@ -8096,6 +8100,11 @@ msgstr ""
 msgid "Background"
 msgstr ""
 
+#: src/renderer/ui/own-keys.ts
+msgctxt "key"
+msgid "Backspace"
+msgstr ""
+
 #: src/renderer/viewers/molecule/MoleculeViewer.tsx
 msgid "Balls and sticks"
 msgstr ""
@@ -10913,6 +10922,7 @@ msgstr ""
 msgid "definition changed"
 msgstr ""
 
+#: src/renderer/ui/own-keys.ts
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/LibraryManager.tsx
@@ -11987,6 +11997,11 @@ msgstr ""
 msgid "Encoding"
 msgstr ""
 
+#: src/renderer/ui/own-keys.ts
+msgctxt "key"
+msgid "End"
+msgstr ""
+
 #: src/renderer/views/analysis/far/UnderFile.tsx
 msgid "End the terminal"
 msgstr ""
@@ -12024,6 +12039,7 @@ msgstr ""
 msgid "Engram keeps short reminders of what you tell the agent: what you prefer, what you decided and what did not work. Each project has its own. They stay on this computer."
 msgstr ""
 
+#: src/renderer/ui/own-keys.ts
 #: src/renderer/views/notes/NotesTable.tsx
 msgid "Enter"
 msgstr ""
@@ -14368,6 +14384,11 @@ msgstr ""
 msgid "Holds no value"
 msgstr ""
 
+#: src/renderer/ui/own-keys.ts
+msgctxt "key"
+msgid "Home"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 msgid "Horizontal"
 msgstr ""
@@ -15789,6 +15810,10 @@ msgstr ""
 
 #: src/renderer/views/library/ThemePage.tsx
 msgid "It is one of the keywords of this theme."
+msgstr ""
+
+#: src/renderer/views/library/review-queue.ts
+msgid "It is one word in two endings."
 msgstr ""
 
 #: src/renderer/ui/proof-words.ts
@@ -21936,6 +21961,10 @@ msgstr ""
 msgid "One folder that a repository and other programs can read, and its .zip. You deposit it: nothing is sent from here."
 msgstr ""
 
+#: src/renderer/views/library/review-queue.ts
+msgid "One long word differs by up to two letters."
+msgstr ""
+
 #: src/renderer/views/environments/making.tsx
 msgid "One more download, the first time"
 msgstr ""
@@ -22002,6 +22031,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "One thing on each line. Each claim can say later which one it answers."
+msgstr ""
+
+#: src/renderer/views/library/review-queue.ts
+msgid "One word differs by a letter."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -23257,10 +23290,12 @@ msgstr ""
 msgid "Permissions of the agent"
 msgstr ""
 
+#: src/renderer/ui/own-keys.ts
 #: src/renderer/views/reader/Reader.tsx
 msgid "PgDn"
 msgstr ""
 
+#: src/renderer/ui/own-keys.ts
 #: src/renderer/views/reader/Reader.tsx
 msgid "PgUp"
 msgstr ""
@@ -31388,6 +31423,7 @@ msgid "The sources did not answer. Try again in a minute."
 msgstr ""
 
 #: src/renderer/views/discover/WorkDetails.tsx
+#: src/renderer/views/systematic/Screening.tsx
 msgid "The sources give no abstract of this work."
 msgstr ""
 
@@ -32328,6 +32364,10 @@ msgstr ""
 msgid "They are stopped when the project closes. They have a few seconds to save what they have, and what they had written is kept."
 msgstr ""
 
+#: src/renderer/views/library/review-queue.ts
+msgid "They are the same words without the first."
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "They are written from the ledger, at their admitted version."
 msgstr ""
@@ -32350,6 +32390,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/words.ts
 msgid "They have no DOI, so they could not be looked up."
+msgstr ""
+
+#: src/renderer/views/library/review-queue.ts
+msgid "They have the same words in another order."
 msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx

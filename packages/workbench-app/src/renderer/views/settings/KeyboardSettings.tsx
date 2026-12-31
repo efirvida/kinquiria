@@ -9,7 +9,7 @@ import {
 import { type KeyedCommand, keyedCommands } from "../../shell/help-keys";
 import type { Chord } from "../../ui/chords";
 import { Icon } from "../../ui/Icon";
-import { askForKeys, keysNow } from "../../ui/own-keys";
+import { askForKeys, keysNow, keysSaid } from "../../ui/own-keys";
 import { Row, SetDialog, Subject } from "./page";
 
 /** Gives a command its keys, or its original ones back. */
@@ -98,7 +98,7 @@ export function KeyboardSettings() {
   const all = keyedCommands();
   const wanted = query.trim().toLowerCase();
   const shown = all.filter(({ name, keys }) =>
-    `${name} ${keysNow(keys)}`.toLowerCase().includes(wanted),
+    `${name} ${keysSaid(keys)}`.toLowerCase().includes(wanted),
   );
   return (
     <Subject id="keys" label={t`Keyboard`}>
@@ -145,7 +145,7 @@ export function KeyboardSettings() {
                 <p className="row-title">{command.name}</p>
               </div>
               <div className="acts">
-                <kbd>{keysNow(command.keys)}</kbd>
+                <kbd>{keysSaid(command.keys)}</kbd>
                 <button
                   className="btn btn-sm btn-ghost"
                   type="button"
