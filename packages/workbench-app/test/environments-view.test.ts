@@ -17,7 +17,7 @@ describe("the name proposed for an environment", () => {
   it("is the project's, as lower-case letters, digits, - and _", () => {
     assert.equal(suggestedName("Blade fatigue study"), "blade-fatigue-study");
     assert.equal(suggestedName("p1"), "p1");
-    assert.equal(suggestedName("Ünï cödé!"), "n-c-d");
+    assert.equal(suggestedName("Ünï cödé!"), "uni-code");
   });
   it("is `default` when the project has no usable name", () => {
     assert.equal(suggestedName(undefined), "default");

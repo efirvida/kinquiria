@@ -1,5 +1,6 @@
 import { existsSync, readdirSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
+import { dashed } from "@kinquiria/core/dashed";
 import { personActorId } from "@kinquiria/core/person";
 import {
   confinedLibraryRoot,
@@ -47,13 +48,7 @@ export const DEFAULT_LIBRARY_ID = "default";
 const DEFAULT_LIBRARY_NAME = "Library";
 
 /** A library id from its name: lower case letters, digits and hyphens, never empty. */
-const slugOf = (name: string): string =>
-  name
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "") || "library";
+const slugOf = (name: string): string => dashed(name, "library");
 
 /** Where the libraries of a project are: the ones it names, the ones this computer knows, and what is done to a library as a whole. */
 export function createLibraryShelves(options: LibraryServiceOptions) {

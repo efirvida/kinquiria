@@ -27,6 +27,7 @@ test("the package carries the product name from product.ts, and its pieces are t
     "electron must stay a devDependency for electron-builder",
   );
   assert.deepEqual(Object.keys(manifest.dependencies).sort(), [
+    "@kinquiria/core",
     "@kinquiria/formats",
     "@kinquiria/library",
     "@kinquiria/workbench-server",

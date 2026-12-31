@@ -8,6 +8,7 @@
  * `AnnotationRecord` the relocation code works on. There is no other format: a file that is not such a note
  * is not an annotation.
  */
+import { dashed } from "@kinquiria/core/dashed";
 import {
   countQuoteMatches,
   formatNote,
@@ -389,15 +390,7 @@ export function parseAnnotation(text: string): AnnotationRecord | undefined {
 
 /** A file-name stem from a title or a name. */
 export function slugOf(text: string): string {
-  const slug = oneLine(text)
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40)
-    .replace(/-+$/, "");
-  return slug === "" ? "pdf" : slug;
+  return dashed(oneLine(text), "pdf", 40);
 }
 
 export type Placement =

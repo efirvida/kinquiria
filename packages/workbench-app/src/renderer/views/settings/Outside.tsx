@@ -1,3 +1,4 @@
+import { dashed } from "@kinquiria/core/dashed";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId, useState } from "react";
@@ -20,11 +21,7 @@ const word = (text: string): string => (/^[\w@%+=:,./\\-]+$/.test(text) ? text :
 /** The line that connects each program; the ones not named here are given what starts the server. */
 function lineOf(program: Program, command: readonly string[], project: string): string {
   const starts = command.map(word).join(" ");
-  const own = project
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .slice(0, 20)
-    .replace(/^-|-$/g, "");
+  const own = dashed(project, "", 20);
   switch (program) {
     case "claude":
       return `claude mcp add ${NAME} -- ${starts}`;

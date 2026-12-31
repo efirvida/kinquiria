@@ -1,4 +1,5 @@
 /** A library's taxonomy over the protocol (ADR-0011, ADR-0013 decision 9, ADR-0038): a person approves, a rule only proposes. */
+import { dashed } from "@kinquiria/core/dashed";
 import { personActorId } from "@kinquiria/core/person";
 import {
   type AssignerSource,
@@ -32,14 +33,7 @@ import type { Methods } from "./protocol.js";
 
 const PROCEDURE = "procedure:concept-rules";
 
-const slug = (text: string) =>
-  text
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
+const slug = (text: string) => dashed(text, "", 40);
 
 /** The id of a new theme, made of its name; a name with no Latin letters gives a number. */
 function newThemeId(

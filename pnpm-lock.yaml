@@ -134,6 +134,9 @@ importers:
 
   packages/workbench-app:
     dependencies:
+      '@kinquiria/core':
+        specifier: workspace:*
+        version: link:../core
       '@kinquiria/formats':
         specifier: workspace:*
         version: link:../formats

@@ -16,6 +16,7 @@ import { mkdir, open, writeFile } from "node:fs/promises";
 import { basename, join, posix } from "node:path";
 import { formatNote, layoutPath, layoutRelative, type Reference } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
+import { dashed } from "@kinquiria/core/dashed";
 import { personActorId } from "@kinquiria/core/person";
 import { decodeEntities } from "@kinquiria/formats";
 import { listNotes, projectIdOf } from "@kinquiria/harness";
@@ -34,17 +35,7 @@ export const joined = (value: unknown): string | undefined =>
       : undefined;
 
 /** A file name made of what a person typed: lower-case ASCII, digits and single dashes. */
-export function slug(text: string, fallback: string): string {
-  const base = text
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60)
-    .replace(/-+$/g, "");
-  return base === "" ? fallback : base;
-}
+export const slug = (text: string, fallback: string): string => dashed(text, fallback, 60);
 
 /** The first table of an HTML string as CSV (pandas writes plain `<table>`s): its text, and nothing else. */
 export function tableCsv(html: string): string | undefined {

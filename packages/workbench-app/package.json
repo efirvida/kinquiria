@@ -24,6 +24,7 @@
     "node": ">=22.19.0"
   },
   "dependencies": {
+    "@kinquiria/core": "workspace:*",
     "@kinquiria/formats": "workspace:*",
     "@kinquiria/library": "workspace:*",
     "@kinquiria/workbench-server": "workspace:*"

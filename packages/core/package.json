@@ -31,6 +31,10 @@
       "types": "./dist/process-tree.d.ts",
       "default": "./dist/process-tree.js"
     },
+    "./dashed": {
+      "types": "./dist/dashed.d.ts",
+      "default": "./dist/dashed.js"
+    },
     "./slashes": {
       "types": "./dist/slashes.d.ts",
       "default": "./dist/slashes.js"

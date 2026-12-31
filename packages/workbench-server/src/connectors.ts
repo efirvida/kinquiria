@@ -3,9 +3,11 @@
  * person, for all the projects; what lets them in there is kept apart, in a file only they can read. A program runs only
  * from its first use to a while after the last one.
  */
+
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { dashed } from "@kinquiria/core/dashed";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import type { ConnectorsPort } from "@kinquiria/harness";
 import type { Access, Connection } from "./connector-client.js";
@@ -326,13 +328,9 @@ export function createConnectors(options: ConnectorsOptions) {
         if (name === "") throw refusal("rejected", "Write a name.");
         if (all().some((one) => one.name.toLowerCase() === name.toLowerCase()))
           throw refusal("rejected", "There is already a connector named {name}.", { name });
-        const slug = name
-          .toLowerCase()
-          .normalize("NFKD")
-          .replace(/[^a-z0-9]+/g, "-");
         // The same place has the same id, and another one does not inherit what the person allowed to the first.
         const mark = createHash("sha256").update(target).digest("hex").slice(0, 6);
-        const id = `${slug.replace(/^-|-$/g, "").slice(0, 30) || "connector"}-${mark}`;
+        const id = `${dashed(name, "connector", 30)}-${mark}`;
         if (all().some((one) => one.id === id))
           throw refusal("rejected", "There is already a connector named {name}.", { name });
         return attempt(

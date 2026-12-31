@@ -657,7 +657,7 @@ msgstr "{0, plural, one {# resuelto} other {# resueltos}}"
 #. placeholder {0}: since.length
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "{0, plural, one {# result was kept after this run.} other {# results were kept after this run.}}"
-msgstr "{0, plural, one {# resultado se guardó después de esta ejecución.} other {# resultados se guardaron después de esta ejecución.}}"
+msgstr "{0, plural, one {# resultado se conservó después de esta ejecución.} other {# resultados se conservaron después de esta ejecución.}}"
 
 #. placeholder {0}: crate.steps.length
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
@@ -4071,11 +4071,11 @@ msgstr "{rest, plural, one {y # más} other {y # más}}"
 
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "{results, plural, one {your kept result} other {your # kept results}}"
-msgstr "{results, plural, one {tu resultado guardado} other {tus # resultados guardados}}"
+msgstr "{results, plural, one {tu resultado conservado} other {tus # resultados conservados}}"
 
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "{results} of your results are already kept. The plan will say so."
-msgstr "Ya hay {results} resultados tuyos guardados. El plan lo dirá."
+msgstr "Ya hay {results} resultados tuyos conservados. El plan lo dirá."
 
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "{results} of your results were kept before this plan was registered."
@@ -5031,7 +5031,7 @@ msgstr "<0>Solo lectura.</0> Los archivos de más de 2 MB se abren para leer. Pu
 
 #: src/renderer/views/files/FileViewer.tsx
 msgid "<0>Read only.</0> This is a kept result. To change it, save a copy in the folder of the project."
-msgstr "<0>Solo lectura.</0> Este es un resultado guardado. Para cambiarlo, guarda una copia en la carpeta del proyecto."
+msgstr "<0>Solo lectura.</0> Este es un resultado conservado. Para cambiarlo, guarda una copia en la carpeta del proyecto."
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "<0>Reference networks.</0> They use the references stored for each work. A list can be incomplete, and no list does not mean that it cites nothing."
@@ -5080,7 +5080,7 @@ msgstr "1 línea más."
 
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "1 of your results is already kept. The plan will say so."
-msgstr "Ya hay 1 resultado tuyo guardado. El plan lo dirá."
+msgstr "Ya hay 1 resultado tuyo conservado. El plan lo dirá."
 
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "1 of your results was kept before this plan was registered."
@@ -5717,7 +5717,7 @@ msgstr "Una referencia…"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "A result it rests on was kept before that."
-msgstr "Un resultado en el que se apoya se guardó antes."
+msgstr "Un resultado en el que se apoya se conservó antes."
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "A review that came back"
@@ -8873,7 +8873,7 @@ msgstr "Cambió desde que se comprobó"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "changed since it was kept"
-msgstr "cambió desde que se guardó"
+msgstr "cambió desde que se conservó"
 
 #: src/renderer/views/files/FileTree.tsx
 msgid "Changed since the last snapshot"
@@ -10017,7 +10017,7 @@ msgstr "Compara resultados"
 
 #: src/renderer/shell/useForYou.ts
 msgid "Comparing the kept results"
-msgstr "Comparando los resultados guardados"
+msgstr "Comparando los resultados conservados"
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Comparison of the reviews"
@@ -12613,7 +12613,7 @@ msgstr "Figuras y tablas"
 
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Figures and tables you kept"
-msgstr "Figuras y tablas que guardaste"
+msgstr "Figuras y tablas que conservaste"
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Figures exactly where they are written"
@@ -12629,7 +12629,7 @@ msgstr "Figuras que no salen de su sección"
 
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Figures you kept"
-msgstr "Figuras que guardaste"
+msgstr "Figuras que conservaste"
 
 #. placeholder {0}: v("n")
 #. placeholder {1}: v("limit")
@@ -14711,7 +14711,7 @@ msgstr "En manuscritos y Markdown. Alt+Z lo cambia en el archivo en el que está
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "In no claim and no kept table, so nothing says where they come from: {count} numbers of the text."
-msgstr "Números del texto que no están en ninguna afirmación ni tabla guardada, así que nada dice de dónde salen: {count}."
+msgstr "Números del texto que no están en ninguna afirmación ni tabla conservada, así que nada dice de dónde salen: {count}."
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "In no theme"
@@ -14922,7 +14922,7 @@ msgstr "Insertar una figura"
 
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Insert a figure you kept"
-msgstr "Insertar una figura que guardaste"
+msgstr "Insertar una figura que conservaste"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Insert a note"
@@ -14947,7 +14947,7 @@ msgstr "Insertar una tabla"
 
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Insert a table you kept"
-msgstr "Insertar una tabla que guardaste"
+msgstr "Insertar una tabla que conservaste"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Insert a value"
@@ -15304,19 +15304,19 @@ msgstr "no puede buscar en un solo campo"
 
 #: src/renderer/viewers/manuscript/FigureCard.tsx
 msgid "It changed since it was kept, so the PDF shows ?? in its place."
-msgstr "Cambió desde que se guardó, así que el PDF muestra ?? en su lugar."
+msgstr "Cambió desde que se conservó, así que el PDF muestra ?? en su lugar."
 
 #: src/renderer/viewers/manuscript/references.ts
 msgid "It changed since it was kept. Keep it again in the notebook"
-msgstr "Cambió desde que se guardó. Guárdala otra vez en el cuaderno"
+msgstr "Cambió desde que se conservó. Consérvala otra vez en el cuaderno"
 
 #: src/renderer/viewers/manuscript/references.ts
 msgid "It changed since it was kept. Put it in again from its chart"
-msgstr "Cambió desde que se guardó. Ponla otra vez desde su gráfico"
+msgstr "Cambió desde que se conservó. Ponla otra vez desde su gráfico"
 
 #: src/renderer/viewers/manuscript/references.ts
 msgid "It changed since it was kept. Put it in again from its file"
-msgstr "Cambió desde que se guardó. Vuelve a ponerlo desde su archivo"
+msgstr "Cambió desde que se conservó. Vuelve a ponerlo desde su archivo"
 
 #: src/renderer/views/agent/permission-words.ts
 msgid "It changes none of your files."
@@ -15958,7 +15958,7 @@ msgstr "Se apoya en algo que su archivo da por cierto"
 
 #: src/renderer/views/agent/permission-words.ts
 msgid "It runs {analyses} from the beginning, in a copy of the project, and compares what comes out with your kept results. It changes none of your files."
-msgstr "Ejecuta {analyses} desde el principio, en una copia del proyecto, y compara lo que sale con tus resultados guardados. No cambia ninguno de tus archivos."
+msgstr "Ejecuta {analyses} desde el principio, en una copia del proyecto, y compara lo que sale con tus resultados conservados. No cambia ninguno de tus archivos."
 
 #: src/renderer/views/agent/permission-words.ts
 msgid "It runs {file} at once, with {cores, plural, one {# core} other {# cores}}, for {most} at most. It runs with your account there, and nothing closes it off."
@@ -16129,12 +16129,12 @@ msgstr "Se excluyó de {library}, así que también se elimina de allí."
 
 #: src/renderer/views/files/check/words.ts
 msgid "It was kept again since, and it is not the same."
-msgstr "Se guardó otra vez después, y no es igual."
+msgstr "Se conservó otra vez después, y no es igual."
 
 #. placeholder {0}: v("newer")
 #: src/renderer/views/files/check/words.ts
 msgid "It was kept again since, as {0}, and it is not the same."
-msgstr "Se guardó otra vez después, como {0}, y no es igual."
+msgstr "Se conservó otra vez después, como {0}, y no es igual."
 
 #: src/renderer/views/files/Compare.tsx
 msgid "It was not changed here, so it is as it came."
@@ -16278,7 +16278,7 @@ msgstr "Su archivo no se puede leer como tabla."
 
 #: src/renderer/views/agent/RecordCard.tsx
 msgid "Its file changed since it was kept, so it is not shown."
-msgstr "Su archivo cambió desde que se guardó, así que no se muestra."
+msgstr "Su archivo cambió desde que se conservó, así que no se muestra."
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "its file is missing"
@@ -16397,11 +16397,11 @@ msgstr "Su tabla lo da en {0}."
 #. placeholder {0}: v("now")
 #: src/renderer/views/files/check/words.ts
 msgid "Its table was kept again, and says {0}."
-msgstr "Su tabla se guardó otra vez, y dice {0}."
+msgstr "Su tabla se conservó otra vez, y dice {0}."
 
 #: src/renderer/views/files/check/words.ts
 msgid "Its table was kept again, and the new one does not have this number."
-msgstr "Su tabla se guardó otra vez, y la nueva no tiene este número."
+msgstr "Su tabla se conservó otra vez, y la nueva no tiene este número."
 
 #. placeholder {0}: listOf(oldData)
 #: src/renderer/viewers/manuscript/Details.tsx
@@ -16660,15 +16660,15 @@ msgstr "Conservada"
 
 #: src/renderer/views/agent/RecordCard.tsx
 msgid "kept {first}"
-msgstr "guardada el {first}"
+msgstr "conservada el {first}"
 
 #: src/renderer/views/agent/RecordCard.tsx
 msgid "kept {first}, again {second}"
-msgstr "guardada el {first} y otra vez el {second}"
+msgstr "conservada el {first} y otra vez el {second}"
 
 #: src/renderer/viewers/manuscript/FloatList.tsx
 msgid "Kept and not in the text"
-msgstr "Guardadas y fuera del texto"
+msgstr "Conservadas y fuera del texto"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Kept apart"
@@ -16704,22 +16704,22 @@ msgstr "Se guarda en un archivo que solo tú puedes leer. El agente ve que hay u
 
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "Kept on {day}"
-msgstr "Guardado el {day}"
+msgstr "Conservado el {day}"
 
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Kept outputs"
-msgstr "Resultados guardados"
+msgstr "Resultados conservados"
 
 #: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "Kept results"
-msgstr "Resultados guardados"
+msgstr "Resultados conservados"
 
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "kept with other versions"
-msgstr "guardado con otras versiones"
+msgstr "conservado con otras versiones"
 
 #: src/renderer/viewers/manuscript/Compose.tsx
 msgid "Kept with the project, not in the .tex. It does not go along if you send only the folder of the paper."
@@ -19933,7 +19933,7 @@ msgstr "sin número"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "No number of the text comes from a kept table that gives its unit."
-msgstr "Ningún número del texto viene de una tabla guardada que diga su unidad."
+msgstr "Ningún número del texto viene de una tabla conservada que diga su unidad."
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "No numbers could be read in this picture. Click two places on each axis whose value you know, or drag along the axis from one to the other. Then type the values."
@@ -20093,7 +20093,7 @@ msgstr "No existe el resultado {id}."
 
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "No results yet. Keep a figure or a table of a notebook, or read one from a figure of a paper."
-msgstr "Aún no hay resultados. Guarda una figura o una tabla de un cuaderno, o léela de una figura de un artículo."
+msgstr "Aún no hay resultados. Conserva una figura o una tabla de un cuaderno, o léela de una figura de un artículo."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "no review {id}"
@@ -21291,7 +21291,7 @@ msgstr "Nada excluido."
 
 #: src/renderer/viewers/manuscript/RecordsDialog.tsx
 msgid "Nothing for a section of methods is recorded yet: no search, no kept result of an analysis, no systematic review."
-msgstr "Todavía no hay nada registrado para una sección de métodos: ni búsquedas, ni resultados guardados de un análisis, ni revisiones sistemáticas."
+msgstr "Todavía no hay nada registrado para una sección de métodos: ni búsquedas, ni resultados conservados de un análisis, ni revisiones sistemáticas."
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "nothing found"
@@ -24253,7 +24253,7 @@ msgstr "Registros"
 
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Records of kept outputs"
-msgstr "Registros de resultados guardados"
+msgstr "Registros de resultados conservados"
 
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "Red-green colour blindness"
@@ -25388,7 +25388,7 @@ msgstr "Ejecutar en {computer} (F5)"
 
 #: src/renderer/views/files/check/words.ts
 msgid "Run its analysis again and keep what comes out, to know whether it is still the same."
-msgstr "Vuelve a ejecutar su análisis y guarda lo que salga, para saber si sigue siendo igual."
+msgstr "Vuelve a ejecutar su análisis y conserva lo que salga, para saber si sigue siendo igual."
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Run line {from} of {name}?"
@@ -25527,7 +25527,7 @@ msgstr "Ejecuciones en las que se apoyan las afirmaciones"
 
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "Runs from the beginning {which} behind {kept}, and compares what comes out with what you kept. They run in a copy of the project: your files, notebooks and consoles do not change."
-msgstr "Ejecuta desde el principio {which} de {kept}, y compara lo que sale con lo que guardaste. Se ejecuta en una copia del proyecto: tus archivos, cuadernos y consolas no cambian."
+msgstr "Ejecuta desde el principio {which} de {kept}, y compara lo que sale con lo que conservaste. Se ejecuta en una copia del proyecto: tus archivos, cuadernos y consolas no cambian."
 
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Runs of {name}"
@@ -26098,7 +26098,7 @@ msgstr "Buscar en los archivos…"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Search in the figures you kept"
-msgstr "Buscar en las figuras que guardaste"
+msgstr "Buscar en las figuras que conservaste"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Search in the labels of this manuscript"
@@ -26110,7 +26110,7 @@ msgstr "Buscar en los pasajes que anotaste"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Search in the tables you kept"
-msgstr "Buscar en las tablas que guardaste"
+msgstr "Buscar en las tablas que conservaste"
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Search in the text"
@@ -28348,7 +28348,7 @@ msgstr "Tablas con buenas líneas"
 
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Tables you kept"
-msgstr "Tablas que guardaste"
+msgstr "Tablas que conservaste"
 
 #. placeholder {0}: v("n")
 #. placeholder {1}: v("limit")
@@ -28744,7 +28744,7 @@ msgstr "Ese resultado ya es evidencia de {claim}."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "that result is not one the project keeps"
-msgstr "Ese resultado no es uno de los que guarda el proyecto"
+msgstr "Ese resultado no es uno de los que conserva el proyecto"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "That run is not in the list any more."
@@ -31970,7 +31970,7 @@ msgstr "No hay ninguna carpeta {folder} en el proyecto"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "There is no kept figure or table {id}."
-msgstr "No hay ninguna figura ni tabla guardada {id}."
+msgstr "No hay ninguna figura ni tabla conservada {id}."
 
 #: src/renderer/views/analysis/useKernel.tsx
 msgid "There is no kernel"
@@ -32049,7 +32049,7 @@ msgstr "No hay texto en él. Puede que las páginas sean imágenes. Escribe los 
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "There is no value yet. Accept a claim that has one, or keep a table in a notebook."
-msgstr "Todavía no hay valores. Acepta una afirmación que tenga uno, o guarda una tabla en un cuaderno."
+msgstr "Todavía no hay valores. Acepta una afirmación que tenga uno, o conserva una tabla en un cuaderno."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "There is not enough space on the disk."
@@ -32741,7 +32741,7 @@ msgstr "No es un DOI completo. Un DOI se parece a 10.1234/abcd."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "This is not a kept result."
-msgstr "Esto no es un resultado guardado."
+msgstr "Esto no es un resultado conservado."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "this is not a review file, or it is damaged"
@@ -32943,7 +32943,7 @@ msgstr "Este ya se entregó y se conserva como estaba."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "this output has nothing to keep as a file"
-msgstr "Esta salida no tiene nada que guardar como archivo"
+msgstr "Esta salida no tiene nada que conservar como archivo"
 
 #: src/renderer/outputs/Outputs.tsx
 msgid "This output is empty."
@@ -33164,7 +33164,7 @@ msgstr "Esta versión de {label} no tiene compilación para {platform} {arch}"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "This result was kept again, and the new one does not have this number. The text and the PDF keep {said}."
-msgstr "Este resultado se guardó de nuevo, y el nuevo no tiene este número. El texto y el PDF conservan {said}."
+msgstr "Este resultado se conservó de nuevo, y el nuevo no tiene este número. El texto y el PDF conservan {said}."
 
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "This review"
@@ -33821,7 +33821,7 @@ msgstr "Unidad del tiempo"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Units are compared between the text of a manuscript and the tables that the project keeps; this is not a manuscript."
-msgstr "Las unidades se comparan entre el texto de un manuscrito y las tablas que guarda el proyecto; esto no es un manuscrito."
+msgstr "Las unidades se comparan entre el texto de un manuscrito y las tablas que conserva el proyecto; esto no es un manuscrito."
 
 #: src/renderer/views/settings/Usage.tsx
 msgctxt "cost"
@@ -34194,7 +34194,7 @@ msgstr "Valores de cada obra incluida"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Values of the claims, or of the tables that the project keeps: {count}."
-msgstr "Valores de las afirmaciones, o de las tablas que guarda el proyecto: {count}."
+msgstr "Valores de las afirmaciones, o de las tablas que conserva el proyecto: {count}."
 
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Values of your claims and tables"
@@ -36228,11 +36228,11 @@ msgstr "Aún no has decidido."
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "You have not kept a figure yet. Keep one in a notebook."
-msgstr "Aún no has guardado una figura. Guarda una en un cuaderno."
+msgstr "Aún no has conservado una figura. Conserva una en un cuaderno."
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "You have not kept a table yet. Keep one in a notebook."
-msgstr "Aún no has guardado una tabla. Guarda una en un cuaderno."
+msgstr "Aún no has conservado una tabla. Conserva una en un cuaderno."
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "You have not noted a passage yet. Select one in the reader."

@@ -9,6 +9,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { defaultLocations, layoutPath } from "@kinquiria/core";
+import { dashed } from "@kinquiria/core/dashed";
 import { writeWhole } from "@kinquiria/core/write-file";
 import { inboxRecords, type LibraryPolicy } from "@kinquiria/library";
 import { parse, parseDocument, stringify } from "yaml";
@@ -162,11 +163,7 @@ export function writeProject(workspace: string, descriptor: ProjectDescriptor): 
   writeDescriptor(workspace, validateProject(descriptor));
 }
 
-const slug = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "") || "project";
+const slug = (name: string) => dashed(name, "project");
 
 export interface DeriveOptions {
   readonly workspace: string;
