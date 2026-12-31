@@ -238,7 +238,7 @@ test("the full texts, the values, the flow, a new version of the protocol and th
   expect(await serious(page)).toEqual([]);
   await change.getByRole("textbox", { name: "Sentence that shows it" }).fill("Fixture full text number 2 about wave propagation");
   await change.getByRole("button", { name: "Save" }).click();
-  await expect(dock(page).getByText("Changed by you")).toBeVisible();
+  await expect(dock(page).getByText("Written by you")).toBeVisible();
   await expect(valueCell(page, "Okonkwo 2019", 2)).toContainText("0.5");
   await expect(main(page).getByText("0 to confirm, 0 quote not found, 1 not reported")).toBeVisible();
 

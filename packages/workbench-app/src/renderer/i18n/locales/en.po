@@ -8851,10 +8851,6 @@ msgctxt "a work"
 msgid "Changed"
 msgstr "Changed"
 
-#: src/renderer/views/systematic/Extraction.tsx
-msgid "Changed by you"
-msgstr "Changed by you"
-
 #: src/renderer/views/settings/page.tsx
 msgid "Changed for this project"
 msgstr "Changed for this project"
@@ -36008,6 +36004,7 @@ msgstr "Written by the agent"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/notes/NoteDetails.tsx
+#: src/renderer/views/systematic/Extraction.tsx
 msgid "Written by you"
 msgstr "Written by you"
 

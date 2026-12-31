@@ -259,15 +259,17 @@ export function useFlow({
             </div>
           )}
         </div>
-        <p className="meta">
-          {plural(agent.decisions, {
-            one: `The agent made # decision as second reader, and you changed ${changed}.`,
-            other: `The agent made # decisions as second reader, and you changed ${changed}.`,
-          })}{" "}
-          <Trans>
-            Its accuracy on this question is <b>not measured</b>.
-          </Trans>
-        </p>
+        {(agent.decisions > 0 || review?.protocol.readers === "agent") && (
+          <p className="meta">
+            {plural(agent.decisions, {
+              one: `The agent made # decision as second reader, and you changed ${changed}.`,
+              other: `The agent made # decisions as second reader, and you changed ${changed}.`,
+            })}{" "}
+            <Trans>
+              Its accuracy on this question is <b>not measured</b>.
+            </Trans>
+          </p>
+        )}
       </>
     );
   } else if (flow.error !== undefined) main = <p className="meta">{flow.error}</p>;

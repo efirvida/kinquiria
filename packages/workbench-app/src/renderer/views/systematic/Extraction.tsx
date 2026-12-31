@@ -38,7 +38,7 @@ function useStates(): Record<CellShown, string> {
   return {
     proposed: t`Suggested`,
     confirmed: t`Confirmed`,
-    changed: t`Changed by you`,
+    changed: t`Written by you`,
     none: t`Not reported`,
     invalid: t`Quote not found`,
   };

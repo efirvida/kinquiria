@@ -106,7 +106,7 @@
 
   /* ---------- extraction ---------- */
   const FIELDS = [['Material', 'text'], ['Load ratio R', 'number'], ['Specimens', 'number'], ['Model', 'one of 4']];
-  const STATE = { proposed: ['sparkle', 'Suggested'], confirmed: ['check', 'Confirmed'], changed: ['pencil', 'Changed by you'], none: ['minus-circle', 'Not reported'], invalid: ['alert', 'Quote not found'] };
+  const STATE = { proposed: ['sparkle', 'Suggested'], confirmed: ['check', 'Confirmed'], changed: ['pencil', 'Written by you'], none: ['minus-circle', 'Not reported'], invalid: ['alert', 'Quote not found'] };
   const C = (v, s, q, p) => ({ v, s, q, p });
   const TABLE = [
     ['Adler 2023', C('Glass/epoxy', 'confirmed', 'Unidirectional glass/epoxy adherends were used.', 4), C('0.1', 'confirmed', 'The load ratio was R = 0.1.', 5), C('24', 'proposed', 'A total of 24 joints were tested.', 5), C('Block-wise', 'proposed', 'Damage grows per cycle block.', 7)],
