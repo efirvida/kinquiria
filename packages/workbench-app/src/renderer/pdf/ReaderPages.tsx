@@ -230,9 +230,19 @@ export function ReaderPages({
     };
   }, [scroller, tool]);
 
+  const [landed, setLanded] = useState(0);
+  /** The end of a scroll to a page that was asked for: some time with no movement. */
+  const settle = useCallback(() => {
+    clearTimeout(idle.current);
+    idle.current = setTimeout(() => {
+      locked.current = false;
+      measure();
+      setLanded((times) => times + 1);
+    }, 140);
+  }, [measure]);
+
   // The page number follows the scroll; while the column is scrolling to a page it was asked for, it does not.
   // Once it is there the page is told: it is the one asked for, so nothing else would say it.
-  const [landed, setLanded] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `landed` is the end of such a scroll.
   useEffect(() => {
     if (!locked.current) onPage(view.current);
@@ -243,25 +253,20 @@ export function ReaderPages({
     if (box === null) return;
     const onScroll = () => {
       measure();
-      if (locked.current) {
-        clearTimeout(idle.current);
-        idle.current = setTimeout(() => {
-          locked.current = false;
-          measure();
-          setLanded((times) => times + 1);
-        }, 140);
-      }
+      if (locked.current) settle();
     };
     box.addEventListener("scroll", onScroll, { passive: true });
     const resize = new ResizeObserver(measure);
     resize.observe(box);
     measure();
+    // The sizes of the pages came while it was going there, and this effect let go of its clock.
+    if (locked.current) settle();
     return () => {
       box.removeEventListener("scroll", onScroll);
       resize.disconnect();
       clearTimeout(idle.current);
     };
-  }, [scroller, measure]);
+  }, [scroller, measure, settle]);
 
   // A different PDF starts at its top.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `doc` is the PDF.
@@ -298,13 +303,8 @@ export function ReaderPages({
     anchor.current = { page: jump.page, fraction: down / (heights[jump.page - 1] ?? 1) };
     setView((now) => ({ ...now, current: jump.page }));
     box.scrollTo({ top: target, behavior: near && !calm ? "smooth" : "auto" });
-    clearTimeout(idle.current);
-    idle.current = setTimeout(() => {
-      locked.current = false;
-      measure();
-      setLanded((times) => times + 1);
-    }, 140);
-  }, [jump, tops, heights, zoom, scroller, base, measure]);
+    settle();
+  }, [jump, tops, heights, zoom, scroller, base, settle]);
 
   // The pages near the view, and those read last while they fit: going back to one does not draw it again.
   const held = useRef<{ doc: PDFDocumentProxy; zoom: number; pages: readonly number[] }>(undefined);

@@ -47,7 +47,6 @@ test("a line of the manuscript is shown in the PDF, and a place of the PDF bring
   await page.keyboard.press("Control+Alt+J");
   await expect(marks(page, 2)).toHaveCount(1);
   await expect(marks(page, 2)).toBeInViewport();
-  await expect(page.locator("#pdf .ms-page")).toHaveText(/^2 of /);
   const mark = await marks(page, 2).boundingBox();
   const slot = await page.locator("#pdf .ms-pdf:not(.is-next) .rd-slot[data-page='2'] canvas[data-drawn]").boundingBox();
   if (mark === null || slot === null) throw new Error("the mark is not drawn");
@@ -73,10 +72,30 @@ test("a line of the manuscript is shown in the PDF, and a place of the PDF bring
   await expect(fileTab(page, "part.tex").and(page.locator("[aria-selected=true]"))).toBeVisible();
   await expect(page.getByRole("button", { name: /^Ln 3,/ })).toBeVisible();
 
-  // From that file the PDF of the manuscript that reads it is the one shown.
+  // From that file the PDF of the manuscript that reads it is the one shown, at the place where it was left.
   await expect(page.locator("#pdf .rd-slot[data-page='1'] canvas[data-drawn]")).toBeVisible();
   await page.keyboard.press("Control+Alt+J");
   await expect(marks(page, 1)).not.toHaveCount(0);
+});
+
+test("the PDF stays where it was when another file of the manuscript is opened", async ({ page, app }) => {
+  // Low enough for one page of the PDF to fill it.
+  await page.setViewportSize({ width: 1440, height: 520 });
+  builtOnce(app);
+  await fakeLatexmk(app, "built");
+  await openApp(page, app, "#/manuscript");
+  await source(page).waitFor({ state: "attached" });
+  await expect(page.locator("#pdf .rd-slot[data-page='1'] canvas[data-drawn]")).toBeVisible();
+  await toLine(page, 20);
+  await page.keyboard.press("Control+Alt+J");
+  const number = page.locator("#pdf .ms-page");
+  await expect(number).toHaveText(/^2 of /);
+  await page.keyboard.press("Control+P");
+  await page.keyboard.type("part.tex");
+  await page.getByRole("option", { name: /part\.tex/ }).first().click();
+  await expect(fileTab(page, "part.tex").and(page.locator("[aria-selected=true]"))).toBeVisible();
+  await expect(page.locator("#pdf .rd-slot[data-page='2'] canvas[data-drawn]")).toBeVisible();
+  await expect(number).toHaveText(/^2 of /);
 });
 
 test("with no build yet, the key says what to do", async ({ page, app }) => {

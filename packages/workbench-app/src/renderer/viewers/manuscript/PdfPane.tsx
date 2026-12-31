@@ -53,6 +53,7 @@ function Reading({
     if (!box) return;
     let frame = 0;
     let waited = 0;
+    let ready = false;
     const look = () => {
       const { top, left } = latest.current.at;
       if (Math.abs(box.scrollTop - top) > 1 && box.scrollHeight - box.clientHeight >= 1)
@@ -68,11 +69,16 @@ function Reading({
         })
         .every((slot) => slot.querySelector("canvas[data-drawn]"));
       // A page that cannot be drawn never will be: it is shown with what it says.
-      if ((settled && drawn) || waited++ > 180) latest.current.onReady();
-      else frame = requestAnimationFrame(look);
+      if ((settled && drawn) || waited++ > 180) {
+        ready = true;
+        latest.current.onReady();
+      } else frame = requestAnimationFrame(look);
     };
     frame = requestAnimationFrame(look);
-    const moved = () => latest.current.onPlace({ top: box.scrollTop, left: box.scrollLeft });
+    // It opens at its top and is then taken to its place: only from there on it is moved by somebody.
+    const moved = () => {
+      if (ready) latest.current.onPlace({ top: box.scrollTop, left: box.scrollLeft });
+    };
     box.addEventListener("scroll", moved, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
@@ -99,6 +105,9 @@ function Reading({
     </div>
   );
 }
+
+/** Where each PDF was left: the chapters of a manuscript have the same one, and going from one to another does not lose the page. */
+const places = new Map<string, Place>();
 
 /**
  * The PDF beside the text (files-manuscript.html). It is the file the last good build left: a new one takes its place at the same
@@ -130,7 +139,7 @@ export function PdfPane({
     missing: false,
   });
   const wanted = `${path} ${made}`;
-  const place = useRef<Place>({ top: 0, left: 0 });
+  const place = useRef<Place>(places.get(path) ?? { top: 0, left: 0 });
   const [count, setCount] = useState<{ page: number; pages: number }>();
   const onPages = useCallback(
     (page: number, pdf: OpenedPdf | undefined) => {
@@ -181,7 +190,9 @@ export function PdfPane({
               onFailed={() => key === wanted && setShown({ key, missing: true })}
               onPages={onPages}
               onPlace={(at) => {
-                if (key === shown.key) place.current = at;
+                if (key !== shown.key) return;
+                place.current = at;
+                places.set(path, at);
               }}
             />
           ))}
