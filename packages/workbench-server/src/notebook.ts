@@ -52,7 +52,12 @@ import {
   writeNote,
 } from "./notebook-notes.js";
 import { confineToProject, type ProjectPath } from "./project-path.js";
-import { createProjectScanner, defaultFolder, type ProjectScanner } from "./project-scan.js";
+import {
+  createProjectScanner,
+  defaultFolder,
+  nameFor,
+  type ProjectScanner,
+} from "./project-scan.js";
 import { decodeText, readBounded } from "./read-text.js";
 
 /** Runs one cell's source and yields what it prints, returns and raises, as nbformat outputs. */
@@ -206,6 +211,8 @@ export interface KernelHost {
   kernelFor(path: string): Kernel;
   /** Stop this notebook's kernel so its next run starts fresh; false when it has none. Optional. */
   restart?(path: string): boolean;
+  /** Notebooks have other names now: each kernel goes on under what `after` says of its path. */
+  moved?(after: (path: string) => string): void;
   dispose(): void;
 }
 
@@ -652,7 +659,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
 
   /**
    * A new notebook in the folder new notebooks go in (`locations.notebooks`, else `analysis/`; ADR-0067 d.5): `Untitled.ipynb`, else `Untitled-2.ipynb`, and so on. A file
-   * that exists (or appears meanwhile) is never overwritten: the next name is taken instead. With `data`, its first cell reads that table.
+   * that exists (or appears meanwhile) is never overwritten: the next name is taken instead. With `data`, its first cell reads that table and it has the name of the table.
    */
   function create({
     data,
@@ -667,7 +674,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
       );
       return documents.createFree(
         (number) =>
-          confine(`${folder}/${number === 1 ? "Untitled.ipynb" : `Untitled-${number}.ipynb`}`).rel,
+          confine(`${folder}/${nameFor(data)}${number === 1 ? "" : `-${number}`}.ipynb`).rel,
         {
           json:
             first === undefined

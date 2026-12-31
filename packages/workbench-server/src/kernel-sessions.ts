@@ -47,6 +47,16 @@ export interface RunSink {
   done(status: RunStatus, report: RunReport | undefined): void;
 }
 
+/** What is kept by the path of a notebook, under the names its files have now. */
+export function rekey<Kept>(kept: Map<string, Kept>, after: (path: string) => string): void {
+  for (const [path, value] of [...kept]) {
+    const now = after(path);
+    if (now === path) continue;
+    kept.delete(path);
+    kept.set(now, value);
+  }
+}
+
 export type KernelInfo = Methods["notebook.read"]["result"]["kernel"];
 
 export function createKernelSessions(options: KernelSessionsOptions) {
@@ -130,10 +140,7 @@ export function createKernelSessions(options: KernelSessionsOptions) {
     };
   }
 
-  const runs = new Map<
-    string,
-    { readonly controller: AbortController; readonly session: string }
-  >();
+  const runs = new Map<string, { readonly controller: AbortController; session: string }>();
   /** A run that waits for the person's answer to `input()`; cancelling the run leaves the wait behind. */
   const inputs = new Map<string, (value: string) => void>();
 
@@ -322,6 +329,15 @@ export function createKernelSessions(options: KernelSessionsOptions) {
     };
   }
 
+  /** Notebooks have other names now: their kernels, with all they hold, and what runs in them go on. The new names of the ones that have a kernel. */
+  function moved(after: (session: string) => string): string[] {
+    const named = [...made.keys()].filter((session) => after(session) !== session).map(after);
+    kernels?.moved?.(after);
+    for (const kept of [made, asks, startedIn]) rekey<unknown>(kept, after);
+    for (const entry of runs.values()) entry.session = after(entry.session);
+    return named;
+  }
+
   /** Stop every run still going (each ends as cancelled), then stop the kernels. */
   function close(): void {
     for (const entry of runs.values()) entry.controller.abort();
@@ -343,6 +359,7 @@ export function createKernelSessions(options: KernelSessionsOptions) {
     help,
     variables,
     variable,
+    moved,
     close,
   };
 }

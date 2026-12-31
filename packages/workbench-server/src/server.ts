@@ -2079,6 +2079,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     "files.mkdir": (params) => documents.mkdir(params),
     "files.rename": async (params) => {
       const renamed = await documents.rename(params);
+      for (const path of sessions.moved(pathAfter(params))) kernelChanged(path);
       await manuscript.moved(params);
       await submission.moved(pathAfter(params));
       equationTies.moved(pathAfter(params));

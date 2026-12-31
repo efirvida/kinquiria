@@ -12011,6 +12011,7 @@ msgstr "Enter to create, Esc to cancel"
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 #: src/renderer/views/analysis/far/FarFolder.tsx
+#: src/renderer/views/analysis/SidePanel.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Enter to rename, Esc to cancel"
 msgstr "Enter to rename, Esc to cancel"
@@ -24654,9 +24655,11 @@ msgstr "removed"
 msgid "Rename"
 msgstr "Rename"
 
+#. placeholder {0}: baseName(path)
 #. placeholder {0}: baseName(renaming)
 #. placeholder {0}: naming.rename.name
 #: src/renderer/views/analysis/far/FarFolder.tsx
+#: src/renderer/views/analysis/SidePanel.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Rename {0}"
 msgstr "Rename {0}"
@@ -24701,6 +24704,7 @@ msgstr "Rename the session"
 #: src/renderer/shell/help-keys.ts
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/analysis/far/FarFolder.tsx
+#: src/renderer/views/analysis/placeMenus.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/notes/useNoteActions.tsx
@@ -25979,6 +25983,10 @@ msgstr "Script"
 msgid "Script letter"
 msgstr "Script letter"
 
+#: src/renderer/views/analysis/SidePanel.tsx
+msgid "Script or notebook"
+msgstr "Script or notebook"
+
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "scripts"
 msgstr "scripts"
@@ -27057,6 +27065,7 @@ msgstr "Show how…"
 msgid "Show in file manager"
 msgstr "Show in file manager"
 
+#: src/renderer/views/analysis/placeMenus.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/scripts/menus.ts
 msgid "Show in Files"
@@ -34358,6 +34367,10 @@ msgstr "Wait before building"
 #: src/renderer/views/settings/Library.tsx
 msgid "Wait between"
 msgstr "Wait between"
+
+#: src/renderer/views/analysis/placeMenus.tsx
+msgid "Wait until its code ends, or stop it."
+msgstr "Wait until its code ends, or stop it."
 
 #: src/renderer/views/computers/FarJob.tsx
 msgid "Waited"

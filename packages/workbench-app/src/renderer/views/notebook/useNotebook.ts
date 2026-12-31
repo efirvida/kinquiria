@@ -25,6 +25,8 @@ export interface NotebookDoc {
   /** Whether an open notebook has changes that are not saved (the shown one or not). */
   isDirty(path: string): boolean;
   /** The open notebook a run writes into, shown or not. */
+  /** Files have other names now: each open notebook keeps its tab, with what is not saved in it. */
+  moved(after: (path: string) => string): void;
   docOf(path: string): OpenDoc | undefined;
   notebook: Notebook | undefined;
   kernel: KernelInfo | undefined;
@@ -112,6 +114,7 @@ export function useNotebook(
   const open = useCallback((path: string) => void store.open(path), [store]);
   const show = useCallback((path: string) => store.select(path), [store]);
   const close = useCallback((path: string) => store.close(path), [store]);
+  const moved = useCallback((after: (path: string) => string) => store.moved(after), [store]);
   const isDirty = (path: string) => store.get(path)?.state.dirty ?? false;
   const docOf = useCallback((path: string) => store.get(path), [store]);
   const setText = useCallback(
@@ -148,6 +151,7 @@ export function useNotebook(
     open,
     show,
     close,
+    moved,
     isDirty,
     docOf,
     notebook: state?.disk?.notebook,

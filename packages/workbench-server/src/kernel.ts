@@ -17,6 +17,7 @@ import type { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { endTree, OWN_GROUP } from "@kinquiria/core/process-tree";
 import type { NbOutput } from "./ipynb.js";
+import { rekey } from "./kernel-sessions.js";
 import type {
   CompleteAnswer,
   Completion,
@@ -1066,31 +1067,38 @@ export function createPythonKernelHost(
     readonly kernelName?: (path: string) => string | undefined;
   },
 ): KernelHost {
-  const made = new Map<string, DisposableKernel>();
+  /** `named` is what its notebook is called now. */
+  const made = new Map<string, { readonly kernel: DisposableKernel; named: string }>();
   return {
     /** Stops the notebook's process, so its next cell starts a fresh namespace; false when it never had a kernel. */
     restart(path) {
-      const kernel = made.get(path);
+      const kernel = made.get(path)?.kernel;
       if (kernel === undefined) return false;
       void kernel.restart().catch(() => kernel.dispose());
       return true;
     },
     language: "python",
     kernelFor(path) {
-      let kernel = made.get(path);
-      if (kernel === undefined) {
-        const { onProcess, kernelName, ...rest } = options;
-        kernel = createPythonKernel({
+      const before = made.get(path);
+      if (before !== undefined) return before.kernel;
+      const { onProcess, kernelName, ...rest } = options;
+      const one: { readonly kernel: DisposableKernel; named: string } = {
+        named: path,
+        kernel: createPythonKernel({
           ...rest,
-          ...(kernelName === undefined ? {} : { kernelName: () => kernelName(path) }),
-          ...(onProcess === undefined ? {} : { onProcess: () => onProcess(path) }),
-        });
-        made.set(path, kernel);
-      }
-      return kernel;
+          ...(kernelName === undefined ? {} : { kernelName: () => kernelName(one.named) }),
+          ...(onProcess === undefined ? {} : { onProcess: () => onProcess(one.named) }),
+        }),
+      };
+      made.set(path, one);
+      return one.kernel;
+    },
+    moved(after) {
+      rekey(made, after);
+      for (const [path, one] of made) one.named = path;
     },
     dispose() {
-      for (const kernel of made.values()) kernel.dispose();
+      for (const { kernel } of made.values()) kernel.dispose();
       made.clear();
     },
   };

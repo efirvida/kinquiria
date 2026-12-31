@@ -171,6 +171,8 @@ test("the scripts are the project's .py files in any folder; a new one never tak
     // Made for a table, it reads it; anything else is refused and leaves no file.
     await writeFile(join(dir, "lives.csv"), "a,b\n1,2\n");
     const reading = await scripts.create({ data: "lives.csv" });
+    assert.equal(reading.path, "analysis/lives.py");
+    assert.equal((await scripts.create({ data: "lives.csv" })).path, "analysis/lives-2.py");
     assert.equal(
       await readFile(join(dir, reading.path), "utf8"),
       'import pandas as pd\n\ndata = pd.read_csv("lives.csv")\ndata.head()\n',

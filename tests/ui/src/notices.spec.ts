@@ -22,6 +22,8 @@ async function working(page: Page, app: LibraryApp, at: Date) {
   await page.clock.install({ time: at });
   await openApp(page, app);
   await expect(bell(page)).toBeVisible();
+  // What ends before the window knows what there was when the project was opened is no news.
+  await page.waitForLoadState("networkidle");
   await app.call("manuscript.ltex.download", { consent: true });
   await expect(page.getByRole("contentinfo", { name: "Status bar" })).toContainText("1 running");
 }

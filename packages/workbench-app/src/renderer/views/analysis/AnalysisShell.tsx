@@ -1,11 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { useBridge, useRequest } from "../../bridge/bridge";
+import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import type { NotebookFile } from "../../outputs/types";
-import { go } from "../../route";
+import { go, goFile } from "../../route";
 import { Empty } from "../../ui/Empty";
 import { useDockDefault } from "../../ui/panels";
+import { baseName, dirName } from "../../ui/paths";
 import { unsavedGuard } from "../../unsaved";
+import { checkRename, reasonOf } from "../files/newEntry";
 import { filesUnsaved } from "../files/unsaved";
 import { useCloseAsk } from "../files/useCloseAsk";
 import { agentCount } from "../notebook/chrome";
@@ -94,6 +96,20 @@ function ProjectAnalysis({
       ),
     [bridge, reloadScripts, reloadNotebooks, open],
   );
+  const rename = async (path: string, name: string) => {
+    const checked = checkRename(name, { path });
+    if ("error" in checked) return checked;
+    if ("unchanged" in checked) return { path };
+    try {
+      await bridge.request("files.rename", { from: path, to: checked.path });
+    } catch (failure) {
+      return { error: reasonOf(messageOf(failure), baseName(checked.path), dirName(path)) };
+    }
+    session.moved(path, checked.path);
+    if (kindOf(path) === "script") reloadScripts();
+    else reloadNotebooks();
+    return checked;
+  };
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!event.ctrlKey || !event.altKey || event.shiftKey || event.key.toLowerCase() !== "n")
@@ -159,6 +175,9 @@ function ProjectAnalysis({
         place={<PlaceButton far={far} asks={placeAsks} />}
         onCreate={{ script: () => void make("script"), notebook: () => void make("notebook") }}
         onSelect={open}
+        busy={notebooks.runs.runningIn}
+        onRename={rename}
+        onShowInFiles={goFile}
       />
       {page === "deposit" ? (
         <Deposit />

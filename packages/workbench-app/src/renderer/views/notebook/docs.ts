@@ -86,6 +86,20 @@ export class Docs {
     this.changed();
   }
 
+  /** Files have other names now: each open notebook keeps its tab. */
+  moved(after: (path: string) => string): void {
+    for (const [path, doc] of [...this.docs]) {
+      const now = after(path);
+      if (now === path) continue;
+      this.docs.delete(path);
+      this.docs.set(now, doc);
+      this.order = this.order.map((one) => (one === path ? now : one));
+      if (this.shown === path) this.shown = now;
+      doc.moved(now);
+    }
+    this.changed();
+  }
+
   /** The server announced that a file changed. */
   fileChanged(path: string, revision: string): void {
     this.docs.get(path)?.changed(revision);

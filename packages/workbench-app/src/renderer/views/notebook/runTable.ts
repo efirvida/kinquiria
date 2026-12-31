@@ -2,7 +2,7 @@ import type { CellRef, Phase, RunInfo } from "../../outputs/types";
 
 /** A run this view started: which notebook and row it belongs to, and what the server calls its cell. */
 export interface RunEntry extends RunInfo {
-  readonly path: string;
+  path: string;
   readonly ref: CellRef;
   /** The `cellId` its events carry: the cell's id, or the decimal index of a cell that has none. */
   readonly eventCell: string;
@@ -55,6 +55,16 @@ export const isLive = (table: RunTable, entry: RunEntry): boolean =>
 export function changePath(table: RunTable): void {
   table.entries.clear();
   table.early.clear();
+}
+
+/** Notebooks have other names now: their runs stay theirs, in the order they were asked for. */
+export function movePaths(table: RunTable, after: (path: string) => string): void {
+  const entries = [...table.entries.values()];
+  table.entries.clear();
+  for (const entry of entries) {
+    entry.path = after(entry.path);
+    table.entries.set(entryKey(entry.path, entry.ref), entry);
+  }
 }
 
 /** The notebook's tab is closed: its runs leave the table, and are returned so the running ones can be cancelled. */

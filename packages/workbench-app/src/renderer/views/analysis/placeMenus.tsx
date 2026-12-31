@@ -16,6 +16,20 @@ export const newMenu = (make: { script(): void; notebook(): void }): MenuRow[] =
   { label: t`Open from the project…`, icon: "folder-open", href: HREF.files },
 ];
 
+/** The menu of a script or a notebook of the side panel: what else a file can do is in Files. */
+export const documentMenu = (act: {
+  readonly busy: boolean;
+  rename(): void;
+  show(): void;
+}): MenuRow[] => [
+  {
+    label: t`Rename…`,
+    keys: "F2",
+    ...(act.busy ? { reason: t`Wait until its code ends, or stop it.` } : { run: act.rename }),
+  },
+  { label: t`Show in Files`, run: act.show },
+];
+
 /** An environment the code can run in. */
 export interface Place {
   readonly name: string;

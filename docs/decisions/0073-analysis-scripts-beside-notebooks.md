@@ -52,3 +52,12 @@ The kernel, completion, variables, plots, keeping and permissions of the noteboo
 ## Amendment of 2026-12-27: a script the agent wrote is added and run with one answer
 
 Asked for a number that had to be computed, three models did the same: they suggested a script and stopped. The person had to accept the file and then write "go on". `run_script` now also takes a new script that the agent suggested and that still waits. The question is *Add interval.py and run it?*, it shows the whole code, and allowing accepts the suggestion, with its history and its author, and runs the file. Denying leaves the suggestion waiting. An earlier *Don't ask again to run scripts* does not cover it, because nobody has seen that file yet.
+
+## Amendment of 2026-12-30: a script or a notebook is renamed where it is listed
+
+Found by following the application from an empty project: a notebook made from a table was called *Untitled*, and Analysis had no way to give it a name. In JupyterLab, VS Code and Spyder a file is renamed in the list where it is ([ADR-0109](0109-what-a-person-already-knows-is-not-changed.md)).
+
+- **The row of a script or a notebook has a menu,** by the right button: *Rename…* (F2) and *Show in Files*. The name is typed in the row, with the field of Files. The rest of what is done with a file stays in Files.
+- **What is open goes on.** The tab, the text that is not saved, the results on screen and the kernel with its variables stay with the document, also when it is renamed in Files. While a cell of a notebook runs, the notebook keeps its name.
+- **What is made from a table has the name of the table:** `coupons.csv` gives `coupons.ipynb` or `coupons.py`, and `coupons-2` when that is taken. With no table it is still *Untitled*.
+- **What another place asks Files to open is shown in the tree,** with its folders open.

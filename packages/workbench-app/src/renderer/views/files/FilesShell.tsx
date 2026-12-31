@@ -301,11 +301,13 @@ export function FilesShell({
   );
   const open = useCallback((entry: Entry) => openPath(entry.path), [openPath]);
 
-  // A file another view asked Files to open (the Manuscripts entry opens the main manuscript).
+  // A file another view asked Files to open (the Manuscripts entry opens the main manuscript); the tree shows where it is.
+  const { reveal } = tree;
   useEffect(() => {
     const onFile = () => {
       const file = takePendingFile();
       if (file === undefined) return;
+      reveal(file.path);
       if (file.insert === undefined) openPath(file.path);
       else page.current?.insertInto(file.path, file.insert);
     };
@@ -314,7 +316,7 @@ export function FilesShell({
     // Asked for while Files is the page on screen: the search box, the "For you" list.
     window.addEventListener("kinquiria-file", onFile);
     return () => window.removeEventListener("kinquiria-file", onFile);
-  }, [openPath]);
+  }, [openPath, reveal]);
 
   const dropTab = useCallback(
     (path: string, group: GroupId) => {

@@ -26,7 +26,7 @@ import { emptyNotebook, type NbCell } from "./ipynb.js";
 import type { JobCode } from "./jobs.js";
 import type { Methods } from "./methods.js";
 import type { RunFile, RunStatus } from "./notebook.js";
-import { defaultFolder, type ProjectScanner, skippedPath } from "./project-scan.js";
+import { defaultFolder, nameFor, type ProjectScanner, skippedPath } from "./project-scan.js";
 import { decodeText } from "./read-text.js";
 import { runRecordOf, type StoredRun } from "./run-record.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
@@ -153,7 +153,7 @@ export function createScriptsService(options: ScriptsServiceOptions) {
     });
   }
 
-  /** A new script beside the new notebooks: `Untitled.py`, else `Untitled-2.py`, and so on. */
+  /** A new script beside the new notebooks: `Untitled.py`, else `Untitled-2.py`, and so on; with `data`, the name of that table. */
   const create = async ({
     data,
   }: Methods["scripts.create"]["params"]): Promise<{ path: string; revision: string }> =>
@@ -162,7 +162,7 @@ export function createScriptsService(options: ScriptsServiceOptions) {
         slashed(
           join(
             defaultFolder(projectDir, "notebooks"),
-            number === 1 ? "Untitled.py" : `Untitled-${number}.py`,
+            `${nameFor(data)}${number === 1 ? "" : `-${number}`}.py`,
           ),
         ),
       { text: data === undefined ? "" : await documents.codeReading(data) },

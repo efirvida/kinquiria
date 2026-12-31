@@ -15,7 +15,7 @@
  */
 import { type Dirent, realpathSync } from "node:fs";
 import { lstat, readdir } from "node:fs/promises";
-import { extname, join } from "node:path";
+import { basename, extname, join } from "node:path";
 import { defaultLocations } from "@kinquiria/core";
 import { readViewerSettings } from "./viewers.js";
 
@@ -212,3 +212,7 @@ export function defaultFolder(projectDir: string, name: "notebooks" | "maps"): s
     ""
   );
 }
+
+/** What a new notebook or script is called: as the data it reads, else `Untitled`. */
+export const nameFor = (data: string | undefined): string =>
+  (data === undefined ? "" : basename(data).replace(/(?<=.)\.[^.]*$/, "")) || "Untitled";

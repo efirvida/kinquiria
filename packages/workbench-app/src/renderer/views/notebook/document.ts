@@ -86,7 +86,7 @@ export class OpenDoc {
   // Undo and redo of cell operations (Z, Shift+Z); a read of the file starts them over.
   private readonly history = new History();
 
-  readonly path: string;
+  path: string;
   private readonly io: DocIO;
   private readonly notify: () => void;
 
@@ -170,6 +170,14 @@ export class OpenDoc {
     } catch {
       /* the next read says what is wrong */
     }
+  }
+
+  /** Its file has another name: what is not saved stays, and with nothing unsaved it is read from there. */
+  moved(to: string): void {
+    this.path = to;
+    if (this.conflict?.revision === "absent") this.conflict = undefined;
+    if (this.state.dirty) this.publish();
+    else void this.load();
   }
 
   /** The server announces the file changed: shown if nothing here is unsaved, else a conflict to resolve. */

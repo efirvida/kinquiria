@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { KernelInfo } from "../../outputs/types";
 import { remember, remembered } from "../../ui/project-memory";
 import type { DocumentStore } from "../files/documents";
+import { follow } from "../files/newEntry";
 import { type NotebookSession, useNotebooks } from "../notebook/useNotebookSession";
 import { type ScriptSession, useScripts } from "../scripts/useScripts";
 import { type DocumentKind, kindOf } from "./kinds";
@@ -19,6 +20,8 @@ export interface AnalysisSession {
   open(path: string): void;
   /** Closes a tab; what was unsaved in it is lost. The tab beside it is shown. */
   close(path: string): void;
+  /** A script or a notebook has another name now; its tab, its text and what runs in it go on. */
+  moved(from: string, to: string): void;
   isDirty(path: string): boolean;
   /** Closing it would lose text. */
   loses(path: string): boolean;
@@ -75,6 +78,24 @@ export function useAnalysis(
       if (next !== undefined) show(next);
     },
     [closeScript, closeNotebook, dropRuns, show],
+  );
+
+  // A file can be renamed here or in Files: the buffers tell every place, and the notebooks open here are one more.
+  const { moved: moveNotebooks } = doc;
+  const { moved: moveRuns } = runs;
+  const moved = useCallback((from: string, to: string) => documents.moved(from, to), [documents]);
+  useEffect(
+    () =>
+      documents.place({
+        paths: () => [],
+        moved(from, to) {
+          const after = (path: string) => follow(path, from, to);
+          moveRuns(after);
+          moveNotebooks(after);
+          setOrder((order) => order.map(after));
+        },
+      }),
+    [documents, moveNotebooks, moveRuns],
   );
 
   // The first time the place is shown: the tabs the person had open come back, the shown one last so that it is shown; a project never
@@ -151,6 +172,7 @@ export function useAnalysis(
     active,
     open,
     close,
+    moved,
     isDirty: (path) => (kindOf(path) === "script" ? scripts.isDirty(path) : doc.isDirty(path)),
     loses: (path) => (kindOf(path) === "script" ? scripts.loses(path) : doc.isDirty(path)),
     proposing: needsEnvironment && !notNow,

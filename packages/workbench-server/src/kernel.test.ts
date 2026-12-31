@@ -23,6 +23,7 @@ import {
   kernelWorkerPath,
   pythonKernelAvailability,
 } from "./kernel.js";
+import { createKernelSessions } from "./kernel-sessions.js";
 import type { RunHooks } from "./notebook.js";
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
@@ -682,6 +683,33 @@ describe("python kernel: limits read from the settings (ADR-0053)", {
 });
 
 describe("python kernel host", { skip: availability.ok ? false : availability.reason }, () => {
+  it("a notebook with another name keeps its kernel, and what the kernel says is of the new name", async () => {
+    const said: string[] = [];
+    const host = createPythonKernelHost({ cwd: dir, onProcess: (path) => said.push(path) });
+    const sessions = createKernelSessions({ kernels: host });
+    try {
+      const a = host.kernelFor("analysis/a.ipynb") as DisposableKernel;
+      await collect(a, "keep = 1");
+      assert.equal((await sessions.variables("analysis/a.ipynb")).running, false);
+      const ran = new Promise((done) => {
+        sessions.start("analysis/a.ipynb", "more = 2", { output() {}, done });
+      });
+      await ran;
+      const after = (path: string) => (path === "analysis/a.ipynb" ? "analysis/fit.ipynb" : path);
+      assert.deepEqual(sessions.moved(after), ["analysis/fit.ipynb"]);
+      const names = (await sessions.variables("analysis/fit.ipynb")).variables.map((v) => v.name);
+      assert.deepEqual(names, ["keep", "more"]);
+      assert.equal((await sessions.variables("analysis/a.ipynb")).running, false);
+      assert.equal(host.kernelFor("analysis/fit.ipynb"), a);
+      said.length = 0;
+      assert.equal(sessions.restart("analysis/fit.ipynb").restarted, true);
+      await collect(a, "1");
+      assert.deepEqual([...new Set(said)], ["analysis/fit.ipynb"]);
+    } finally {
+      sessions.close();
+    }
+  });
+
   it("gives each notebook its own namespace, the same one back, and stops all on dispose", async () => {
     const host = createPythonKernelHost({ cwd: dir });
     try {

@@ -11,7 +11,7 @@ import { FIT_PATH, SCRIPT_PATH, seedNotebookKeysParity, seedNotebookOutputParity
 /** The states of notebook.html (its address after `#`; `keys-dialog` is `#keys`) that the application can reach. */
 export const NOTEBOOK_STATES = [
   "agent", "ask", "ask-edit", "variables", "details", "complete", "help", "running", "stopped", "conflict", "restart", "restart-run", "restart-clear", "shutdown", "job", "note", "keys-dialog", "blank", "no-environment",
-  "menu-new", "menu-run", "menu-add", "menu-where", "menu-more", "menu-cell",
+  "menu-new", "menu-run", "menu-add", "menu-where", "menu-more", "menu-cell", "menu-document", "rename",
 ] as const;
 /** The states of analysis.html that the application can reach. */
 export const SCRIPT_STATES = ["menu-new", "menu-run", "menu-where", "menu-more", "restart", "restart-run", "shutdown", "arguments", "runs", "job", "jobs", "job-cluster", "job-colab", "job-ssh", "job-stays", "jobs-cluster", "note", "variables", "agent", "ask", "ask-edit", "ask-moved", "ask-new"] as const;
@@ -357,7 +357,14 @@ export async function driveNotebook(page: Page, app: LibraryApp, state: string):
     await expect(page.getByRole("main", { name: "Notebook Untitled" })).toBeVisible();
     await expect(cellsOf(page).first().getByRole("textbox", { name: "Python source" })).toBeFocused();
   } else if (state === "menu-cell") await second.getByRole("button", { name: "Cell actions" }).click();
-  else if (state.startsWith("menu-")) await menu(page, { new: "New", run: "Ways to run", add: "Add a cell", where: "Where this runs", more: "More" }[state.slice(5)]!);
+  else if (state === "menu-document" || state === "rename") {
+    const row = page.getByRole("list", { name: "Notebooks", exact: true }).getByRole("link", { name: "fatigue-sn-fit" });
+    if (state === "rename") await row.press("F2");
+    else {
+      const box = (await row.boundingBox())!;
+      await row.click({ button: "right", position: { x: 24, y: box.height - 4 } });
+    }
+  } else if (state.startsWith("menu-")) await menu(page, { new: "New", run: "Ways to run", add: "Add a cell", where: "Where this runs", more: "More" }[state.slice(5)]!);
 }
 
 /** The button that opens each menu, by the name of its menu. */

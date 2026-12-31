@@ -14,6 +14,7 @@ import {
   inputAsked,
   isLive,
   isWaiting,
+  movePaths,
   newTable,
   outputArrived,
   type RunEntry,
@@ -254,6 +255,14 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
     },
     [cancelRun, settle],
   );
+  const moved = useCallback((after: (path: string) => string) => {
+    movePaths(table.current, after);
+    render();
+  }, []);
+  const runningIn = (path: string): boolean =>
+    [...table.current.entries.values()].some(
+      (entry) => entry.path === path && entry.phase === "running",
+    );
   // A snapshot that stays the same object while the run does not change, so a cell can be memoised on it.
   const shown = useRef(new WeakMap<RunEntry, RunInfo>());
   /** `held`: its kernel did not begin yet, so the cell waits too. */
@@ -285,5 +294,17 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
     shown.current.set(entry, info);
     return info;
   };
-  return { of, running, interruptible, interrupt, run, runToEnd, cancel, discard, closeNotebook };
+  return {
+    of,
+    running,
+    interruptible,
+    interrupt,
+    run,
+    runToEnd,
+    cancel,
+    discard,
+    closeNotebook,
+    moved,
+    runningIn,
+  };
 }

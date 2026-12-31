@@ -7,8 +7,8 @@ export interface NameFieldProps {
   label: string;
   value: string;
   help: string;
-  /** The row of the tree where it is typed. */
-  row?: { readonly level: number; readonly folder: boolean } | undefined;
+  /** The row where it is typed: of a tree, or of a plain list of files. */
+  row?: { readonly level: number; readonly folder: boolean } | "list" | undefined;
   onSubmit(name: string): Promise<string | undefined>;
   /** Esc: the keyboard goes back to where it was. */
   onCancel(): void;
@@ -104,6 +104,14 @@ export function NameField({
         {input}
         {said}
       </div>
+    );
+  if (row === "list")
+    return (
+      <li className="tree-row fx-name">
+        <FileIcon name={name} />
+        {input}
+        {said}
+      </li>
     );
   return (
     // biome-ignore lint/a11y/useFocusableInteractive: the field in it has the focus

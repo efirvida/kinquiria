@@ -225,7 +225,14 @@
   function EDIT() { return [item('Cut', { key: 'X' }), item('Copy', { key: 'C' }), item('Paste below', { key: 'V' }), item('Duplicate'), item('Move up', { key: 'Ctrl+Shift+↑', act: 'up' }), item('Move down', { key: 'Ctrl+Shift+↓', act: 'down' }), item('Undo', { key: 'Z' }), item('Delete', { icon: 'trash', key: 'D  D' })]; }
   function VIEW() { return [item('Line numbers', { check: true, key: 'Shift+L', act: 'lines' }), item('Output of this cell', { check: true, on: true, key: 'O', act: 'hide' }), item('Scroll long outputs', { check: true, on: true, key: 'Shift+O' }), item('Text beside its source', { check: true, key: 'Shift+R' }), item('Fold all headings', { key: 'Ctrl+Shift+←' }), item('Unfold all headings', { key: 'Ctrl+Shift+→' })]; }
   function OUT() { return [item('Keep', { icon: 'pin', act: 'keep' }), item('Use in a claim…', { href: 'ledger.html' }), item('Copy as image'), item('Copy as data'), item('Hide or show', { key: 'O', act: 'hide' }), item('Clear', { act: 'clear' }), item('Run details', { icon: 'info', act: 'details' })]; }
+  // A script or a notebook of the side panel: what else a file can do is in Files.
+  MENUS.document = ['Script or notebook', () => [item('Rename…', { key: 'F2', act: 'rename' }), item('Show in Files', { href: 'files.html' })]];
   Object.assign(MENUS, window.AnalysisMenus || {});
+  const documentMenu = (e) => { const row = e.target.closest('[aria-label="Scripts"] .tree-row, [aria-label="Notebooks"] .tree-row'); if (!row) return; e.preventDefault(); const r = row.getBoundingClientRect(); openMenu('document', e.clientX || r.left + 24, e.clientY || r.bottom - 4, null, row); };
+  if (files) {
+    files.addEventListener('contextmenu', documentMenu);
+    files.addEventListener('keydown', (e) => { if (e.key === 'F2') { e.preventDefault(); go('rename'); } });
+  }
 
   const acts = {};
   let opener = null;
@@ -386,6 +393,15 @@
     ...(isScript ? { 'ask-moved'() { drawAgent('ask-moved'); showTab('panel-agent'); if (acts.show) acts.show(); }, 'ask-new'() { drawAgent('ask-new'); showTab('panel-agent'); if (acts.show) acts.show(); } } : {}),
     'far-agent': tab('panel-agent'), 'far-ask'() { drawAgent('far-ask'); showTab('panel-agent'); },
     variables() { showTab('panel-results'); vars.show('coupons'); },
+    'menu-document'() { const row = $('.tree-row[aria-current=page]', files), r = row.getBoundingClientRect(); openMenu('document', r.left + 24, r.bottom - 4, null, row); },
+    // The name is typed in its row, as in Files.
+    rename() {
+      const row = $('.tree-row[aria-current=page]', files), name = isScript ? 'fit_sn.py' : 'fatigue-sn-fit.ipynb', li = document.createElement('li');
+      li.className = 'tree-row fx-name';
+      li.innerHTML = `${FileIcons.file(name)}<input class="input" value="${name}" aria-label="Rename ${name}" aria-describedby="an-name-help" spellcheck="false"><p class="sr-only" id="an-name-help">Enter to rename, Esc to cancel</p>`;
+      row.parentElement.replaceWith(li);
+      $('input', li).focus();
+    },
     'jobs-cluster'() { drawJobs(true); showTab('panel-results'); jobs.scrollIntoView({ block: 'nearest' }); },
     jobs() { drawJobs(); showTab('panel-results'); jobs.scrollIntoView({ block: 'nearest' }); },
     ...(window.AnalysisActs || {}),

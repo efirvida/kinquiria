@@ -1,12 +1,20 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { MouseEvent, ReactNode } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { baseName, type NotebookFile, notebookName } from "../../outputs/types";
 import { HREF } from "../../route";
 import { Failure } from "../../ui/Failure";
 import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/Menu";
-import { newMenu } from "./placeMenus";
+import { Menu, MenuButton, type MenuPoint } from "../../ui/Menu";
+import { NameField } from "../files/NameField";
+import { documentMenu, newMenu } from "./placeMenus";
 
 /**
  * The side panel of Analysis (analysis.html): what the project has to run, one list for each kind of document (ADR-0073 decision 1).
@@ -21,6 +29,9 @@ export function SidePanel({
   place,
   onSelect,
   onCreate,
+  busy,
+  onRename,
+  onShowInFiles,
 }: {
   scripts: readonly { readonly path: string }[] | undefined;
   notebooks: readonly NotebookFile[] | undefined;
@@ -35,20 +46,73 @@ export function SidePanel({
   onSelect(path: string): void;
   /** Makes a new script or a new notebook, and opens it. */
   onCreate: { script(): void; notebook(): void };
+  /** Its code is running: it keeps its name until that ends. */
+  busy(path: string): boolean;
+  /** Gives it the name that was typed; answers its new path, or why it could not be. */
+  onRename(
+    path: string,
+    name: string,
+  ): Promise<{ readonly path: string } | { readonly error: string }>;
+  onShowInFiles(path: string): void;
 }) {
   const { t } = useLingui();
+  const panel = useRef<HTMLElement>(null);
+  const [menu, setMenu] = useState<{ path: string; at: MenuPoint; from: HTMLElement }>();
+  const [renaming, setRenaming] = useState<string>();
+  /** The keyboard goes back to the row of the document, which its list may still be about to show. */
+  const back = useRef<string>(undefined);
+  useEffect(() => {
+    if (back.current === undefined || renaming !== undefined) return;
+    const row = panel.current?.querySelector<HTMLElement>(
+      `[data-path="${CSS.escape(back.current)}"]`,
+    );
+    if (row === null || row === undefined) return;
+    row.focus();
+    back.current = undefined;
+  });
+  const settle = (path: string) => {
+    back.current = path;
+    setRenaming(undefined);
+  };
+  const nameOf = (path: string) => (
+    <NameField
+      key={path}
+      row="list"
+      label={t`Rename ${baseName(path)}`}
+      value={baseName(path)}
+      help={t`Enter to rename, Esc to cancel`}
+      onSubmit={async (name) => {
+        const answer = await onRename(path, name);
+        if ("error" in answer) return answer.error;
+        settle(answer.path);
+        return undefined;
+      }}
+      onCancel={() => settle(path)}
+      onLeave={() => setRenaming(undefined)}
+    />
+  );
   const row = (path: string, title = path) => ({
     className: "tree-row",
     href: HREF.notebook,
     "aria-current": path === active && page === undefined ? ("page" as const) : undefined,
     title,
+    "data-path": path,
     onClick: (event: MouseEvent) => {
       event.preventDefault();
       onSelect(path);
     },
+    onContextMenu: (event: MouseEvent<HTMLElement>) => {
+      event.preventDefault();
+      setMenu({ path, at: { x: event.clientX, y: event.clientY }, from: event.currentTarget });
+    },
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key !== "F2" || busy(path)) return;
+      event.preventDefault();
+      setRenaming(path);
+    },
   });
   return (
-    <aside className="sidepanel" aria-label={t`Analysis side panel`}>
+    <aside className="sidepanel" aria-label={t`Analysis side panel`} ref={panel}>
       <div className="panel-head">
         <h2 className="panel-title">
           <Trans>Analysis</Trans>
@@ -78,14 +142,18 @@ export function SidePanel({
             </p>
           )}
           <ul className="tree" aria-label={t`Scripts`}>
-            {(scripts ?? []).map(({ path }) => (
-              <li key={path}>
-                <a {...row(path)}>
-                  <FileIcon name={path} />
-                  <span className="label">{baseName(path)}</span>
-                </a>
-              </li>
-            ))}
+            {(scripts ?? []).map(({ path }) =>
+              path === renaming ? (
+                nameOf(path)
+              ) : (
+                <li key={path}>
+                  <a {...row(path)}>
+                    <FileIcon name={path} />
+                    <span className="label">{baseName(path)}</span>
+                  </a>
+                </li>
+              ),
+            )}
           </ul>
         </div>
         <div className="panel-section">
@@ -98,32 +166,36 @@ export function SidePanel({
             </p>
           )}
           <ul className="tree" aria-label={t`Notebooks`}>
-            {(notebooks ?? []).map((notebook) => (
-              <li key={notebook.path}>
-                <a {...row(notebook.path, notebook.problem ?? notebook.path)}>
-                  <FileIcon name={notebook.path} />
-                  <span className="label">{notebookName(notebook.path)}</span>
-                  {notebook.problem !== undefined ? (
-                    <span className="trail">
-                      <span className="badge-count">
-                        <Trans>unreadable</Trans>
-                      </span>
-                    </span>
-                  ) : (
-                    waiting(notebook) && (
+            {(notebooks ?? []).map((notebook) =>
+              notebook.path === renaming ? (
+                nameOf(notebook.path)
+              ) : (
+                <li key={notebook.path}>
+                  <a {...row(notebook.path, notebook.problem ?? notebook.path)}>
+                    <FileIcon name={notebook.path} />
+                    <span className="label">{notebookName(notebook.path)}</span>
+                    {notebook.problem !== undefined ? (
                       <span className="trail">
-                        <span
-                          className="ico-box"
-                          title={t`The agent wrote a cell that has not run`}
-                        >
-                          <Icon name="sparkle" size="sm" className="ico-agent" />
+                        <span className="badge-count">
+                          <Trans>unreadable</Trans>
                         </span>
                       </span>
-                    )
-                  )}
-                </a>
-              </li>
-            ))}
+                    ) : (
+                      waiting(notebook) && (
+                        <span className="trail">
+                          <span
+                            className="ico-box"
+                            title={t`The agent wrote a cell that has not run`}
+                          >
+                            <Icon name="sparkle" size="sm" className="ico-agent" />
+                          </span>
+                        </span>
+                      )
+                    )}
+                  </a>
+                </li>
+              ),
+            )}
           </ul>
         </div>
         <div className="panel-section">
@@ -183,6 +255,22 @@ export function SidePanel({
           </div>
         )}
       </div>
+      {menu !== undefined && (
+        <Menu
+          key={`${menu.at.x} ${menu.at.y}`}
+          label={t`Script or notebook`}
+          rows={documentMenu({
+            busy: busy(menu.path),
+            rename: () => setRenaming(menu.path),
+            show: () => onShowInFiles(menu.path),
+          })}
+          at={menu.at}
+          onClose={(refocus) => {
+            setMenu(undefined);
+            if (refocus) menu.from.focus();
+          }}
+        />
+      )}
     </aside>
   );
 }
