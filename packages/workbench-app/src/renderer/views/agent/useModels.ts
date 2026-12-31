@@ -49,7 +49,7 @@ export function useModels(chosen: {
   useEvent("providers.changed", providers.reload);
   const all = useMemo(() => modelsOf(providers.data?.providers ?? []), [providers.data]);
   const row = routing.data?.rows.find((one) => one.kind === "conversation");
-  const model = chosen.model ?? row?.model.value ?? undefined;
+  const model = chosen.model ?? routing.data?.answers ?? undefined;
   return {
     all,
     now:

@@ -219,6 +219,13 @@ test("routing: the models that light and hard tasks had may now do any work, the
       writing: { model: null },
     });
     assert.deepEqual(await any(), ["small", "talk"]);
+    const answers = async () => (await call("routing.get", { scope: "user" })).answers?.id;
+    assert.equal(await answers(), "talk");
+    // With none for the conversation, one of any work answers it, and that is what is said.
+    store({ any: { models: [model("small")] } });
+    assert.equal(await answers(), "small");
+    store({});
+    assert.equal(await answers(), undefined);
     store({ conversation: { model: model("talk") }, light: { model: null } });
     assert.deepEqual(await any(), []);
     // A project that had only the model for hard tasks goes on using the person's for the rest.

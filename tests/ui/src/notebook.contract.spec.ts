@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   isResponse,
@@ -142,7 +142,10 @@ test.describe("with a fake kernel", () => {
     await menu(page, "More", "Clear all outputs");
     const theirs = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
     theirs["x-theirs"] = true;
-    writeFileSync(path, `${JSON.stringify(theirs, null, 1)}\n`);
+    // In one step, as an editor does: half a file is no notebook, and the application may be reading it.
+    const whole = join(app.fixture.projectDir, "..", "theirs.ipynb");
+    writeFileSync(whole, `${JSON.stringify(theirs, null, 1)}\n`);
+    renameSync(whole, path);
     await page.keyboard.press("ControlOrMeta+s");
     const card = page.getByRole("alert").filter({ hasText: "The file changed outside the application" });
     await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();

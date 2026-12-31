@@ -182,6 +182,8 @@ const settingsResult = object({ scope, values: record(marked(settingValue)) });
 const routingResult = object({
   scope,
   ceiling: marked(thinking),
+  /** What answers a conversation in which no model was chosen: its own here, or one of those of any work. */
+  answers: nullable(model),
   rows: array(
     object(
       {

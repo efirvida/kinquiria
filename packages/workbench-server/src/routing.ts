@@ -48,6 +48,13 @@ export function createRoutingService(
   price: (model: Chosen) => number | undefined = () => undefined,
   reached: (model: Chosen) => boolean = () => true,
 ) {
+  /** What does one question of this work that nobody said how hard it is: the model of the middle, if several may. */
+  const usualOf = (rows: Rows, work: WorkKind) => {
+    const route = routeOf(rows, work);
+    const chosen = chosenOf(route);
+    const near = chosen.filter(reached);
+    return { route, model: byDifficulty(near.length > 0 ? near : chosen, "usual", price) };
+  };
   const get = ({ scope = "project" }: Methods["routing.get"]["params"] = {}): Result => {
     const { user, project } = store.effective(scope);
     const ceiling = store.get({ scope }).values.thinkingCeiling as Result["ceiling"];
@@ -66,49 +73,40 @@ export function createRoutingService(
         !same(projectValue, userValue ?? fallback),
     });
     type Thinking = Result["rows"][number]["thinking"]["value"];
-    return {
-      scope,
-      ceiling,
-      rows: ROUTE_KINDS.map((kind) => {
-        const u = user.routing[kind];
-        const p = project.routing[kind];
-        // A kind of work with no model of its own takes the agent's; only the agent itself has nothing to go back to.
-        const work = kind !== "conversation";
-        const model = mark(p?.model, u?.model, null, work);
-        const models = mark(p?.models, u?.models, [], work);
-        const thinking = mark<Thinking>(
-          p?.thinking,
-          u?.thinking,
-          kind === "conversation" ? "medium" : null,
-        );
-        if (
-          thinking.value !== null &&
-          THINKING_LEVELS.indexOf(thinking.value) > THINKING_LEVELS.indexOf(ceiling.value)
-        )
-          thinking.value = ceiling.value;
-        const families = new Set(models.value.map(({ family }) => family.toLowerCase()));
-        return {
-          kind,
-          label: WORK_LABELS[kind],
-          model,
-          thinking,
-          models,
-          ...(kind === "reviewing" && models.value.length > 1 && families.size === 1
-            ? { warning: "They are from the same family and may miss the same things." }
-            : {}),
-        };
-      }),
-    };
+    const rows = ROUTE_KINDS.map((kind): Rows[number] => {
+      const u = user.routing[kind];
+      const p = project.routing[kind];
+      // A kind of work with no model of its own takes the agent's; only the agent itself has nothing to go back to.
+      const work = kind !== "conversation";
+      const model = mark(p?.model, u?.model, null, work);
+      const models = mark(p?.models, u?.models, [], work);
+      const thinking = mark<Thinking>(
+        p?.thinking,
+        u?.thinking,
+        kind === "conversation" ? "medium" : null,
+      );
+      if (
+        thinking.value !== null &&
+        THINKING_LEVELS.indexOf(thinking.value) > THINKING_LEVELS.indexOf(ceiling.value)
+      )
+        thinking.value = ceiling.value;
+      const families = new Set(models.value.map(({ family }) => family.toLowerCase()));
+      return {
+        kind,
+        label: WORK_LABELS[kind],
+        model,
+        thinking,
+        models,
+        ...(kind === "reviewing" && models.value.length > 1 && families.size === 1
+          ? { warning: "They are from the same family and may miss the same things." }
+          : {}),
+      };
+    });
+    return { scope, ceiling, answers: usualOf(rows, "conversation").model ?? null, rows };
   };
   return {
     get,
-    /** What does one question of this work that nobody said how hard it is: the model of the middle, if several may. */
-    usual(work: WorkKind): { readonly route: Rows[number]; readonly model: Chosen | undefined } {
-      const route = routeOf(get({ scope: "project" }).rows, work);
-      const chosen = chosenOf(route);
-      const near = chosen.filter(reached);
-      return { route, model: byDifficulty(near.length > 0 ? near : chosen, "usual", price) };
-    },
+    usual: (work: WorkKind) => usualOf(get({ scope: "project" }).rows, work),
     set(params: Methods["routing.set"]["params"]) {
       store.setRoute(params);
       return get({ scope: params.scope });
