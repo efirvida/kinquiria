@@ -188,3 +188,23 @@ test("the keys of the tabs: the one read before, the one beside, and the one clo
   await page.keyboard.press("Control+,");
   await expect(page).toHaveURL(/#\/settings/);
 });
+
+test("a name that is begun while a file comes back keeps the keyboard", async ({ page, app }) => {
+  await start(page, app);
+  for (const name of ["a.txt", "b.txt"]) {
+    await row(page, name).click();
+    await expect(active(page)).toContainText(name);
+  }
+  await page.keyboard.press("Control+w");
+  await expect(fileTab(page, "b.txt")).toHaveCount(0);
+  // The two keys arrive together, before the file has been read.
+  await page.evaluate(() => {
+    for (const [key, shiftKey] of [["T", true], ["n", false]] as const)
+      window.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, ctrlKey: true, bubbles: true }));
+  });
+  const name = page.locator(".fx-name input");
+  await expect(name).toBeFocused();
+  await expect(active(page)).toContainText("b.txt");
+  await expect(page.getByRole("textbox", { name: "b.txt", exact: true })).toBeAttached();
+  await expect(name).toBeFocused();
+});

@@ -81,8 +81,11 @@ export function useTabKeys(
         const at = active === undefined ? 0 : tabs.indexOf(active);
         show(tabs[(at + beside + tabs.length) % Math.max(1, tabs.length)]);
       } else if (key === "t" && event.shiftKey) show(history.reopen(openIn(now())));
-      else if (key === "n" && !event.shiftKey) acts.current.newFile();
-      else return;
+      else if (key === "n" && !event.shiftKey) {
+        // The name is written now: a file that is still being read does not take the keyboard from it.
+        going++;
+        acts.current.newFile();
+      } else return;
       event.preventDefault();
       event.stopPropagation();
     };
