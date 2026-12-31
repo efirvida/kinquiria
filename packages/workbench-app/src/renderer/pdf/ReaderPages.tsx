@@ -123,6 +123,11 @@ export function ReaderPages({
   const locked = useRef(false);
   const idle = useRef<ReturnType<typeof setTimeout>>(undefined);
   const anchor = useRef({ page: 1, fraction: 0 });
+  /**
+   * The page that was asked for, and where the scroll was left for it. It is the page shown until the person moves, also when the
+   * next one takes as much of the view: a passage at the end of page 11 is on page 11.
+   */
+  const wanted = useRef<{ readonly page: number; readonly at?: number }>(undefined);
 
   const { tops, heights } = useMemo(() => {
     const tops: number[] = [];
@@ -163,6 +168,8 @@ export function ReaderPages({
         current = index;
       }
     }
+    const sought = (wanted.current?.page ?? 0) - 1;
+    if (sought >= first && sought <= last) current = sought;
     if (!locked.current) {
       const height = heights[current] ?? 1;
       anchor.current = {
@@ -251,10 +258,12 @@ export function ReaderPages({
     clearTimeout(idle.current);
     idle.current = setTimeout(() => {
       locked.current = false;
+      if (wanted.current !== undefined && scroller.current !== null)
+        wanted.current = { page: wanted.current.page, at: scroller.current.scrollTop };
       measure();
       setLanded((times) => times + 1);
     }, 140);
-  }, [measure]);
+  }, [measure, scroller]);
 
   // The page number follows the scroll; while the column is scrolling to a page it was asked for, it does not.
   // Once it is there the page is told: it is the one asked for, so nothing else would say it.
@@ -267,6 +276,9 @@ export function ReaderPages({
     const box = scroller.current;
     if (box === null) return;
     const onScroll = () => {
+      const left = wanted.current?.at;
+      if (!locked.current && left !== undefined && Math.abs(box.scrollTop - left) > 1)
+        wanted.current = undefined;
       measure();
       if (locked.current) settle();
     };
@@ -290,6 +302,7 @@ export function ReaderPages({
   useLayoutEffect(() => {
     if (scroller.current !== null) scroller.current.scrollTop = 0;
     anchor.current = { page: 1, fraction: 0 };
+    wanted.current = undefined;
     laidOut.current = tops;
   }, [doc, scroller]);
 
@@ -300,6 +313,8 @@ export function ReaderPages({
     laidOut.current = tops;
     const { page, fraction } = anchor.current;
     box.scrollTop = base() + (tops[page - 1] ?? 0) + fraction * (heights[page - 1] ?? 0);
+    if (wanted.current?.at !== undefined)
+      wanted.current = { page: wanted.current.page, at: box.scrollTop };
   }, [tops, heights, scroller, base]);
 
   /** Scrolls a page, from `down` pixels of it, to the top: smooth when it is near, at once when it is far or when motion is reduced. */
@@ -311,6 +326,7 @@ export function ReaderPages({
       const near = Math.abs(target - box.scrollTop) < SMOOTH_SCREENS * box.clientHeight;
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       locked.current = true;
+      wanted.current = { page };
       anchor.current = { page, fraction: down / (heights[page - 1] ?? 1) };
       setView((now) => ({ ...now, current: page }));
       box.scrollTo({ top: target, behavior: near && !calm ? "smooth" : "auto" });

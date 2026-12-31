@@ -75,7 +75,14 @@ test("reader: a passage low in a far page is brought in view, on pages of anothe
   await openApp(page, app, `${base}&page=11&q=${encodeURIComponent("There is no universal exponent number 11")}`);
   const match = page.locator(".rd-match.is-current");
   await expect(match).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("textbox", { name: "Page number" })).toHaveValue("11");
+  // The page of the passage is the one that is named, also where the next takes more of a window: until the person moves.
+  const number = page.getByRole("textbox", { name: "Page number" });
+  await expect(number).toHaveValue("11");
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await expect(number).toHaveValue("11");
+  await page.locator(".rd-slot[data-page='11']").hover();
+  await page.mouse.wheel(0, 700);
+  await expect(number).toHaveValue("12");
   await page.keyboard.press("Control+f");
   await page.keyboard.type("number 3");
   await expect(page.getByText("1 of 2")).toBeVisible();
