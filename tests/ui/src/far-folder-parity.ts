@@ -330,7 +330,7 @@ async function drive(page: Page, state: State): Promise<void> {
       await side(page).getByRole("button", { name: "New", exact: true }).click();
       await page.getByRole("menuitem", { name: "Copy from the project…" }).click();
       const asked = page.getByRole("dialog", { name: "Copy from the project" });
-      await asked.getByRole("textbox", { name: "File or folder of the project" }).fill("data/coupons");
+      await asked.getByRole("combobox", { name: "File or folder of the project" }).fill("data/coupons");
       await asked.getByRole("textbox", { name: "Folder of scarf-joint" }).fill("data");
       if (state === "copy-there") return;
       await asked.getByRole("button", { name: "Copy" }).click();

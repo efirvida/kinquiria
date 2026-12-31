@@ -767,19 +767,21 @@ function Page({
         />
       )}
       {sends && (
-        <CopyFromProject
-          folder={folder}
-          into={dirOf(chosen)}
-          onCopied={(path) => {
-            setSends(false);
-            tree.reveal(path);
-            // The folders on the way may be new too.
-            const parts = path.split("/");
-            tree.refresh(parts.map((_, at) => parts.slice(0, at + 1).join("/")));
-            setFocusTo({ path });
-          }}
-          onClose={() => setSends(false)}
-        />
+        <BridgeProvider value={project}>
+          <CopyFromProject
+            folder={folder}
+            into={dirOf(chosen)}
+            onCopied={(path) => {
+              setSends(false);
+              tree.reveal(path);
+              // The folders on the way may be new too.
+              const parts = path.split("/");
+              tree.refresh(parts.map((_, at) => parts.slice(0, at + 1).join("/")));
+              setFocusTo({ path });
+            }}
+            onClose={() => setSends(false)}
+          />
+        </BridgeProvider>
       )}
       {copying !== undefined && (
         <CopyToProject

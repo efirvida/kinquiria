@@ -39,7 +39,8 @@ test("a machine of Google is the folder of the analysis, from the first file to 
   await page.getByRole("button", { name: "New", exact: true }).click();
   await page.getByRole("menuitem", { name: "Copy from the project…" }).click();
   const copy = dialog(page, "Copy from the project");
-  await copy.getByRole("textbox", { name: "File or folder of the project" }).fill("data/joint");
+  await copy.getByRole("combobox", { name: "File or folder of the project" }).fill("data/joint");
+  await expect(copy.locator(`datalist option[value="data/joint"]`)).toBeAttached();
   await copy.getByRole("textbox", { name: "Folder of content" }).fill("data");
   await copy.getByRole("button", { name: "Copy" }).click();
   await expect(copy).toHaveCount(0);

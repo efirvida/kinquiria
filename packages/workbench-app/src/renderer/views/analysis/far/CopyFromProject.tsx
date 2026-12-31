@@ -1,10 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
-import { useEffect, useRef, useState } from "react";
-import { useBridge, useEvent } from "../../../bridge/bridge";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useBridge, useEvent, useRequest } from "../../../bridge/bridge";
 import { Asking } from "../../../ui/Asking";
 import { Field } from "../../../ui/Field";
 import { Icon } from "../../../ui/Icon";
-import { formatBytes } from "../../../ui/paths";
+import { dirName, formatBytes } from "../../../ui/paths";
+import { useDebounced } from "../../../ui/useDebounced";
 import type { FarSession } from "./useFarFolders";
 
 /** Copies a file or a folder of the project to the folder of there. To leave stops it, and what went stays. */
@@ -24,6 +25,12 @@ export function CopyFromProject({
   const bridge = useBridge();
   const [path, setPath] = useState("");
   const [to, setTo] = useState(into);
+  // The files of the project are offered while the person writes, and the folders where they are.
+  const found = useRequest("files.find", { query: useDebounced(path.trim(), 150), limit: 50 });
+  const offered = useMemo(() => {
+    const files = (found.data?.files ?? []).map((file) => file.path);
+    return [...new Set([...files, ...files.map(dirName).filter((name) => name !== "")])];
+  }, [found.data]);
   const [copy] = useState(() => crypto.randomUUID());
   const [going, setGoing] = useState<{ readonly bytes: number; readonly of?: number }>();
   const field = useRef<HTMLInputElement>(null);
@@ -73,17 +80,25 @@ export function CopyFromProject({
     >
       <Field label={t`File or folder of the project`}>
         {(id) => (
-          <input
-            className="input mono"
-            id={id}
-            ref={field}
-            required
-            data-autofocus
-            spellCheck={false}
-            disabled={isGoing}
-            value={path}
-            onChange={(event) => setPath(event.target.value)}
-          />
+          <>
+            <input
+              className="input mono"
+              id={id}
+              ref={field}
+              required
+              list={`${id}-files`}
+              data-autofocus
+              spellCheck={false}
+              disabled={isGoing}
+              value={path}
+              onChange={(event) => setPath(event.target.value)}
+            />
+            <datalist id={`${id}-files`}>
+              {offered.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          </>
         )}
       </Field>
       <Field label={t`Folder of ${folder.name}`} help={t`It is made if it is not there.`}>
