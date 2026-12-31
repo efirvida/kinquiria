@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import type { ReactNode } from "react";
-import Markdown from "react-markdown";
+import { createContext, type ReactNode, useContext } from "react";
+import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { Equation } from "./Math";
@@ -11,6 +11,102 @@ export const CITE_PREFIX = "#cite:";
 
 /** Only these links are followed; anything else (javascript:, data:) is shown as plain text. */
 const SAFE_LINK = /^(https?:\/\/|mailto:|#)/i;
+
+/** How the caller draws what is its own. */
+interface Drawn {
+  readonly wikilinks: boolean;
+  readonly cite: ((n: number | undefined) => ReactNode) | undefined;
+  readonly wikilink: ((target: string) => ReactNode) | undefined;
+  readonly image: ((src: string, alt: string) => ReactNode) | undefined;
+  readonly link: ((address: string, words: ReactNode) => ReactNode) | undefined;
+}
+const Drawing = createContext<Drawn>({
+  wikilinks: false,
+  cite: undefined,
+  wikilink: undefined,
+  image: undefined,
+  link: undefined,
+});
+
+/*
+ * What draws each element is made once, and asks the caller's part of the context. Made in each render it would be another
+ * component each time: every link, citation and picture would leave the page and come back, and the text a person has
+ * selected would lose them.
+ */
+
+/** The box of a task: its state is its name, because the words after it are not its label. */
+function TaskBox({ checked }: { checked?: boolean | undefined }) {
+  const { t } = useLingui();
+  return (
+    <input
+      type="checkbox"
+      checked={checked === true}
+      disabled
+      aria-label={checked ? t`Done` : t`To do`}
+    />
+  );
+}
+
+function Anchor({ href, children }: { href?: string | undefined; children?: ReactNode }) {
+  const { t } = useLingui();
+  const { cite, wikilinks, wikilink, link } = useContext(Drawing);
+  if (cite !== undefined && href?.startsWith(CITE_PREFIX)) {
+    const n = Number(href.slice(CITE_PREFIX.length));
+    return <>{cite(Number.isInteger(n) ? n : undefined)}</>;
+  }
+  const target = wikilinks || wikilink ? wikilinkTarget(href) : undefined;
+  if (target !== undefined && wikilink) return <>{wikilink(target)}</>;
+  if (target !== undefined)
+    return (
+      <span className="wikilink" title={t`Link to ${target}`}>
+        [[{target}]]
+      </span>
+    );
+  if (href !== undefined && SAFE_LINK.test(href))
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
+    );
+  return <span>{href && link ? link(href, children) : children}</span>;
+}
+
+const ALWAYS: Components = {
+  input: ({ checked }) => <TaskBox checked={checked} />,
+  a: ({ href, children }) => <Anchor href={href}>{children}</Anchor>,
+};
+
+const IMAGES: Components = {
+  img: function Picture({ src, alt }) {
+    const { image } = useContext(Drawing);
+    return <>{image?.(typeof src === "string" ? src : "", alt ?? "")}</>;
+  },
+};
+
+const PAGE: Components = {
+  h1: ({ children }) => <h2>{children}</h2>,
+  h2: ({ children }) => <h3>{children}</h3>,
+  h3: ({ children }) => <h4>{children}</h4>,
+  h4: ({ children }) => <h5>{children}</h5>,
+  h5: ({ children }) => <h6>{children}</h6>,
+};
+
+const mathOf = (displayed: boolean): Components => ({
+  pre: ({ node, children }) => {
+    const first = node?.children[0];
+    const cls =
+      first?.type === "element" ? (first.properties?.className as string[] | undefined) : undefined;
+    return cls?.includes("math-display") ? <>{children}</> : <pre>{children}</pre>;
+  },
+  code: ({ className, children }) => {
+    const cls = className ?? "";
+    const src = String(children).replace(/\n$/, "");
+    if (cls.includes("math-display")) return <Equation src={src} display />;
+    if (cls.includes("math-inline")) return <Equation src={src} display={displayed} />;
+    return <code className={className}>{children}</code>;
+  },
+});
+const MATH = { any: mathOf(false), displayed: mathOf(true) };
 
 /**
  * Renders what an agent wrote as Markdown: headings, emphasis, lists, tables, code, quotes and
@@ -48,9 +144,9 @@ export function MarkdownText({
   /** The text is a page under the page's own `h1`: its headings start one level lower. */
   page?: boolean;
 }) {
-  const { t } = useLingui();
+  const drawing = { cite, wikilinks, wikilink, image, link };
   const body = (
-    <>
+    <Drawing value={drawing}>
       <Markdown
         remarkPlugins={
           math
@@ -58,75 +154,15 @@ export function MarkdownText({
             : [remarkGfm]
         }
         components={{
-          ...(math
-            ? {
-                pre: ({ node, children }) => {
-                  const first = node?.children[0];
-                  const cls =
-                    first?.type === "element"
-                      ? (first.properties?.className as string[] | undefined)
-                      : undefined;
-                  return cls?.includes("math-display") ? <>{children}</> : <pre>{children}</pre>;
-                },
-                code: ({ className, children }) => {
-                  const cls = className ?? "";
-                  const src = String(children).replace(/\n$/, "");
-                  if (cls.includes("math-display")) return <Equation src={src} display />;
-                  if (cls.includes("math-inline"))
-                    return <Equation src={src} display={math === "displayed"} />;
-                  return <code className={className}>{children}</code>;
-                },
-              }
-            : {}),
-          ...(image
-            ? {
-                img: ({ src, alt }) => <>{image(typeof src === "string" ? src : "", alt ?? "")}</>,
-              }
-            : {}),
-          ...(page
-            ? {
-                h1: ({ children }) => <h2>{children}</h2>,
-                h2: ({ children }) => <h3>{children}</h3>,
-                h3: ({ children }) => <h4>{children}</h4>,
-                h4: ({ children }) => <h5>{children}</h5>,
-                h5: ({ children }) => <h6>{children}</h6>,
-              }
-            : {}),
-          // The box of a task: its state is its name, because the words after it are not its label.
-          input: ({ checked }) => (
-            <input
-              type="checkbox"
-              checked={checked === true}
-              disabled
-              aria-label={checked ? t`Done` : t`To do`}
-            />
-          ),
-          a: ({ href, children }) => {
-            if (cite !== undefined && href?.startsWith(CITE_PREFIX)) {
-              const n = Number(href.slice(CITE_PREFIX.length));
-              return <>{cite(Number.isInteger(n) ? n : undefined)}</>;
-            }
-            const target = wikilinks || wikilink ? wikilinkTarget(href) : undefined;
-            if (target !== undefined && wikilink) return <>{wikilink(target)}</>;
-            if (target !== undefined)
-              return (
-                <span className="wikilink" title={t`Link to ${target}`}>
-                  [[{target}]]
-                </span>
-              );
-            if (href !== undefined && SAFE_LINK.test(href))
-              return (
-                <a href={href} target="_blank" rel="noopener noreferrer">
-                  {children}
-                </a>
-              );
-            return <span>{href && link ? link(href, children) : children}</span>;
-          },
+          ...ALWAYS,
+          ...(math ? MATH[math === "displayed" ? "displayed" : "any"] : {}),
+          ...(image ? IMAGES : {}),
+          ...(page ? PAGE : {}),
         }}
       >
         {prepareMarkdown(text, wikilinks || wikilink !== undefined)}
       </Markdown>
-    </>
+    </Drawing>
   );
   return plain ? body : <div className="md">{body}</div>;
 }

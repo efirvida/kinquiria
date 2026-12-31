@@ -192,6 +192,15 @@ test.describe("a grounded session: scope, citations, notes", () => {
     await expect(noteDialog(page)).toHaveCount(0);
   });
 
+  test("the citations of an answer stay on the page when it is drawn again, so a selection that ends in one keeps it", async ({ page, app }) => {
+    await openGrounded(page, app);
+    const mark = page.locator('.msg-agent .msg-body[data-message] a.cite-n[data-n="1"]');
+    const first = await mark.elementHandle();
+    await makeNote(page).click();
+    await expect(noteDialog(page)).toBeVisible();
+    expect(await first?.evaluate((element) => element.isConnected)).toBe(true);
+  });
+
   test("a note from a selection with one cited passage is a source-passage note, written by the agent for this session", async ({ page, app }) => {
     const sessionId = await openGrounded(page, app);
     await selectFirstStatement(page);

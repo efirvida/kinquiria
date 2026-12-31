@@ -1,7 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, useState } from "react";
-import { useBridge, useRequest } from "../../bridge/bridge";
+import { useBridge } from "../../bridge/bridge";
 import { NoteEnd, NoteFields, useNoteWords } from "../../ui/NoteFields";
+import { useTagSuggestions } from "../notes/useTagSuggestions";
 import { anchorPassage, type NoteDraft } from "./answer-notes";
 import { splitLabel } from "./citation-words";
 
@@ -46,10 +47,10 @@ export function NoteFromAnswer({
   const [where, setWhere] = useState<"passage" | "free">(
     passage === undefined ? "free" : "passage",
   );
-  const suggestions = useRequest("notes.tagSuggestions", {});
+  const suggestions = useTagSuggestions();
   const vocabulary = new Set([
-    ...(suggestions.data?.keywords ?? []).map((item) => item.label),
-    ...(suggestions.data?.themes ?? []).map((item) => item.label),
+    ...suggestions.keywords.map((item) => item.label),
+    ...suggestions.themes.map((item) => item.label),
   ]);
   // Words of the vocabulary that the text or its passages say. They are suggestions until the person takes them (ADR-0029).
   const [refused, setRefused] = useState<readonly string[]>([]);
