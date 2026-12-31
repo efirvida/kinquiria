@@ -1,4 +1,4 @@
-import { plainCitation } from "./citations";
+import { plainCitation } from "./citations.ts";
 import type { AnswerText, Citation } from "./types";
 
 /** What a note made from an answer starts as: the person edits all of it in the dialog (ADR-0029 decision 8). */
@@ -39,10 +39,23 @@ export function answerPlain(item: AnswerText, citations: readonly Citation[]): s
     .join("");
 }
 
-/** A title from the words, short enough to be a file name. */
+/** The words of a line of Markdown: no sign of a heading, of a list, of a quotation, of bold or of code. */
+const bare = (line: string): string =>
+  line
+    .replace(/^\s*(?:#{1,6}|[-*+>]|\d+[.)])\s+/, "")
+    .replace(/(\*{1,3})(?=\S)([^*]+?)(?<=\S)\1/g, "$2")
+    .replace(/`([^`]+)`/g, "$1");
+
+/** A title from the first words, short enough to be a file name. */
 function titleOf(text: string): string {
-  const words = squash(text.replace(/\[[^\]]*\]/g, ""));
-  return words.length <= 60 ? words : `${words.slice(0, 57).trimEnd()}…`;
+  const plain = text
+    .replace(/\[[^\]]*\]/g, "")
+    .split("\n")
+    .map(bare)
+    .join(" ");
+  const words = squash(plain);
+  // It ends at a word, unless the first is that long.
+  return words.length <= 60 ? words : `${words.slice(0, 58).replace(/\s+\S*$/, "")}…`;
 }
 
 /** The citations of a selection, each once, in the order they are numbered. */
