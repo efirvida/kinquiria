@@ -138,7 +138,7 @@
         - button /Sent to Priya You, \d+:\d+ · \d+ words added, \d+ removed/
         - button "More for Sent to Priya"
       - listitem:
-        - button /\d+:\d+ You · \d+ words added/
+        - button /\d+:\d+ The first one kept/
         - button /More for \d+:\d+/
     - heading /\d+ December/ [level=3]
     - list /\d+ December/:
