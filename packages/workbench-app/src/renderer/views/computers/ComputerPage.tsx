@@ -272,39 +272,41 @@ export function ComputerPage({
                   : t`${program}, asked at ${at}, ${free} free`}
           </p>
         </div>
-        <button
-          className="btn btn-sm"
-          type="button"
-          {...(stays
-            ? {
-                "aria-disabled": true,
-                title: t`The settings of this project keep it on this computer.`,
-              }
-            : { onClick: onWork })}
-        >
-          <Icon name="monitor" />
-          <Trans>Work in a folder there…</Trans>
-        </button>
-        <button className="btn btn-sm" type="button" disabled={busy} onClick={() => void ask()}>
-          <Icon name="refresh" />
-          <Trans>Ask now</Trans>
-        </button>
-        <MenuButton
-          commands={t`This computer`}
-          look="analysis"
-          className="btn btn-ghost btn-icon btn-sm"
-          label={t`Computer`}
-          name={t`More actions`}
-          title={t`More actions`}
-          rows={() => [
-            { label: t`Change…`, icon: "pencil", run: () => setAsking("change") },
-            { label: t`Add a computer…`, icon: "plus", run: onNew },
-            "-",
-            { label: t`Take it out…`, icon: "trash", run: () => setAsking("remove") },
-          ]}
-        >
-          <Icon name="more" />
-        </MenuButton>
+        <div className="env-head-do">
+          <button
+            className="btn btn-sm"
+            type="button"
+            {...(stays
+              ? {
+                  "aria-disabled": true,
+                  title: t`The settings of this project keep it on this computer.`,
+                }
+              : { onClick: onWork })}
+          >
+            <Icon name="monitor" />
+            <Trans>Work in a folder there…</Trans>
+          </button>
+          <button className="btn btn-sm" type="button" disabled={busy} onClick={() => void ask()}>
+            <Icon name="refresh" />
+            <Trans>Ask now</Trans>
+          </button>
+          <MenuButton
+            commands={t`This computer`}
+            look="analysis"
+            className="btn btn-ghost btn-icon btn-sm"
+            label={t`Computer`}
+            name={t`More actions`}
+            title={t`More actions`}
+            rows={() => [
+              { label: t`Change…`, icon: "pencil", run: () => setAsking("change") },
+              { label: t`Add a computer…`, icon: "plus", run: onNew },
+              "-",
+              { label: t`Take it out…`, icon: "trash", run: () => setAsking("remove") },
+            ]}
+          >
+            <Icon name="more" />
+          </MenuButton>
+        </div>
       </header>
       <Tabs<Tab>
         prefix="computer"
