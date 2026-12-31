@@ -1,5 +1,5 @@
 import { lstat, readFile } from "node:fs/promises";
-import { refusal } from "./errors.js";
+import { notFound, refusal } from "./errors.js";
 import { errno } from "./file-io.js";
 
 /** The bytes of a file, once it is known to be a regular file small enough to hold in memory. */
@@ -10,7 +10,7 @@ export async function readBounded(target: string, most: number): Promise<Buffer>
     if (stat.size > most) throw refusal("rejected", "file too large");
     return await readFile(target);
   } catch (error) {
-    if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
+    if (errno(error) === "ENOTDIR") throw notFound();
     throw error;
   }
 }

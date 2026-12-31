@@ -4,7 +4,7 @@
  */
 import { readFile, stat } from "node:fs/promises";
 import { type CrateFile, parseCrate } from "@kinquiria/formats";
-import { domainAsync, refusal } from "./errors.js";
+import { domainAsync, notFound, refusal } from "./errors.js";
 import { errno, sha256OfFile } from "./file-io.js";
 import type { Methods } from "./methods.js";
 import { confineToProject } from "./project-path.js";
@@ -24,7 +24,7 @@ export const checkCrate = (projectDir: string, path: string): Promise<Answer> =>
   domainAsync(async () => {
     const { target, rel } = confineToProject(projectDir, path, "files");
     const found = await stat(target).catch(() => undefined);
-    if (!found?.isFile()) throw refusal("not_found", "not found");
+    if (!found?.isFile()) throw notFound();
     if (found.size > MOST_DESCRIPTION)
       throw refusal("rejected", "This package is too large to be read here.");
     const crate = parseCrate(await readFile(target, "utf8"));

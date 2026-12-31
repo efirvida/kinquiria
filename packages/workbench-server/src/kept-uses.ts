@@ -9,7 +9,7 @@ import { basename, join, posix } from "node:path";
 import { isKeptFile, LEGACY_LAYOUT, layoutPath, layoutRelative } from "@kinquiria/core";
 import { decodeText, graphicFolders, maskHidden } from "@kinquiria/formats";
 import { type HeldNote, workspacePath } from "@kinquiria/harness";
-import { refusal } from "./errors.js";
+import { notFound, refusal } from "./errors.js";
 import { sha256OfFile } from "./file-io.js";
 import { isGenerated, projectFiles } from "./files.js";
 import type { Methods } from "./methods.js";
@@ -144,7 +144,7 @@ export function createKeptUses(options: KeptUsesOptions) {
     if (!isKeptFile(path)) throw refusal("rejected", "This is not a kept result.");
     const file = basename(path);
     if (!(await lstat(workspacePath(projectDir, path)).catch(() => undefined))?.isFile())
-      throw refusal("not_found", "not found");
+      throw notFound();
     const notes = options.notes();
     const about = notes.filter(
       ({ reference }) =>
@@ -184,7 +184,7 @@ export function createKeptUses(options: KeptUsesOptions) {
   }: Methods["files.uses"]["params"]): Promise<Methods["files.uses"]["result"]> {
     if (isKeptFile(path)) return uses({ path });
     if (!(await lstat(workspacePath(projectDir, path)).catch(() => undefined))?.isFile())
-      throw refusal("not_found", "not found");
+      throw notFound();
     const made = listArtifacts(projectDir).filter(({ data }) =>
       data?.some((read) => read.path === path),
     );

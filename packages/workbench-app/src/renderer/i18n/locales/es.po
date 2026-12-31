@@ -20758,10 +20758,6 @@ msgstr "No se excluyó."
 msgid "not finished"
 msgstr "sin terminar"
 
-#: src/renderer/i18n/server-sentences.ts
-msgid "not found"
-msgstr "No encontrado"
-
 #: src/renderer/viewers/csv/FindBar.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/Problems.tsx
@@ -33296,6 +33292,10 @@ msgstr "Esta versión ya no se guarda."
 #: src/renderer/i18n/server-sentences.ts
 msgid "This version was run whole in a clean session, in {seconds} s."
 msgstr "Esta versión se ejecutó entera en una sesión limpia, en {seconds} s."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This was not found. It may have been moved, renamed or deleted."
+msgstr "No se ha encontrado. Puede que se haya movido, cambiado de nombre o eliminado."
 
 #: src/renderer/views/notes/NotesFilters.tsx
 msgid "This week"

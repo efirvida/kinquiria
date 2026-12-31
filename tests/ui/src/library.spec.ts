@@ -299,6 +299,8 @@ test("choosing a library in the switcher filters the table", async ({ page, app 
 test("library changes elsewhere refresh what is shown", async ({ page, app }) => {
   await openApp(page, app);
   const grid = page.getByRole("grid", { name: /^References in/ });
+  // The head of the list is a row too, and is there before its works.
+  await expect(grid.getByRole("row").nth(1)).toBeVisible();
   const before = await grid.getByRole("row").count();
   const started = (await app.call("import.folder.start", {
     folder: "papers",

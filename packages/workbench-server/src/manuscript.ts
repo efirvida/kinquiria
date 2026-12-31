@@ -46,7 +46,7 @@ import {
 } from "./bibliography.js";
 import { type Collected, collectCitations, scanCitations } from "./citations-scan.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
-import { domainAsync, InvalidParams, refusal } from "./errors.js";
+import { domainAsync, InvalidParams, notFound, refusal } from "./errors.js";
 import { errno } from "./file-io.js";
 import {
   type FlatManuscript,
@@ -300,7 +300,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       if (stat.size > MAX_TEX_BYTES) throw refusal("rejected", "file too large");
       return await readFile(target);
     } catch (error) {
-      if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
+      if (errno(error) === "ENOTDIR") throw notFound();
       throw error;
     }
   }

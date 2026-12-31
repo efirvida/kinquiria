@@ -88,6 +88,10 @@ export const saidRefusal = (error: unknown): unknown =>
 export const cannotYet = (said: Said): MethodError =>
   new MethodError("rejected", sayIt(said), undefined, said);
 
+/** What was asked for is not there. */
+export const notFound = (): MethodError =>
+  refusal("not_found", "This was not found. It may have been moved, renamed or deleted.");
+
 /** Run a domain operation: its own refusals become `rejected`, a missing path `not_found`. */
 export function domain<T>(operation: () => T): T {
   try {
@@ -96,7 +100,7 @@ export function domain<T>(operation: () => T): T {
     if (error instanceof MethodError || error instanceof InvalidParams) throw error;
     if (error instanceof SaidError) throw saidRefusal(error);
     if (error instanceof Error && (error as NodeJS.ErrnoException).code === "ENOENT")
-      throw refusal("not_found", "not found");
+      throw notFound();
     const message = safeMessage(error, "");
     if (message !== "") throw new MethodError("rejected", message);
     throw error;

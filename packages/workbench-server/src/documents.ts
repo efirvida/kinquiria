@@ -54,7 +54,7 @@ import {
 import type { AllCameFrom, CameFrom } from "./came-from.js";
 import { copyNames } from "./copy-names.js";
 import { indexRows, type RowIndex, readRows } from "./csv-rows.js";
-import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
+import { domainAsync, InvalidParams, MethodError, notFound, refusal } from "./errors.js";
 import { errno, sha256OfFile } from "./file-io.js";
 import { fillFolder } from "./fill-folder.js";
 import type { History, HistoryAuthor } from "./history.js";
@@ -227,7 +227,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
       if (stat.size > limit) throw refusal("rejected", "file too large");
       return await readFile(target);
     } catch (error) {
-      if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
+      if (errno(error) === "ENOTDIR") throw notFound();
       throw error;
     }
   }
@@ -389,7 +389,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
       try {
         stat = await lstat(target);
       } catch (error) {
-        if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
+        if (errno(error) === "ENOTDIR") throw notFound();
         throw error;
       }
       if (!stat.isFile()) throw refusal("rejected", "not a file");
@@ -661,7 +661,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     return domainAsync(async () => {
       const { target, rel } = toRead(params.path);
       const stat = await lstat(target).catch((error: unknown) => {
-        if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
+        if (errno(error) === "ENOTDIR") throw notFound();
         throw error;
       });
       if (!stat.isFile()) throw refusal("rejected", "not a file");
@@ -709,7 +709,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
         const kept = isKeptFile(from.rel);
         const { target, rel } = kept ? from : writable(params.path);
         const stat = await lstat(target).catch((error: unknown) => {
-          if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
+          if (errno(error) === "ENOTDIR") throw notFound();
           throw error;
         });
         if (!stat.isFile() && !stat.isDirectory())
@@ -761,7 +761,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
         const { target, rel } = writable(params.path);
         // Looked at before the format is trusted: a symlink or a directory is refused whatever its name.
         const head = await lstat(target).catch((error: unknown) => {
-          if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
+          if (errno(error) === "ENOTDIR") throw notFound();
           throw error;
         });
         if (!head.isFile()) throw refusal("rejected", "not a file");
@@ -911,7 +911,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
         unlocked(from.rel);
         const to = writableNew(params.to);
         const source = await lstat(from.target).catch((error: unknown) => {
-          if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
+          if (errno(error) === "ENOTDIR") throw notFound();
           throw error;
         });
         if (!source.isFile() && !source.isDirectory())
@@ -978,7 +978,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
         const { target, rel } = writable(params.path);
         changeable(rel);
         const stat = await lstat(target).catch((error: unknown) => {
-          if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
+          if (errno(error) === "ENOTDIR") throw notFound();
           throw error;
         });
         if (stat.isDirectory()) {

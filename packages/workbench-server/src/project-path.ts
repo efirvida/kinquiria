@@ -39,7 +39,7 @@ import { isKeptFile } from "@kinquiria/core";
 import { slashed } from "@kinquiria/core/slashes";
 import { workspacePath } from "@kinquiria/harness";
 import { refuseApplicationFolder } from "./application-folder.js";
-import { domain, InvalidParams, refusal } from "./errors.js";
+import { domain, InvalidParams, notFound, refusal } from "./errors.js";
 import { errno } from "./file-io.js";
 import { skippedPath } from "./project-scan.js";
 
@@ -79,7 +79,7 @@ export function confineToProject(projectDir: string, path: string, reach: Reach)
     target = domain(() => workspacePath(projectDir, path));
   } catch (error) {
     // Something on the way is a file, not a folder: there is nothing there.
-    if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
+    if (errno(error) === "ENOTDIR") throw notFound();
     throw error;
   }
   const rel = relative(root, target);

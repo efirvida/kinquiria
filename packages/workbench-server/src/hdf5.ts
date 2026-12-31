@@ -9,7 +9,7 @@
  * path inside the file is walked one name at a time, and each name is looked at before the library goes through it.
  */
 import { closeSync, fstatSync, openSync, readSync } from "node:fs";
-import { domainAsync, InvalidParams, refusal } from "./errors.js";
+import { domainAsync, InvalidParams, notFound, refusal } from "./errors.js";
 import { errno } from "./file-io.js";
 import type { Methods } from "./methods.js";
 import { confineToProject } from "./project-path.js";
@@ -209,7 +209,7 @@ export function createHdf5Service(options: Hdf5ServiceOptions) {
         fd = openSync(target, "r");
       } catch (error) {
         const code = errno(error);
-        if (code === "ENOENT" || code === "ENOTDIR") throw refusal("not_found", "not found");
+        if (code === "ENOENT" || code === "ENOTDIR") throw notFound();
         throw error;
       }
       try {
@@ -305,15 +305,14 @@ export function createHdf5Service(options: Hdf5ServiceOptions) {
   /** What a path names, reached one name at a time so that no link is gone through. */
   function kindAt(file: H5File, h5: H5, path: string): { at: string; kind: "group" | "dataset" } {
     const names = path.split("/").filter((name) => name !== "");
-    if (names.length === 0 || names.some((name) => name === "." || name === ".."))
-      throw refusal("not_found", "not found");
+    if (names.length === 0 || names.some((name) => name === "." || name === "..")) throw notFound();
     let at = "";
     let kind: "group" | "dataset" = "group";
     for (const name of names) {
       if (kind === "dataset") throw notATable(path);
       at = joined(at, name);
       const found = look(file, h5, at);
-      if (found === undefined) throw refusal("not_found", "not found");
+      if (found === undefined) throw notFound();
       if (found.kind === "link")
         throw refusal("rejected", "{dataset} is a link to another place. Links are not followed.", {
           dataset: path,

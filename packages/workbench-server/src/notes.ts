@@ -40,7 +40,7 @@ import {
   withoutEquations,
 } from "@kinquiria/library";
 import { type DocumentService, revisionOf } from "./documents.js";
-import { InvalidParams, MethodError, type NoteUse, refusal } from "./errors.js";
+import { InvalidParams, MethodError, type NoteUse, notFound, refusal } from "./errors.js";
 import { inTurn } from "./in-turn.js";
 import { describeNote, splitFrontMatter, wikilinkTargets } from "./map.js";
 import type { Methods } from "./methods.js";
@@ -240,8 +240,7 @@ export function createNotesService(options: {
     try {
       handle = await open(target, "r");
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT")
-        throw refusal("not_found", "not found");
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") throw notFound();
       throw error;
     }
     try {
@@ -521,7 +520,7 @@ export function createNotesService(options: {
     const { rel } = confine(params.path);
     const name = basename(rel);
     const held = noteFile(options.projectDir, libraries(), name);
-    if (held === undefined) throw refusal("not_found", "not found");
+    if (held === undefined) throw notFound();
     if ((held.libraryId !== undefined) === params.public) return {};
     let { bytes } = await bytesOf(held.file);
     let next = workspacePath(options.projectDir, rel);

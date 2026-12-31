@@ -151,7 +151,7 @@ test("read2 refuses a directory and a missing file, and the old kind result is u
   withProject(async ({ dir, docs }) => {
     await mkdir(join(dir, "d"));
     assert.equal((await code(docs.read({ path: "d" }))).message, "not a file");
-    assert.equal((await code(docs.read({ path: "nope.txt" }))).message, "not found");
+    assert.match((await code(docs.read({ path: "nope.txt" }))).message, /not found/);
   }));
 
 // ---- files.write ----

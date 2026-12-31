@@ -2,7 +2,7 @@
  * The FITS files of the project, for their viewer (ADR-0060 §10): the parts of one, a page of a table and what is seen
  * of a picture. The file is read where it is, and only what is on screen goes to the page.
  */
-import { domainAsync, InvalidParams, refusal } from "../errors.js";
+import { domainAsync, InvalidParams, notFound, refusal } from "../errors.js";
 import { errno } from "../file-io.js";
 import { damaged } from "../file-trouble.js";
 import type { Methods } from "../methods.js";
@@ -72,13 +72,13 @@ export function createFitsService({ projectDir }: { readonly projectDir: string 
       } catch (error) {
         if (error instanceof FitsTrouble) throw troubled(error);
         const code = errno(error);
-        if (code === "ENOENT" || code === "ENOTDIR") throw refusal("not_found", "not found");
+        if (code === "ENOENT" || code === "ENOTDIR") throw notFound();
         throw error;
       }
     });
   const partAt = async (source: FitsSource, index: number): Promise<Part> => {
     const part = (await partsOf(source)).parts[index];
-    if (part === undefined) throw refusal("not_found", "not found");
+    if (part === undefined) throw notFound();
     return part;
   };
   /** The place on each axis that is neither the rows nor the columns: the first one when it is not said. */

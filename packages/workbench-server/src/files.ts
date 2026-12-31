@@ -14,7 +14,7 @@ import { slashed } from "@kinquiria/core/slashes";
 import { PASSING } from "@kinquiria/core/tree-watch";
 import { decodeText, mediaTypeOf, onlyIn, searchLines, searchPattern } from "@kinquiria/formats";
 import { NOTE_SUGGESTIONS_FILE } from "@kinquiria/harness";
-import { domainAsync, InvalidParams, refusal } from "./errors.js";
+import { domainAsync, InvalidParams, notFound, refusal } from "./errors.js";
 import { errno, sha256OfFile } from "./file-io.js";
 import type { Methods } from "./methods.js";
 import { confineToProject } from "./project-path.js";
@@ -89,7 +89,7 @@ async function present<T>(operation: () => Promise<T>): Promise<T> {
   try {
     return await operation();
   } catch (error) {
-    if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
+    if (errno(error) === "ENOTDIR") throw notFound();
     throw error;
   }
 }
