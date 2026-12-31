@@ -1188,7 +1188,13 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     floats: floats.map(({ numbered: _, ...float }) => float),
     uses: [
       ...macros.map(({ macro, argument, file, line }) => ({ macro, argument, file, line })),
-      ...cites.map(({ key, file, line }) => ({ macro: "cite", argument: key, file, line })),
+      ...cites.map(({ key, command, file, line }) => ({
+        macro: "cite",
+        argument: key,
+        file,
+        line,
+        command,
+      })),
     ],
   });
 

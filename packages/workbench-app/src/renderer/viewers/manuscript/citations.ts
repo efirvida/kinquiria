@@ -20,9 +20,23 @@ function surname(author: string): string {
   return author.trim().split(/\s+/).at(-1) ?? "";
 }
 
-/** A citation written right after a word is kept on its line and apart from it, as LaTeX does it: "life~\\cite{…}". */
+/** The commands that put a citation beside a sentence, and not in it as `\citet` does. */
+const BESIDE = new Set(["cite", "citep", "parencite", "autocite", "footcite", "supercite"]);
+/** The command a new citation is written with: the one the manuscript uses the most, or `\cite`. */
+export function commandOf(uses: readonly { readonly command?: string | undefined }[]): string {
+  const times = new Map<string, number>();
+  for (const { command } of uses)
+    if (command !== undefined && BESIDE.has(command))
+      times.set(command, (times.get(command) ?? 0) + 1);
+  return [...times].sort(([, a], [, b]) => b - a)[0]?.[0] ?? "cite";
+}
+
+/**
+ * A citation written right after a word is kept on its line and apart from it, as LaTeX does it: "life~\cite{…}". One that is
+ * a note or a raised number goes against the word.
+ */
 export const tiedCitation = (before: string, insertion: string): string =>
-  insertion.startsWith("\\cite") && /[\p{L}\p{N})}\]”"'’$]$/u.test(before)
+  /^\\(?:cite|parencite|autocite)/.test(insertion) && /[\p{L}\p{N})}\]”"'’$]$/u.test(before)
     ? `~${insertion}`
     : insertion;
 

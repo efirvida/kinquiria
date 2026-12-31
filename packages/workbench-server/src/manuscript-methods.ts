@@ -714,7 +714,13 @@ export const MANUSCRIPT_METHODS = {
         ),
         // Where a source, a reference or a value of the project is written: `argument` is what is between the braces of the macro.
         // A citation is `cite`, whatever its command, once for each key.
-        uses: array(object({ macro: nonEmpty(), argument: str(), file: nonEmpty(), line: int() })),
+        // `command` is the one a source is cited with ("citep").
+        uses: array(
+          object(
+            { macro: nonEmpty(), argument: str(), file: nonEmpty(), line: int() },
+            { command: nonEmpty() },
+          ),
+        ),
         labels: array(
           object({
             name: nonEmpty(),

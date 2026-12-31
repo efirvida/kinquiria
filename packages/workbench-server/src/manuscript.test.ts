@@ -527,6 +527,7 @@ test("a part belongs to the main manuscript that brings it in; the structure has
           argument,
           file: "manuscript/sections/results.tex",
           line: 3,
+          command: "citep",
         })),
       ],
     };

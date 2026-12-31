@@ -358,7 +358,7 @@ export function together(
     name,
     insertion:
       kind === "citation"
-        ? `\\cite{${name}}`
+        ? (first.insertion ?? "\\cite{}").replace(/\{.*\}$/, () => `{${name}}`)
         : between === undefined
           ? new Intl.ListFormat(language ?? "en").format(parts)
           : parts.join(between),

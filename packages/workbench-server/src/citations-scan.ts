@@ -99,7 +99,7 @@ export interface Collected extends CiteScan {
   /** Each key of `keys` with the first place it is cited, in order of reading. */
   readonly places: CitedAt[];
   /** Every citation in order of reading: a key cited twice is there twice. */
-  readonly cites: CitedAt[];
+  readonly cites: (CitedAt & { readonly command: string })[];
   /** In words: files that were not read and why. */
   readonly notes: string[];
   /** The `kq` macros of the manuscript and of the files it brings in, in order of reading (ADR-0068 decision 3). */
@@ -153,7 +153,7 @@ export async function collectCitations(projectDir: string, entry: string): Promi
   const main = inside(resolve(projectDir), resolve(entry)) ? join(root, named) : entry;
   const folder = dirname(main);
   const keys: string[] = [];
-  const cites: CitedAt[] = [];
+  const cites: Collected["cites"] = [];
   const places: CitedAt[] = [];
   const notes: string[] = [];
   const macros: MacroUse[] = [];
@@ -233,8 +233,8 @@ export async function collectCitations(projectDir: string, entry: string): Promi
     const found = scanLatex(text);
     const shown = slashed(relative(root, real));
     files.push(shown);
-    for (const { keys: cited, line } of found.cites)
-      for (const key of cited) if (key !== "*") cites.push({ key, file: shown, line });
+    for (const { keys: cited, command, line } of found.cites)
+      for (const key of cited) if (key !== "*") cites.push({ key, command, file: shown, line });
     for (const key of found.keys) if (!keys.includes(key)) keys.push(key);
     for (const cite of found.cites)
       for (const key of cite.keys)

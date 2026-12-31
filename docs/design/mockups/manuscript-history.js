@@ -33,7 +33,7 @@
   /* ---------- The versions ---------- */
   const V = [
     ['Today', [['now', 'Now', 'You', '', false], ['a', '11:42', 'You', '9 words added, 6 removed', false], ['b', '10:12', 'You, the agent', '11 words added', false], ['c', 'Before the changes of the agent', 'Kept by Kinquiria, 10:08', '', true]]],
-    ['Yesterday', [['d', 'Sent to Priya', 'You, 18:40', '64 words added, 20 removed', true], ['e', '16:05', 'You', '212 words added', false]]],
+    ['Yesterday', [['d', 'Sent to Priya', 'You, 18:40', '64 words added, 20 removed', true], ['e', '16:05', 'The first one kept', '', false]]],
     ['17 December', [['f', 'First full draft', 'You, 12:30', 'the whole text, its figures and its bibliography', true]]],
   ];
   /* A version in a tab of its own: its source, to read and to copy from. */

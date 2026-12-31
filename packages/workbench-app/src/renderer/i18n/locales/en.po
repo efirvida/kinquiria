@@ -29951,6 +29951,10 @@ msgstr "The first {MOST_NUMBERS} of {0}. Data as CSV has them all."
 msgid "The first {read} were read"
 msgstr "The first {read} were read"
 
+#: src/renderer/viewers/shared/versions/useVersions.ts
+msgid "The first one kept"
+msgstr "The first one kept"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "The first person is common: about {percent} of every hundred sentences say we or our."
 msgstr "The first person is common: about {percent} of every hundred sentences say we or our."

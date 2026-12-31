@@ -76,11 +76,15 @@ export function daysOf({ versions, named }: Listed, now: Date, onlyNamed: boolea
   const saved = last?.by.includes("outside") ? versions : versions.slice(0, -1);
   const joined = (...parts: string[]) => parts.filter(Boolean).join(" · ");
   const rows: VersionRow[] = [
-    ...(onlyNamed ? [] : saved).map((one) => ({
+    ...(onlyNamed ? [] : saved).map((one, index) => ({
       id: one.id,
       at: one.at,
       title: clock(new Date(one.at)),
-      meta: joined(whoOf(one.by), wordsText(one.added, one.removed)),
+      // Nothing is known of what was before the first one: its words may have come with the file.
+      meta:
+        index === 0
+          ? i18n._(msg`The first one kept`)
+          : joined(whoOf(one.by), wordsText(one.added, one.removed)),
       named: false,
     })),
     ...named.map((one): VersionRow => {

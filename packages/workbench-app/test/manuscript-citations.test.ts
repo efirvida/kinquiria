@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   authorOf,
   citeOption,
+  commandOf,
   tiedCitation,
 } from "../src/renderer/viewers/manuscript/citations.ts";
 
@@ -47,5 +48,20 @@ describe("a citation written into the text", () => {
   });
   it("is the only thing that is tied", () => {
     assert.equal(tiedCitation("Figure", "\\ref{fig:a}"), "\\ref{fig:a}");
+  });
+  it("goes against the word when it is a note, and apart from it in brackets", () => {
+    assert.equal(tiedCitation("life", "\\footcite{a}"), "\\footcite{a}");
+    assert.equal(tiedCitation("life", "\\citep{a}"), "~\\citep{a}");
+  });
+});
+
+describe("the command of a new citation", () => {
+  const uses = (...commands: string[]) => commands.map((command) => ({ command }));
+  it("is the one the manuscript uses the most beside its sentences", () => {
+    assert.equal(commandOf(uses("citet", "citet", "citet", "citep", "cite", "citep")), "citep");
+    assert.equal(commandOf(uses("parencite")), "parencite");
+  });
+  it("is the one of LaTeX when nothing says another", () => {
+    assert.equal(commandOf([{}, ...uses("citet", "nocite")]), "cite");
   });
 });

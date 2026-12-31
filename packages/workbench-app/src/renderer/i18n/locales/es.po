@@ -29951,6 +29951,10 @@ msgstr "Las primeras {MOST_NUMBERS} de {0}. «Datos en CSV» las tiene todas."
 msgid "The first {read} were read"
 msgstr "Se leyeron las primeras {read}"
 
+#: src/renderer/viewers/shared/versions/useVersions.ts
+msgid "The first one kept"
+msgstr "La primera que se guardó"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "The first person is common: about {percent} of every hundred sentences say we or our."
 msgstr "La primera persona es habitual: unas {percent} de cada cien frases dicen «nosotros» o «nuestro»."

@@ -29951,6 +29951,10 @@ msgstr ""
 msgid "The first {read} were read"
 msgstr ""
 
+#: src/renderer/viewers/shared/versions/useVersions.ts
+msgid "The first one kept"
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "The first person is common: about {percent} of every hundred sentences say we or our."
 msgstr ""

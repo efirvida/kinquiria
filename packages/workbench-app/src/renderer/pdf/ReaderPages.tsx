@@ -231,9 +231,12 @@ export function ReaderPages({
   }, [scroller, tool]);
 
   // The page number follows the scroll; while the column is scrolling to a page it was asked for, it does not.
+  // Once it is there the page is told: it is the one asked for, so nothing else would say it.
+  const [landed, setLanded] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `landed` is the end of such a scroll.
   useEffect(() => {
     if (!locked.current) onPage(view.current);
-  }, [view.current, onPage]);
+  }, [view.current, landed, onPage]);
 
   useEffect(() => {
     const box = scroller.current;
@@ -245,6 +248,7 @@ export function ReaderPages({
         idle.current = setTimeout(() => {
           locked.current = false;
           measure();
+          setLanded((times) => times + 1);
         }, 140);
       }
     };
@@ -298,6 +302,7 @@ export function ReaderPages({
     idle.current = setTimeout(() => {
       locked.current = false;
       measure();
+      setLanded((times) => times + 1);
     }, 140);
   }, [jump, tops, heights, zoom, scroller, base, measure]);
 

@@ -10,7 +10,7 @@ import { baseName } from "../../ui/paths";
 import { RetractionMark } from "../../ui/RetractionMark";
 import type { HostApi } from "../types";
 import { type Cell, CellPicker, useLook } from "./CellPicker";
-import { authorOf } from "./citations";
+import { authorOf, commandOf } from "./citations";
 import { Preview, type Shown, type SourceRow } from "./Preview";
 import {
   besideOwn,
@@ -122,6 +122,7 @@ export function InsertDialog({
   const list = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const beside = useRef<HTMLElement>(null);
+  const command = useMemo(() => commandOf(structure.uses), [structure.uses]);
   const [query, setQuery] = useState(typed);
   const [picked, setPicked] = useState(asked);
   /** A passage goes in with its words, not only as a citation. */
@@ -158,7 +159,7 @@ export function InsertDialog({
                 icon: "quote",
                 title: row.title,
                 meta: [authorOf(row), row.year].filter(Boolean).join(", "),
-                insertion: `\\cite{${row.citeKey}}`,
+                insertion: `\\${command}{${row.citeKey}}`,
                 retraction: row.retraction,
               })),
             }),
@@ -170,7 +171,7 @@ export function InsertDialog({
       live = false;
       clearTimeout(timer);
     };
-  }, [host, kind, query]);
+  }, [host, kind, query, command]);
   const all = useMemo<readonly RowView[] | undefined>(
     () =>
       kind === "citation"

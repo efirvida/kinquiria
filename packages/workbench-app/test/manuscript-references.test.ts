@@ -294,6 +294,8 @@ describe("several put in at once", () => {
     ]);
     assert.equal(both?.insertion, "\\cite{b2020,a2019}");
     assert.equal(both?.name, "b2020,a2019");
+    const inBrackets = [row("b", "\\citep{b}"), row("a", "\\citep{a}")];
+    assert.equal(together("citation", inBrackets)?.insertion, "\\citep{b,a}");
   });
   it("references and numbers are a list in the language of the manuscript", () => {
     const refs = ["a", "b", "c"].map((name) => row(name, `\\ref{${name}}`));

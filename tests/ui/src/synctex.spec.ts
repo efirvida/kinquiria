@@ -47,6 +47,7 @@ test("a line of the manuscript is shown in the PDF, and a place of the PDF bring
   await page.keyboard.press("Control+Alt+J");
   await expect(marks(page, 2)).toHaveCount(1);
   await expect(marks(page, 2)).toBeInViewport();
+  await expect(page.locator("#pdf .ms-page")).toHaveText(/^2 of /);
   const mark = await marks(page, 2).boundingBox();
   const slot = await page.locator("#pdf .ms-pdf:not(.is-next) .rd-slot[data-page='2'] canvas[data-drawn]").boundingBox();
   if (mark === null || slot === null) throw new Error("the mark is not drawn");

@@ -69,7 +69,7 @@
 
   /* The versions of any text, as those of a manuscript (manuscript-history.html). */
   const versions = (chosen) => {
-    const V = [['Today', [['Now', 'You', false]]], ['Yesterday', [['First campaign', 'You, 18:40', true], ['16:05', 'You · 137 words added', false]]]];
+    const V = [['Today', [['Now', 'You', false]]], ['Yesterday', [['First campaign', 'You, 18:40', true], ['16:05', 'The first one kept', false]]]];
     $('#tab-versions').hidden = false;
     $('#versions').innerHTML = `<div class="hs-head"><button class="btn btn-sm" type="button">${icon('plus')}Name this version…</button><span class="grow"></span><button class="btn btn-sm btn-ghost" type="button" aria-haspopup="menu" aria-expanded="false">Show all${icon('chevron-down', 'i-sm')}</button></div>`
       + V.map(([day, rows]) => `<h3 class="hs-day">${day}</h3><ul class="hs-list" aria-label="${day}">${rows.map(([name, what, named]) => `<li class="hs-row" aria-current="${name === chosen}"><button type="button"><span class="t">${named ? icon('bookmark', 'i-sm') : ''}${name}</span><span class="meta">${what}</span></button>${name === 'Now' ? '' : `<button class="btn btn-sm btn-ghost btn-icon" type="button" aria-label="More for ${name}" title="More">${icon('more')}</button>`}</li>`).join('')}</ul>`).join('')
