@@ -381,13 +381,7 @@ export function ImportDetails({
         </div>
         <h2 className="ref-title lb-wrap">{fileName(file.path)}</h2>
         <p className="ref-line lb-wrap">{short(`${folderOf(state.task)}${file.path}`)}</p>
-        <FileState
-          key={file.path}
-          row={row}
-          state={state}
-          inbox={inbox}
-          nameIn={libraryNameIn(path)}
-        />
+        <FileState key={file.path} row={row} state={state} inbox={inbox} path={path} />
         {target !== undefined && (
           <div className="ref-actions">
             <a className="btn" href={readerHref(target)}>
@@ -405,14 +399,15 @@ function FileState({
   row,
   state,
   inbox,
-  nameIn,
+  path,
 }: {
   row: FileRow;
   state: FolderImportState;
   inbox: InboxState;
-  nameIn(id: string): string;
+  path: readonly Location[];
 }) {
   const { t } = useLingui();
+  const nameIn = libraryNameIn(path);
   const { document, file } = row;
   if (row.group === "failed")
     return (
@@ -458,8 +453,9 @@ function FileState({
       <SameIdentifier
         row={document}
         held={document.heldBy}
-        nameIn={nameIn}
+        path={path}
         onAdd={() => inbox.open("add", [document.id])}
+        onDiscard={() => inbox.open("discard", [document.id])}
       />
     );
   if (document.candidates !== undefined) return <WorksFound row={document} />;

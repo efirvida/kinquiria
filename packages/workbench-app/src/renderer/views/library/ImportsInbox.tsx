@@ -41,7 +41,7 @@ import { inboxReaderTarget } from "./library-remove";
 import { ReferenceEditor } from "./ReferenceEditor";
 import { SelectedList } from "./SelectedList";
 import { TitleMatch, WhichWork } from "./TitleMatch";
-import type { InboxRow, Location } from "./types";
+import { type InboxRow, isWritable, type Location } from "./types";
 import type { BibImport, Program } from "./useBibImport";
 
 /** The documents to review and the person's place in them: one state for the list, the dock and the dialogs. */
@@ -773,6 +773,7 @@ export function InboxSummary({
   actions,
   footer,
   onAdd,
+  onDiscard,
 }: {
   row: InboxRow;
   path: readonly Location[];
@@ -784,6 +785,8 @@ export function InboxSummary({
   footer?: React.ReactNode;
   /** Opens Add to a library, when the document is the same work as a reference of another library. */
   onAdd?: () => void;
+  /** Asks to take the document out of the list. */
+  onDiscard?: () => void;
 }) {
   const { t } = useLingui();
   const nameIn = libraryNameIn(path);
@@ -821,7 +824,13 @@ export function InboxSummary({
                 {t`Adding it back to ${library} restores its edits, keywords and notes.`}
               </p>
             ) : row.heldBy !== undefined ? (
-              <SameIdentifier row={row} held={row.heldBy} nameIn={nameIn} onAdd={onAdd} />
+              <SameIdentifier
+                row={row}
+                held={row.heldBy}
+                path={path}
+                onAdd={onAdd}
+                onDiscard={onDiscard}
+              />
             ) : row.candidates !== undefined ? (
               <WorksFound row={row} />
             ) : (
@@ -911,20 +920,25 @@ export function WorksFound({ row }: { row: InboxRow }) {
 export function SameIdentifier({
   row,
   held,
-  nameIn,
+  path,
   onAdd,
+  onDiscard,
 }: {
   row: InboxRow;
   held: NonNullable<InboxRow["heldBy"]>;
-  nameIn(id: string): string;
+  path: readonly Location[];
   onAdd?: (() => void) | undefined;
+  onDiscard?: (() => void) | undefined;
 }) {
   const { t } = useLingui();
   const bridge = useBridge();
   const [failed, setFailed] = useState<string>();
   const detail = useRequest("library.source", { qualifiedRef: held.qualifiedRef });
   const other = detail.data;
-  const library = nameIn(held.qualifiedRef.split(":")[0] ?? "");
+  const holder = held.qualifiedRef.split(":")[0] ?? "";
+  const library = libraryNameIn(path)(holder);
+  // A copy needs another library to go to. Without one, the document is one more of what is already there.
+  const copies = path.some((one) => one.id !== holder && isWritable(one));
   const scheme = held.scheme.toUpperCase();
   const [name, head] =
     held.scheme === "title"
@@ -1009,11 +1023,13 @@ export function SameIdentifier({
             {takesNotes ? <Trans>Add what it brings</Trans> : <Trans>Add its PDF</Trans>}
           </button>
         ) : (
-          onAdd !== undefined && (
-            <button className="btn btn-sm btn-primary" type="button" onClick={onAdd}>
-              <Trans>Same work</Trans>
-            </button>
-          )
+          <button
+            className="btn btn-sm btn-primary"
+            type="button"
+            onClick={copies ? onAdd : onDiscard}
+          >
+            <Trans>Same work</Trans>
+          </button>
         )}
         <button className="btn btn-sm" type="button" onClick={twoWorks}>
           <Trans>Two works</Trans>
@@ -1036,11 +1052,11 @@ export function SameIdentifier({
             : t`It is the same work: the PDF goes to the reference in ${library}. Nothing else of it changes.`}
         </p>
       ) : (
-        onAdd !== undefined && (
-          <p className="meta">
-            {t`Same work: a copy goes to the library you choose, and ${library} is not changed.`}
-          </p>
-        )
+        <p className="meta">
+          {copies
+            ? t`Same work: a copy goes to the library you choose, and ${library} is not changed.`
+            : t`Same work: ${library} has it already, so this document can be discarded.`}
+        </p>
       )}
       {failed !== undefined && (
         <p className="lb-prop-text" role="alert">
@@ -1106,6 +1122,7 @@ export function ImportsDock({ inbox, path }: { inbox: InboxState; path: readonly
             row={row}
             path={path}
             onAdd={add}
+            onDiscard={() => row !== undefined && inbox.open("discard", [row.id])}
             menu={
               waiting && (
                 <MenuButton

@@ -126,6 +126,14 @@ The text of a page put what is raised on a line of its own, or ran it together w
 
 Measured on 30 open articles: the lines with nothing but a loose sign went from 703 to 257 (many of those left are cells of a table), with the same letters on every page. Of 709 passages that two models had copied from the text of before, 705 are found, one more than then.
 
+## Amendment: the spaces, and `quote-match@4` (2026-12-31)
+
+The reader took "M1/4 [5–9]" from a page that the check read as "M^(1/4)[5–9]": two readers of a page do not agree on the space beside what is raised, and an accepted claim refused a passage that is in its source.
+
+1. **`quote-match@4` leaves out a space that has no letter, or no figure, at both sides.** "M 1/4" and "M1/4" are one, and "[5]" may touch what is before it. The space between two words counts ("well known" is not "wellknown"), and between two figures ("10 20" is not "1020").
+2. **Versions.** The procedures of the check are version 4. A result of an older version stays as it was recorded.
+3. **A passage that is refused says what to do**, for each reason, in place of the reason of the record.
+
 ## Amendment 2026-12-29: the marks of a formula
 
 **Found** by asking the agent the same questions in three languages (ADR-0018, evidence of this date): a paper says that a person has "N≈34" levels of vessels, its PDF names the sign "less", and the agent answered "fewer than 34". Two of three models saw that the sign could not be right; none could know it.

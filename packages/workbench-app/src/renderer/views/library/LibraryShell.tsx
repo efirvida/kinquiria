@@ -149,6 +149,11 @@ export function LibraryShell() {
   useEffect(() => {
     if (partOf !== undefined) setSelected(partOf);
   }, [partOf]);
+  // Two of the several selected were joined: what is left is one reference.
+  const joined = picked.some(({ qualifiedRef }) => actions.partOf(qualifiedRef) !== undefined);
+  useEffect(() => {
+    if (joined) setPicked([]);
+  }, [joined]);
   const queue = useReviewQueue(route === "review-queue");
   const inbox = useImportsInbox();
   const path = libraries.data?.path ?? [];

@@ -76,6 +76,18 @@ test("Five-year periods are consecutive inclusive windows anchored to the latest
   assert.deepEqual(fiveYearPeriods([]), []);
 });
 
+test("the chart of the years has those with no work too", async () => {
+  const { everyYear } = await helpers();
+  const row = (key: string, count: number) => ({ key, label: key, count });
+  assert.deepEqual(everyYear([row("2018", 4), row("2015", 2)]), [
+    row("2015", 2),
+    row("2016", 0),
+    row("2017", 0),
+    row("2018", 4),
+  ]);
+  assert.deepEqual(everyYear([]), []);
+});
+
 function projectTransport(
   pages: object[],
   onPage?: (n: number, emit: (event: object) => void) => void,

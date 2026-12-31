@@ -145,7 +145,7 @@
       - listitem:
         - button /First full draft You, \d+:\d+ · the whole text, its figures and its bibliography/
         - button "More for First full draft"
-    - paragraph: Every save is kept. After a day, one for each hour; after a week, one for each day. Those with a name stay.
+    - paragraph: Every save is kept; those within ten minutes are one version. After a day, one for each hour; after a week, one for each day. Those with a name stay.
 - contentinfo "Status bar":
   - button "2 running"
   - button "LaTeX"

@@ -66,7 +66,6 @@ export function commandsOfTheApplication(): Command[] {
     place(t`Go to Analysis`, going, "notebook", t`Python R Julia Jupyter code run`),
     place(t`Go to Claims`, going, "ledger", t`evidence ledger`),
     place(t`Go to Maps`, going, "map", t`canvas concept map`),
-    place(t`Go to Start`, going, "start", t`home examples`),
 
     {
       key: "project new",
@@ -213,6 +212,7 @@ export function commandsOfTheApplication(): Command[] {
     place(t`Settings`, settings, "settings", t`preferences options configuration`, "Ctrl+,"),
     place(t`Change the language…`, settings, "settings-appearance", t`theme dark light colours`),
     place(t`Choose the models`, settings, "settings-models", t`agent provider key API`),
+    place(t`Change the keys…`, settings, "settings-latex", t`keyboard shortcuts keys Vim Emacs`),
     place(t`Permissions of the agent`, settings, "settings-permissions", t`allow ask`),
     place(
       t`How the texts are written`,

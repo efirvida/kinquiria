@@ -7170,8 +7170,20 @@ msgid "Always open .{ext} files as…"
 msgstr "Always open .{ext} files as…"
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "An accepted claim takes only passages that were found in their source: {reason}"
-msgstr "An accepted claim takes only passages that were found in their source: {reason}"
+msgid "An accepted claim takes only passages that are found in their source, and these words are in another place of it. Mark them there."
+msgstr "An accepted claim takes only passages that are found in their source, and these words are in another place of it. Mark them there."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "An accepted claim takes only passages that are found in their source, and these words are in more than one place. Mark a longer part."
+msgstr "An accepted claim takes only passages that are found in their source, and these words are in more than one place. Mark a longer part."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "An accepted claim takes only passages that are found in their source, and these words were not found in the text of the page. Mark a part of them without formulas or symbols."
+msgstr "An accepted claim takes only passages that are found in their source, and these words were not found in the text of the page. Mark a part of them without formulas or symbols."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "An accepted claim takes only passages that are found in their source, and this one could not be looked for."
+msgstr "An accepted claim takes only passages that are found in their source, and this one could not be looked for."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "An accepted claim takes only results that are as they were kept: {reason}"
@@ -8798,6 +8810,10 @@ msgstr "Change the keys"
 #: src/renderer/views/settings/KeyboardSettings.tsx
 msgid "Change the keys of {0}"
 msgstr "Change the keys of {0}"
+
+#: src/renderer/shell/palette-commands.ts
+msgid "Change the keys…"
+msgstr "Change the keys…"
 
 #: src/renderer/shell/palette-commands.ts
 msgid "Change the language…"
@@ -12153,8 +12169,8 @@ msgid "Every report is kept as its own check, also where they disagree."
 msgstr "Every report is kept as its own check, also where they disagree."
 
 #: src/renderer/viewers/shared/versions/VersionsPanel.tsx
-msgid "Every save is kept. After a day, one for each hour; after a week, one for each day. Those with a name stay."
-msgstr "Every save is kept. After a day, one for each hour; after a week, one for each day. Those with a name stay."
+msgid "Every save is kept; those within ten minutes are one version. After a day, one for each hour; after a week, one for each day. Those with a name stay."
+msgstr "Every save is kept; those within ten minutes are one version. After a day, one for each hour; after a week, one for each day. Those with a name stay."
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Every search is kept here with its results and what you decide."
@@ -13884,10 +13900,6 @@ msgstr "Go to Notes to open a map"
 msgid "Go to row"
 msgstr "Go to row"
 
-#: src/renderer/shell/palette-commands.ts
-msgid "Go to Start"
-msgstr "Go to Start"
-
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Go to the library"
 msgstr "Go to the library"
@@ -14343,10 +14355,6 @@ msgstr "Hold messages and sounds"
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 msgid "Holds no value"
 msgstr "Holds no value"
-
-#: src/renderer/shell/palette-commands.ts
-msgid "home examples"
-msgstr "home examples"
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 msgid "Horizontal"
@@ -16823,6 +16831,14 @@ msgstr "Keyboard"
 #: src/renderer/views/settings/KeyboardSettings.tsx
 msgid "Keyboard shortcuts"
 msgstr "Keyboard shortcuts"
+
+#: src/renderer/shell/palette-commands.ts
+msgid "keyboard shortcuts keys Vim Emacs"
+msgstr "keyboard shortcuts keys Vim Emacs"
+
+#: src/renderer/views/settings/sections.ts
+msgid "Keyboard: change the keys"
+msgstr "Keyboard: change the keys"
 
 #: src/renderer/views/library/useManyReferences.tsx
 msgid "Keys for the manuscript"
@@ -22258,6 +22274,7 @@ msgstr "Open a file from the tree"
 msgid "Open a file to see what it is, where it came from and when it changed."
 msgstr "Open a file to see what it is, where it came from and when it changed."
 
+#: src/renderer/views/startup/StartupDialog.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Open a review copy…"
 msgstr "Open a review copy…"
@@ -22285,6 +22302,7 @@ msgstr "Open again"
 msgid "Open again the file closed"
 msgstr "Open again the file closed"
 
+#: src/renderer/views/startup/StartupDialog.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Open an example…"
 msgstr "Open an example…"
@@ -25696,6 +25714,10 @@ msgstr "Same title."
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Same work"
 msgstr "Same work"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same work: {library} has it already, so this document can be discarded."
+msgstr "Same work: {library} has it already, so this document can be discarded."
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Same work: a copy goes to the library you choose, and {library} is not changed."

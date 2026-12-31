@@ -338,8 +338,17 @@ describe("the quote match (ADR-0006 amendment 2026-12-10)", () => {
     assert.equal(countQuoteMatches(page, "+0.37"), 0);
   });
 
+  it("does not mind the spaces, except between two words or two figures", () => {
+    const page =
+      "scale as M^(−1/4), whereas lifespan scales close to M^(1/4)[5–9]. A mass of 10 20";
+    assert.equal(countQuoteMatches(page, "scale as M −1/4 , whereas lifespan"), 1);
+    assert.equal(countQuoteMatches(page, "lifespan scales close to M 1/4 [5–9]. A mass"), 1);
+    assert.equal(countQuoteMatches(page, "1020"), 0);
+    assert.equal(countQuoteMatches("a mass of 1020", "10 20"), 0);
+  });
+
   it("has a named, versioned threshold; the comparison is exact after normalization", () => {
-    assert.equal(QUOTE_MATCH_VERSION, "quote-match@3");
+    assert.equal(QUOTE_MATCH_VERSION, "quote-match@4");
     assert.equal(QUOTE_MATCH_THRESHOLD, 1);
   });
 

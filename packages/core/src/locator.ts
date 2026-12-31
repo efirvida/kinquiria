@@ -205,8 +205,10 @@ export function validateLocator(value: unknown): readonly ValidationProblem[] {
  * - `quote-match@2`: also a passage that goes over the end of a line, whatever its quote kept of that end, and a page
  *   whose signs an older reading named wrongly (see {@link PageWords}).
  * - `quote-match@3`: also what is raised, with its mark or without it ("m^2", "m2", "m²").
+ * - `quote-match@4`: also with other spaces, or none: two readers of a page do not agree on the space beside what is raised
+ *   ("M^(1/4)[5]", "M1/4 [5]"). The space between two words counts, and between two figures: "10 20" is not "1020".
  */
-export const QUOTE_MATCH_VERSION = "quote-match@3";
+export const QUOTE_MATCH_VERSION = "quote-match@4";
 /**
  * Minimum similarity, 0 to 1, for a text to count as the quote. There is no fuzzy step: the quote and the text are
  * compared after normalization (see {@link normalizeQuoteText}), so the threshold is 1.
@@ -227,7 +229,7 @@ export interface PageWords {
 /**
  * The form both sides of a quote comparison take. It is only compared, never shown or kept, so it can lose what a line end
  * leaves in doubt: "accord- ing", "accord-ing" and "according" are one, and so are "well-known" and "wellknown". A hyphen beside a
- * figure stays, because "10-20" is not "1020". The space around a sign or a slash is left out: two readers of a PDF
+ * figure stays, because "10-20" is not "1020". A space is left out unless it is between two letters or two figures: two readers of a PDF
  * do not agree on it, and a line may end there. The mark of what is raised goes too: the compatibility form of "m²" is "m2".
  */
 export function normalizeQuoteText(text: string): string {
@@ -241,6 +243,10 @@ export function normalizeQuoteText(text: string): string {
       .replace(/\^\(([^()]*)\)|\^(?=\S)/gu, "$1")
       .replace(/ ?([/\u2212±∓×+=<>≤≥]) ?/gu, "$1")
       .replace(/(?<=^|[\p{L}\p{M}])[-\u00ad\u2010](?=[\p{L}\p{M}]|$)/gu, "")
+      .replace(
+        /(?<![\p{L}\p{M}\p{N}]) | (?![\p{L}\p{N}])|(?<=[\p{L}\p{M}]) (?=\p{N})|(?<=\p{N}) (?=\p{L})/gu,
+        "",
+      )
   );
 }
 

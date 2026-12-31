@@ -56,6 +56,19 @@ export function activeLibrary<T extends { id: string; status: string }>(
     path.find((location) => location.id === id) ?? path.find((location) => location.status === "ok")
   );
 }
+/** Every year from the first to the last, in order; one with no work counts 0, so that the time between two is seen. */
+export function everyYear<Row extends { readonly key: string; readonly count: number }>(
+  rows: readonly Row[],
+): (Row | { key: string; label: string; count: number })[] {
+  if (rows.length === 0) return [];
+  const held = new Map(rows.map((row) => [Number(row.key), row]));
+  const first = Math.min(...held.keys());
+  return Array.from({ length: Math.max(...held.keys()) - first + 1 }, (_, at) => {
+    const key = String(first + at);
+    return held.get(first + at) ?? { key, label: key, count: 0 };
+  });
+}
+
 /** Inclusive, consecutive five-year windows, newest first; never anchored to the clock. */
 export function fiveYearPeriods(years: readonly number[]): { from: number; to: number }[] {
   if (!years.length) return [];

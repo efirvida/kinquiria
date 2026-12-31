@@ -197,6 +197,8 @@ function NewProject({ state, controller }: { state: StartupState; controller: St
 function Selector({ state, controller }: { state: StartupState; controller: StartupController }) {
   const [error, setError] = useState<string>();
   const openFolder = useOpenFolder(controller, setError);
+  const openExample = useOpenExample(controller);
+  const openReview = useOpenReview(controller);
   const { session } = state;
   const others = (session?.recent ?? []).filter((p) => p.path !== session?.active?.path);
   const wrong = state.error ?? error;
@@ -222,6 +224,12 @@ function Selector({ state, controller }: { state: StartupState; controller: Star
         <button className="btn" type="button" onClick={openFolder}>
           <Icon name="folder-open" />
           <Trans>Open project…</Trans>
+        </button>
+        <button className="btn btn-ghost" type="button" onClick={openExample}>
+          <Trans>Open an example…</Trans>
+        </button>
+        <button className="btn btn-ghost" type="button" onClick={openReview}>
+          <Trans>Open a review copy…</Trans>
         </button>
       </div>
     </div>
@@ -394,6 +402,8 @@ export function StartupDialog({
       className={`dialog startup-dialog${small ? " is-loading" : ""}`}
       id="startup"
       aria-labelledby={small ? "load-name" : "dialog-title"}
+      // Escape does not close it (identity.md, Modals). To refuse `cancel` is not enough: the browser closes it the second time.
+      onKeyDown={(event) => event.key === "Escape" && event.preventDefault()}
       onCancel={(event) => event.preventDefault()}
     >
       <button

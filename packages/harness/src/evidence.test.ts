@@ -371,8 +371,8 @@ it("records which reader judged the locator, each under its own procedure id, an
     assert.equal(draft?.locatorCheck?.outcome, "pass");
     return draft?.locatorCheck?.procedure;
   };
-  const poppler = { id: "poppler-page-text-nfkc-whitespace", version: "3" };
-  const pdfjs = { id: "pdfjs-page-text-nfkc-whitespace", version: "3" };
+  const poppler = { id: "poppler-page-text-nfkc-whitespace", version: "4" };
+  const pdfjs = { id: "pdfjs-page-text-nfkc-whitespace", version: "4" };
   assert.deepEqual(await procedureOf("default"), pdfjs);
   assert.deepEqual(await procedureOf("js", "pdfjs"), pdfjs);
   // Poppler is optional (ADR-0066 s.9): asked for by name, it judges under its own id or says it is missing.

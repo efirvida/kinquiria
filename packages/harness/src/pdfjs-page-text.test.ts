@@ -241,11 +241,11 @@ describe("readPdfWithPdfjs and the locator check", () => {
     assert.match(limits("pdfjs"), /pdf\.js/);
     assert.deepEqual(LOCATOR_PROCEDURES.poppler, {
       id: "poppler-page-text-nfkc-whitespace",
-      version: "3",
+      version: "4",
     });
     assert.deepEqual(LOCATOR_PROCEDURES.pdfjs, {
       id: "pdfjs-page-text-nfkc-whitespace",
-      version: "3",
+      version: "4",
     });
   });
 });

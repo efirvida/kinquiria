@@ -8,6 +8,7 @@ import { CountryMap, countryRows } from "./BibliometricsCountries";
 import {
   type CountTable,
   countedOn,
+  everyYear,
   kindLabel,
   type ProjectSummary,
   type ProjectWorkQuery,
@@ -196,7 +197,7 @@ export function BibliometricsCharts({
       </ChartBlock>
     );
   };
-  const years = ranked(data.byYear).sort((a, b) => Number(a.key) - Number(b.key));
+  const years = everyYear(ranked(data.byYear));
   const countries = countryRows(ranked(data.byCountry));
   const counted = (key: string) => data.coverage.find((entry) => entry.key === key)?.counted ?? 0;
   const venues = counted("venue");

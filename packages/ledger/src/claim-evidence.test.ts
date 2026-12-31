@@ -105,7 +105,7 @@ it("adds all the evidence or none, and none to an accepted claim whose passage w
   const events = new FileLedger(root).eventLines().length;
   await assert.rejects(
     addEvidence(root, "C-001", [passage(2)], looked("inconclusive"), by),
-    /only passages that were found/,
+    /only passages that are found/,
   );
   assert.equal(new FileLedger(root).eventLines().length, events);
 });

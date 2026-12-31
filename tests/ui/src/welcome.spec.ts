@@ -317,6 +317,13 @@ test("Switch project lists the other projects and never the open one, also when 
     const paths = switcher.locator(".recent-path");
     await create("one");
     await page.getByTitle("Switch project", { exact: true }).click();
+    // Escape does not close it, however often it is pressed: the browser would close it by itself the second time.
+    await expect(switcher).toBeVisible();
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Escape");
+    await expect(switcher).toBeVisible();
+    // The first screen is not reached with a project open: what only it had is here too.
+    await expect(switcher.getByRole("button", { name: "Open an example…" })).toBeVisible();
+    await expect(switcher.getByRole("button", { name: "Open a review copy…" })).toBeVisible();
     await create("two");
     await page.getByTitle("Switch project", { exact: true }).click();
     await expect(paths).toHaveText([/one\/Untitled study$/]);

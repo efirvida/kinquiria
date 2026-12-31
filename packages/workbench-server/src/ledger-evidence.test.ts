@@ -95,10 +95,10 @@ test("a passage that is not in the text stays on the draft, says so, and keeps i
       ["refutes"],
     );
 
-    // An accepted claim takes only passages that were found; its evidence stays.
+    // An accepted claim takes only passages that are found; its evidence stays.
     const add = (note: string) =>
       raw("ledger.claim.evidence", { id, evidence: { note, relation: "mentions" } });
-    assert.match(errorOf(await add(wrong.id)).message, /only passages that were found/);
+    assert.match(errorOf(await add(wrong.id)).message, /only passages that are found/);
     const more = await mark(h, "Adaptive mesh refinement");
     assert.ok((await add(more.id)).ok);
     const evidence = (await call("ledger.claim", { id })).evidence;

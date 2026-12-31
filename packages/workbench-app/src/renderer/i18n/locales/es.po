@@ -7170,8 +7170,20 @@ msgid "Always open .{ext} files as…"
 msgstr "Abrir siempre los archivos .{ext} como…"
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "An accepted claim takes only passages that were found in their source: {reason}"
-msgstr "Una afirmación aceptada solo admite pasajes encontrados en su fuente: {reason}"
+msgid "An accepted claim takes only passages that are found in their source, and these words are in another place of it. Mark them there."
+msgstr "Una afirmación aceptada solo admite pasajes que se encuentran en su fuente, y estas palabras están en otro sitio de ella. Márcalas allí."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "An accepted claim takes only passages that are found in their source, and these words are in more than one place. Mark a longer part."
+msgstr "Una afirmación aceptada solo admite pasajes que se encuentran en su fuente, y estas palabras están en más de un sitio. Marca una parte más larga."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "An accepted claim takes only passages that are found in their source, and these words were not found in the text of the page. Mark a part of them without formulas or symbols."
+msgstr "Una afirmación aceptada solo admite pasajes que se encuentran en su fuente, y estas palabras no se encontraron en el texto de la página. Marca una parte sin fórmulas ni símbolos."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "An accepted claim takes only passages that are found in their source, and this one could not be looked for."
+msgstr "Una afirmación aceptada solo admite pasajes que se encuentran en su fuente, y este no se pudo buscar."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "An accepted claim takes only results that are as they were kept: {reason}"
@@ -8798,6 +8810,10 @@ msgstr "Cambiar las teclas"
 #: src/renderer/views/settings/KeyboardSettings.tsx
 msgid "Change the keys of {0}"
 msgstr "Cambiar las teclas de {0}"
+
+#: src/renderer/shell/palette-commands.ts
+msgid "Change the keys…"
+msgstr "Cambiar las teclas…"
 
 #: src/renderer/shell/palette-commands.ts
 msgid "Change the language…"
@@ -12153,8 +12169,8 @@ msgid "Every report is kept as its own check, also where they disagree."
 msgstr "Cada informe se guarda como su propia comprobación, también donde no coinciden."
 
 #: src/renderer/viewers/shared/versions/VersionsPanel.tsx
-msgid "Every save is kept. After a day, one for each hour; after a week, one for each day. Those with a name stay."
-msgstr "Se conserva cada guardado. Pasado un día, uno por hora; pasada una semana, uno por día. Las versiones con nombre se quedan."
+msgid "Every save is kept; those within ten minutes are one version. After a day, one for each hour; after a week, one for each day. Those with a name stay."
+msgstr "Se conserva cada vez que guardas; lo guardado en diez minutos es una sola versión. Pasado un día, una por hora; pasada una semana, una por día. Las que tienen nombre se quedan."
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Every search is kept here with its results and what you decide."
@@ -13884,10 +13900,6 @@ msgstr "Ir a Notas para abrir un mapa"
 msgid "Go to row"
 msgstr "Ir a la fila"
 
-#: src/renderer/shell/palette-commands.ts
-msgid "Go to Start"
-msgstr "Ir a Inicio"
-
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Go to the library"
 msgstr "Ir a la biblioteca"
@@ -14343,10 +14355,6 @@ msgstr "Retener mensajes y sonidos"
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 msgid "Holds no value"
 msgstr "No tiene ningún valor"
-
-#: src/renderer/shell/palette-commands.ts
-msgid "home examples"
-msgstr "principal ejemplos"
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 msgid "Horizontal"
@@ -16823,6 +16831,14 @@ msgstr "Teclado"
 #: src/renderer/views/settings/KeyboardSettings.tsx
 msgid "Keyboard shortcuts"
 msgstr "Atajos de teclado"
+
+#: src/renderer/shell/palette-commands.ts
+msgid "keyboard shortcuts keys Vim Emacs"
+msgstr "teclado atajos teclas Vim Emacs"
+
+#: src/renderer/views/settings/sections.ts
+msgid "Keyboard: change the keys"
+msgstr "Teclado: cambiar las teclas"
 
 #: src/renderer/views/library/useManyReferences.tsx
 msgid "Keys for the manuscript"
@@ -22258,6 +22274,7 @@ msgstr "Abre un archivo del árbol"
 msgid "Open a file to see what it is, where it came from and when it changed."
 msgstr "Abre un archivo para ver qué es, de dónde vino y cuándo cambió."
 
+#: src/renderer/views/startup/StartupDialog.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Open a review copy…"
 msgstr "Abrir una copia para revisar…"
@@ -22285,6 +22302,7 @@ msgstr "Volver a abrir"
 msgid "Open again the file closed"
 msgstr "Abrir otra vez el archivo cerrado"
 
+#: src/renderer/views/startup/StartupDialog.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Open an example…"
 msgstr "Abrir un ejemplo…"
@@ -25696,6 +25714,10 @@ msgstr "Mismo título."
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Same work"
 msgstr "La misma obra"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Same work: {library} has it already, so this document can be discarded."
+msgstr "La misma obra: {library} ya la tiene, así que este documento se puede descartar."
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Same work: a copy goes to the library you choose, and {library} is not changed."

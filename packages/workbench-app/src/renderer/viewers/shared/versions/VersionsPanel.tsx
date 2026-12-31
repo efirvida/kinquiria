@@ -128,8 +128,8 @@ export function VersionsPanel({
       ))}
       <p className="meta hs-foot">
         <Trans>
-          Every save is kept. After a day, one for each hour; after a week, one for each day. Those
-          with a name stay.
+          Every save is kept; those within ten minutes are one version. After a day, one for each
+          hour; after a week, one for each day. Those with a name stay.
         </Trans>
       </p>
     </>

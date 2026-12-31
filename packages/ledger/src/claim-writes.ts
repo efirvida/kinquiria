@@ -14,6 +14,7 @@ import {
   type EntityKind,
   type EntityRef,
   FRAGMENT_SPEC,
+  LOCATOR_REASONS,
 } from "@kinquiria/core";
 import { removeComments } from "./comments.js";
 import { bytesOf, type ClaimActor, commitRecords } from "./commit-records.js";
@@ -322,10 +323,7 @@ export async function addEvidence(
             "An accepted claim takes only results that are as they were kept: {reason}",
             { reason: locatorCheck.reason },
           )
-        : new ClaimRefusal(
-            "An accepted claim takes only passages that were found in their source: {reason}",
-            { reason: locatorCheck.reason },
-          );
+        : passageRefused(locatorCheck.reason);
     entries.push({ evidence: link, subject, target, locatorCheck });
   }
   if (isDraft) {
@@ -348,6 +346,25 @@ export async function addEvidence(
     agent: { id: by.actor },
   });
   if (!result.accepted) throw refusedBy(result.problems);
+}
+
+/** Why an accepted claim does not take that passage, and what the person can do. */
+function passageRefused(reason: string): ClaimRefusal {
+  if (reason === LOCATOR_REASONS.nowhere)
+    return new ClaimRefusal(
+      "An accepted claim takes only passages that are found in their source, and these words were not found in the text of the page. Mark a part of them without formulas or symbols.",
+    );
+  if (reason === LOCATOR_REASONS.ambiguous)
+    return new ClaimRefusal(
+      "An accepted claim takes only passages that are found in their source, and these words are in more than one place. Mark a longer part.",
+    );
+  if (reason === LOCATOR_REASONS.elsewhere)
+    return new ClaimRefusal(
+      "An accepted claim takes only passages that are found in their source, and these words are in another place of it. Mark them there.",
+    );
+  return new ClaimRefusal(
+    "An accepted claim takes only passages that are found in their source, and this one could not be looked for.",
+  );
 }
 
 /** Takes a piece of evidence out of a draft. The evidence of an accepted claim is part of the record. */

@@ -558,7 +558,7 @@ export function useForYou(): ForYou {
       progress: { label: session.title },
       cancel: () => act(bridge.request("agent.abort", { sessionId: session.id })),
     }));
-  for (const review of panel.filter(({ step }) => isUnderWay(step))) {
+  for (const review of panel.filter(({ step, running }) => running && isUnderWay(step))) {
     const what = shortOf(review.subject);
     const { id } = review;
     run.push({

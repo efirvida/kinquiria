@@ -70,7 +70,7 @@
     selector() {
       const others = [...document.querySelectorAll('#recent [data-project]')].map((b) => b.dataset.project.split('|')).filter((p) => p[0] !== HERE[0]);
       open(false, 'Switch project', `${HERE[0]} stays open until the next one is ready.`, `<div class="form-view"><ul class="recents card" aria-label="Recent projects">${others.map((p) => `<li><button class="recent-row" type="button" data-project="${p.join('|')}">${icon('folder')}<span class="recent-main"><span class="recent-name">${p[0]}</span><span class="recent-path mono">${p[1]}</span></span></button></li>`).join('')}</ul>
-        <div class="card-actions"><button class="btn" type="button" data-show="new">${icon('plus')}New project…</button><button class="btn" type="button">${icon('folder-open')}Open project…</button></div></div>`);
+        <div class="card-actions"><button class="btn" type="button" data-show="new">${icon('plus')}New project…</button><button class="btn" type="button">${icon('folder-open')}Open project…</button><button class="btn btn-ghost" type="button">Open an example…</button><button class="btn btn-ghost" type="button">Open a review copy…</button></div></div>`);
     },
     loading(p = OLD, n = 1) {
       card(p, `<div class="progress" role="progressbar" aria-label="Opening ${p[0]}" aria-valuemin="0" aria-valuemax="4" aria-valuenow="${n}" aria-valuetext="${n} of 4"><span style="width:${n * 25}%"></span></div>

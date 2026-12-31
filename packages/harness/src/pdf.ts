@@ -82,12 +82,12 @@ export type PdfReaderId = "poppler" | "pdfjs";
  * The recorded procedure of the locator check for each reader (ADR-0001: a check is bound to a versioned
  * procedure, and another way to verify a locator is another id, never an edit of an old one). The version is
  * raised with the comparison (`QUOTE_MATCH_VERSION`): version 2 is `quote-match@2`, on a text with its signs corrected when
- * pdf.js reads it, and version 3 is `quote-match@3`, on a text with what is raised in its place. A result of an older version
+ * pdf.js reads it, and version 3 is `quote-match@3`, on a text with what is raised in its place, and version 4 is `quote-match@4`. A result of an older version
  * stays in the ledger as it was, and is told to be of an older procedure.
  */
 export const LOCATOR_PROCEDURES = Object.freeze({
-  poppler: Object.freeze({ id: "poppler-page-text-nfkc-whitespace", version: "3" }),
-  pdfjs: Object.freeze({ id: "pdfjs-page-text-nfkc-whitespace", version: "3" }),
+  poppler: Object.freeze({ id: "poppler-page-text-nfkc-whitespace", version: "4" }),
+  pdfjs: Object.freeze({ id: "pdfjs-page-text-nfkc-whitespace", version: "4" }),
 } as const);
 export interface PdfText {
   /** Absent means Poppler. */
