@@ -62,7 +62,7 @@
   // The page may not have this drawing among its own.
   if (!document.getElementById('i-external')) document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol></svg>');
   var out = '<svg class="i i-sm" aria-hidden="true"><use href="#i-external"/></svg>';
-  var guide = function (page, name) { return '<button class="btn btn-sm" type="button"' + (online ? ' title="Opens in your browser" data-page="https://kinquiria.vercel.app/help' + page + '"' : ' title="There is no network" aria-disabled="true"') + '>' + name + out + '</button>'; };
+  var guide = function (page, name) { return '<button class="btn btn-sm" type="button"' + (online ? ' title="Opens in your browser" data-page="https://kinquiria.vercel.app' + page + '"' : ' title="There is no network" aria-disabled="true"') + '>' + name + out + '</button>'; };
   // What the menus of the place offer, besides what has its keys above: the application reads it from the menus themselves.
   var HERE = {
     claims: ['New claim', 'New open problem', 'Study plan', 'Sort by number', 'Save this view…'],
@@ -78,7 +78,7 @@
   scrim.innerHTML = '<div class="dialog modal help-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">' +
     '<button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
     '<h2 class="dialog-title" id="help-title">Help</h2>' +
-    '<div class="help-guides">' + guide('/' + place[1], place[2]) + guide('', 'All the help') + '</div>' +
+    '<div class="help-guides">' + guide('/help/' + place[1], place[2]) + guide('/tutorials', 'Tutorials') + guide('/help', 'All the help') + '</div>' +
     (online ? '' : '<p class="dialog-note">The guides are on the web, and there is no network.</p>') +
     (notebook ? '<p class="dialog-note">The keys of JupyterLab. Those of one letter work when you are not writing in a cell: press Esc first.</p>' : '') +
     '<div class="field dialog-field"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><label class="sr-only" for="keys-q">Find a command</label><input class="input" id="keys-q" type="search" placeholder="Find a command"></div>' +

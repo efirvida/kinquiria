@@ -3,7 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, useEffect, useState } from "react";
 import { useBridge } from "../bridge/bridge";
 import { openPage } from "../bridge/native";
-import { HELP_SITE } from "../product";
+import { WEB_SITE } from "../product";
 import { useRoute } from "../route";
 import { useAgentModel } from "../ui/AgentModel";
 import { Icon } from "../ui/Icon";
@@ -33,7 +33,7 @@ function Keys({ keys }: { keys: string }) {
  * a notebook are JupyterLab's own (ADR-0064).
  */
 function HelpDialog({ onClose, welcome }: { onClose(): void; welcome: boolean }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const bridge = useBridge();
   const at = useRoute();
   const online = useOnline();
@@ -72,7 +72,9 @@ function HelpDialog({ onClose, welcome }: { onClose(): void; welcome: boolean })
       type="button"
       aria-disabled={!online || undefined}
       title={online ? t`Opens in your browser` : t`There is no network`}
-      onClick={() => online && openPage(bridge, `${HELP_SITE}${address}`)}
+      onClick={() =>
+        online && openPage(bridge, `${WEB_SITE}${i18n.locale === "es" ? "/es" : ""}${address}`)
+      }
     >
       {name}
       <Icon name="external" size="sm" />
@@ -81,8 +83,9 @@ function HelpDialog({ onClose, welcome }: { onClose(): void; welcome: boolean })
   return (
     <Modal title={t`Help`} className="help-dialog" onCancel={onClose}>
       <div className="help-guides">
-        {page(`/${guide.page}`, guide.name)}
-        {page("", t`All the help`)}
+        {page(`/help/${guide.page}`, guide.name)}
+        {page("/tutorials", t`Tutorials`)}
+        {page("/help", t`All the help`)}
       </div>
       {!online && (
         <p className="dialog-note">

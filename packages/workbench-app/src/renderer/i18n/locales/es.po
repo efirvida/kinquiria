@@ -33683,6 +33683,10 @@ msgstr "Mar"
 msgid "Turn it into"
 msgstr "Convertir en"
 
+#: src/renderer/shell/HelpDialog.tsx
+msgid "Tutorials"
+msgstr "Tutoriales"
+
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Two angles that are not opposite say where they begin and which way they turn. They can be degrees or radians."
 msgstr "Dos ángulos que no sean opuestos dicen dónde empiezan y hacia dónde giran. Pueden ser grados o radianes."
