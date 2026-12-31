@@ -168,6 +168,16 @@ describe("python kernel", { skip: availability.ok ? false : availability.reason 
     assert.ok((byName.x?.size ?? 0) > 0);
   });
 
+  it("a number of numpy is its number in the list, and not how numpy writes it", async () => {
+    const kernel = make({ cwd: dir });
+    await collect(
+      kernel,
+      "class float64(float):\n    shape = ()\n    def item(self): return float(self)\n    def __repr__(self): return f'np.float64({float(self)})'\nfloat64.__module__ = 'numpy'\nb = float64(0.71)",
+    );
+    const b = (await kernel.variables?.())?.variables.find(({ name }) => name === "b");
+    assert.deepEqual([b?.type, b?.summary], ["float64", "0.71"]);
+  });
+
   it("says what a function is, from the kernel's own inspection, without its colours", async () => {
     const kernel = make({ cwd: dir });
     await collect(kernel, 'def grow(size, by=2):\n    """Makes it bigger."""\n');

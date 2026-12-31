@@ -576,10 +576,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
     const packages = withRequired(asked, input.language);
     await making(name, input.fetchPixi, async ({ pixi, directory, advance, signal }) => {
       await mkdir(directory, { recursive: true });
-      const init = await pixiRun(pixi, ["init", "--channel", "conda-forge", directory], {
-        onLine: (line) => advance("preparing", line),
-        signal,
-      });
+      // What it says is where its file is, which is nothing to whoever waits.
+      const init = await pixiRun(pixi, ["init", "--channel", "conda-forge", directory], { signal });
       if (signal.aborted) throw new Error(CANCELLED);
       if (init.code !== 0) throw new Error(tail(init));
       advance("installing");

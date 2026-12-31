@@ -142,6 +142,9 @@ def describe_value(value):
     kind = type(value).__name__
     shape = getattr(value, "shape", None)
     try:
+        if type(value).__module__ == "numpy" and shape == () and hasattr(value, "item"):
+            # One number of numpy writes itself as np.float64(0.71), and the number does not fit in the list.
+            return kind, clip(repr(value.item())), sys.getsizeof(value)
         if isinstance(value, (bool, int, float, complex, str, bytes, type(None))):
             return kind, clip(repr(value)), sys.getsizeof(value)
         if shape is not None and hasattr(value, "dtype"):
