@@ -170,6 +170,8 @@ test.describe("with no agent", () => {
     const log = await record(page);
     await openApp(page, app, "#/agent");
     await expect(page.getByText("The agent needs a model.")).toBeVisible();
+    // The last of them can be asked a moment after the page is seen.
+    await expect.poll(() => log.exchanges.map((e) => e.method)).toContain("notes.tags.list");
     await log.settle();
     expect([...new Set(log.exchanges.map((e) => e.method))].sort()).toEqual([
       // Those of a program that works from its own window need no model here (ADR-0083).

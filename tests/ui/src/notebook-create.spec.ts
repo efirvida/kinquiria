@@ -90,10 +90,41 @@ test("a notebook is renamed in its row: its tab, what is not saved and its place
   await expect(page.getByRole("treeitem", { name: /scaling\.ipynb/ })).toBeVisible();
 });
 
+test("a new script whose editor comes late does not take the keyboard from a name that is being written", async ({
+  page,
+  app,
+}) => {
+  await openApp(page, app, "#/notebook");
+  // The editor is a part of its own: it comes when its name is already being written.
+  let come = () => {};
+  const late = new Promise<void>((done) => {
+    come = done;
+  });
+  await page.route(/monaco|[Ee]ditor.*\.js/, async (route) => {
+    await late;
+    await route.continue();
+  });
+  await menu(page, "New", "New script");
+  const scripts = page.getByRole("list", { name: "Scripts", exact: true });
+  await scripts.getByRole("link", { name: "Untitled.py" }).focus();
+  await page.keyboard.press("F2");
+  const field = page.getByRole("textbox", { name: "Rename Untitled.py" });
+  await field.fill("fit.py");
+  await expect(page.locator(".monaco-editor")).toHaveCount(0);
+  come();
+  await expect(page.locator(".monaco-editor").first()).toBeVisible();
+  await page.waitForTimeout(200);
+  await expect(field).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(scripts.getByRole("link", { name: "fit.py" })).toBeFocused();
+});
+
 test("a script is renamed in its row, and goes on in its tab", async ({ page, app }) => {
   await openApp(page, app, "#/notebook");
   await menu(page, "New", "New script");
   await expect(tab(page, "Untitled.py")).toHaveAttribute("aria-selected", "true");
+  // The editor of a new script takes the keyboard when it comes.
+  await expect(page.locator(".monaco-editor textarea, .monaco-editor .native-edit-context").first()).toBeFocused();
   const scripts = page.getByRole("list", { name: "Scripts", exact: true });
   await scripts.getByRole("link", { name: "Untitled.py" }).focus();
   await page.keyboard.press("F2");

@@ -32,6 +32,7 @@ import { useFileTree } from "../../files/useFileTree";
 import { NotebookShell } from "../../notebook/NotebookShell";
 import { notebookUnsaved } from "../../notebook/unsaved";
 import type { DockTab } from "../Dock";
+import type { Fresh } from "../fresh";
 import { isNotebook, isScript } from "../kinds";
 import { RunSplit } from "../toolbar";
 import { CopyFromProject } from "./CopyFromProject";
@@ -115,7 +116,7 @@ function Page({
   useEffect(() => {
     if (notebook !== undefined) openCells(notebook);
   }, [notebook, openCells]);
-  const fresh = useRef<string>(undefined);
+  const fresh = useRef<Fresh>(undefined);
   const [dockTab, setDockTab] = useState<DockTab>("results");
   useLooking(active === undefined ? {} : { file: { path: active, folder: folder.id } });
   const {

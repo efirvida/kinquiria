@@ -20,6 +20,7 @@ import { FirstEnvironment } from "./FirstEnvironment";
 import { FarFolder } from "./far/FarFolder";
 import { PlaceButton, usePlaceAsks } from "./far/PlaceButton";
 import type { FarFolders } from "./far/useFarFolders";
+import type { Fresh } from "./fresh";
 import { KeptResults } from "./KeptResults";
 import { kindOf, withKindOf } from "./kinds";
 import { OpenTabs } from "./OpenTabs";
@@ -76,11 +77,12 @@ function ProjectAnalysis({
     [openTab, page],
   );
   /** The notebook just made: its first cell is where the person writes. */
-  const fresh = useRef<string>(undefined);
+  const fresh = useRef<Fresh>(undefined);
   const { reload: reloadNotebooks } = doc.files;
   const { reload: reloadScripts } = scripts.list;
   const make = useCallback(
-    async (kind: "script" | "notebook") =>
+    async (kind: "script" | "notebook") => {
+      const from = document.activeElement;
       setFailure(
         await createNotebook({
           create: () =>
@@ -89,11 +91,12 @@ function ProjectAnalysis({
               : bridge.request("notebook.create", {}),
           reload: kind === "script" ? reloadScripts : reloadNotebooks,
           open: (path) => {
-            fresh.current = path;
+            fresh.current = { path, from };
             open(path);
           },
         }),
-      ),
+      );
+    },
     [bridge, reloadScripts, reloadNotebooks, open],
   );
   const rename = async (path: string, name: string) => {

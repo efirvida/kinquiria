@@ -7,6 +7,7 @@ import { go, goFile } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { tipNow } from "../../ui/own-keys";
 import { Dock, type DockTab } from "../analysis/Dock";
+import type { Fresh } from "../analysis/fresh";
 import { JobDialog } from "../analysis/JobDialog";
 import { Jobs } from "../analysis/Jobs";
 import { Notice } from "../analysis/Notice";
@@ -45,7 +46,7 @@ export function ScriptShell({
   /** The tabs of what is open in the place. */
   tabs: ReactNode;
   /** The script just made, if any: its text is where the person writes. */
-  fresh: { current: string | undefined };
+  fresh: { current: Fresh | undefined };
   /** The line somebody asked to see. */
   goTo: { readonly line: number } | undefined;
   /** Opens a document of the place in its tab, at a line of it. */
@@ -73,9 +74,10 @@ export function ScriptShell({
   const { say } = failure;
   const ready = document !== undefined;
   useEffect(() => {
-    if (!ready || fresh.current !== path) return;
+    const made = fresh.current;
+    if (!ready || made?.path !== path) return;
     fresh.current = undefined;
-    return focusSoon();
+    return focusSoon(made);
   }, [ready, path, fresh, focusSoon]);
 
   const cleanRun = async () => {

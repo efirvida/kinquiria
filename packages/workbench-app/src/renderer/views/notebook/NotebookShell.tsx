@@ -22,6 +22,7 @@ import { cellNumber, type Offer } from "../agent/remember-rows";
 import { Dock, type DockTab } from "../analysis/Dock";
 import { type Elsewhere, FarNotice, useFarKernel } from "../analysis/far/FarKernel";
 import { farPath, inWords, ownPath } from "../analysis/far/far-bridge";
+import { type Fresh, writesElsewhere } from "../analysis/fresh";
 import { JobDialog } from "../analysis/JobDialog";
 import { Jobs } from "../analysis/Jobs";
 import { Notice, type NoticeKind } from "../analysis/Notice";
@@ -126,7 +127,7 @@ export function NotebookShell({
   /** The tabs of what is open in the place. */
   tabs: ReactNode;
   /** The notebook just made, if any: its first cell is where the person writes. */
-  fresh: { current: string | undefined };
+  fresh: { current: Fresh | undefined };
   /** The tab of the dock, which stays from one document to another. */
   dockTab: DockTab;
   onDockTab(tab: DockTab): void;
@@ -220,9 +221,10 @@ export function NotebookShell({
   const bridge = useBridge();
   // A new notebook has one empty cell, and the person is writing in it.
   useEffect(() => {
-    if (fresh.current === undefined || fresh.current !== doc.path || firstKey === undefined) return;
+    const made = fresh.current;
+    if (made === undefined || made.path !== doc.path || firstKey === undefined) return;
     fresh.current = undefined;
-    setFocus({ key: firstKey, target: "editor" });
+    if (!writesElsewhere(made)) setFocus({ key: firstKey, target: "editor" });
   }, [doc.path, firstKey, fresh]);
   /** The key a new cell goes after: the cell, or the last cell of the section it hides when it is a collapsed heading. */
   const afterBlock = (key: string | undefined): string | undefined => {

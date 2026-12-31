@@ -6,6 +6,7 @@ import { baseName } from "../../outputs/types";
 import { HREF } from "../../route";
 import type { Caret, TextEditorHandle } from "../../ui/TextEditor";
 import { usePublishStatus } from "../../ui/viewStatus";
+import { type Fresh, writesElsewhere } from "../analysis/fresh";
 import type { NoticeKind } from "../analysis/Notice";
 import { useKernel } from "../analysis/useKernel";
 import type { DocumentStore } from "../files/documents";
@@ -177,11 +178,11 @@ export function useScriptRuns({
             ? "stopped"
             : undefined;
   /** Monaco is there a moment after the text; the answer gives it up. */
-  const focusSoon = useCallback(() => {
+  const focusSoon = useCallback((made: Fresh) => {
     const waiting = setInterval(() => {
       if (editor.current === null) return;
       clearInterval(waiting);
-      editor.current.focus();
+      if (!writesElsewhere(made)) editor.current.focus();
     }, 30);
     return () => clearInterval(waiting);
   }, []);
