@@ -28,7 +28,15 @@ function project(files: Record<string, string>) {
           content: { text },
         };
       }
+      if (method === "files.create") {
+        if (path in files) throw new Error("rejected: already exists");
+        files[path] = given.text as string;
+        bump(path);
+        return { revision: revisions.get(path) };
+      }
       if (method === "files.write") {
+        if (!(path in files))
+          throw Object.assign(new Error("not_found: not found"), { code: "not_found" });
         if (given.baseRevision !== revisions.get(path))
           throw Object.assign(new Error("conflict: changed"), {
             code: "conflict",
@@ -123,6 +131,23 @@ describe("the host's document buffer", () => {
     await store.state("a.txt").document?.save();
     assert.deepEqual(store.state("a.txt").document?.conflict, { revision });
     assert.equal(store.state("a.txt").document?.text, "mine");
+  });
+
+  it("makes the file again when it was deleted outside with unsaved text on screen", async () => {
+    const files: Record<string, string> = { "a.txt": "one" };
+    const server = project(files);
+    const store = new DocumentStore(server.port);
+    await store.open("a.txt");
+    store.state("a.txt").document?.setText("one, edited");
+    delete files["a.txt"];
+    await store.state("a.txt").document?.save();
+    const document = store.state("a.txt").document;
+    assert.equal(files["a.txt"], "one, edited");
+    assert.equal(document?.dirty, false);
+    assert.equal(document?.failure, undefined);
+    document?.setText("and again");
+    await store.state("a.txt").document?.save();
+    assert.equal(files["a.txt"], "and again");
   });
 
   it("saves at the base revision, and a clean save leaves nothing dirty", async () => {

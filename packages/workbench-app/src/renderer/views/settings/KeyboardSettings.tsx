@@ -37,7 +37,7 @@ function KeysDialog({
     input.current?.focus();
     return askForKeys(setChord);
   }, []);
-  const taken = all.find((one) => one !== command && keysNow(one.keys) === chord);
+  const taken = all.find((one) => one.keys !== command.keys && keysNow(one.keys) === chord);
   return (
     <SetDialog id="dlg-keys" title={t`Change the keys`} onClose={onClose}>
       <p className="dlg-text">{command.name}</p>

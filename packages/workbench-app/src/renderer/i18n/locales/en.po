@@ -8257,6 +8257,10 @@ msgstr "Bold in a formula"
 msgid "Bold symbols in formulas"
 msgstr "Bold symbols in formulas"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Bold, italic"
+msgstr "Bold, italic"
+
 #: src/renderer/viewers/manuscript/latex-words.ts
 #: src/renderer/views/library/bibliometrics-data.ts
 #: src/renderer/views/library/library-import.ts
@@ -13080,6 +13084,10 @@ msgstr "Fit page"
 #: src/renderer/viewers/shared/parts.tsx
 msgid "Fit the picture (0)"
 msgstr "Fit the picture (0)"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Fit the picture, real size"
+msgstr "Fit the picture, real size"
 
 #: src/renderer/views/map/MapCanvas.tsx
 msgid "Fit to content"
@@ -23167,6 +23175,7 @@ msgstr "Paste this in a terminal, in the folder where you work with OpenCode."
 msgid "Paste this in a terminal. Codex will have it in every folder."
 msgstr "Paste this in a terminal. Codex will have it in every folder."
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Paste without format"
 msgstr "Paste without format"
@@ -24836,6 +24845,10 @@ msgstr "Replace with “{word}”"
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Reply"
 msgstr "Reply"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Reply to the comment"
+msgstr "Reply to the comment"
 
 #: src/renderer/views/library/library-import.ts
 msgid "Report"
@@ -28507,6 +28520,10 @@ msgstr "Take out of the list"
 #: src/renderer/views/computers/FarJob.tsx
 msgid "Take out of the list…"
 msgstr "Take out of the list…"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Take the card out"
+msgstr "Take the card out"
 
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
 msgid "Take the new one"

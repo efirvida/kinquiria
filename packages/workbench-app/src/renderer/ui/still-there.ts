@@ -2,7 +2,7 @@ import type { WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 
 /** Of these files, those that the project still has. When it cannot be known, a file is taken as there. */
 export const stillThere = (
-  bridge: WorkbenchBridge,
+  bridge: Pick<WorkbenchBridge, "request">,
   paths: readonly string[],
 ): Promise<ReadonlySet<string>> =>
   paths.length === 0

@@ -6,6 +6,7 @@ import { openPage } from "../../bridge/native";
 import { messageOf } from "../../bridge/refusal";
 import { base64Of } from "../../ui/base64";
 import { Failure } from "../../ui/Failure";
+import { ofProject } from "../../ui/of-project";
 import { baseName, lineOf, pathFrom } from "../../ui/paths";
 import { TextEditor, type TextEditorHandle } from "../../ui/TextEditor";
 import { useTextTools } from "../shared/text/useTextTools";
@@ -18,7 +19,7 @@ import { usePageFind } from "./page/usePageFind";
 
 type Mode = "page" | "source" | "both";
 /** How each file was last shown, while the application is open. */
-const shown = new Map<string, Mode>();
+const shown = ofProject(new Map<string, Mode>());
 
 /** Markdown as a page, as its text, or both side by side (files-text.html #markdown). It is written in either. */
 export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {

@@ -1,6 +1,7 @@
 import { changesBetween } from "@kinquiria/formats";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
+import { ofProject } from "../../ui/of-project";
 import type { DocumentHandle, HostApi } from "../types";
 import { lostToKeep, type OwnSuggestion, ownIn, rebase, toKeep } from "./suggesting";
 import { type OnScreen, onScreen } from "./suggestion";
@@ -9,7 +10,7 @@ import type { Proposal } from "./types";
 /** What is typed is kept after this pause. */
 const PAUSE_MS = 600;
 /** The manuscripts in which the person suggests, while the application is open. */
-const suggestingIn = new Set<string>();
+const suggestingIn = ofProject(new Set<string>());
 
 export interface Suggesting {
   readonly on: boolean;

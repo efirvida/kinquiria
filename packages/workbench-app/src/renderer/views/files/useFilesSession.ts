@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, useEvent } from "../../bridge/bridge";
 import { forgetPasts } from "../../ui/editorPast";
+import { forgetProject } from "../../ui/of-project";
 import { remember, remembered } from "../../ui/project-memory";
 import { stillThere } from "../../ui/still-there";
 import { unsavedGuard } from "../../unsaved";
@@ -50,7 +51,13 @@ export function useFilesSession(project: string | undefined): FilesSession {
   const history = useMemo(createTabHistory, []);
   const place = useMemo<DocumentPlace>(() => ({ paths: () => openIn(latest.current) }), []);
   useEffect(() => documents.place(place), [documents, place]);
-  useEffect(() => forgetPasts, []);
+  useEffect(
+    () => () => {
+      forgetPasts();
+      forgetProject();
+    },
+    [],
+  );
 
   // The tabs of the last time, without the files that are gone. What was opened meanwhile stays, and is the one on screen.
   const [back, setBack] = useState(false);

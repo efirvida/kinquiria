@@ -243,8 +243,10 @@ describe("insert, delete, cut, copy, paste", () => {
     const last = deleteCells(rows, single("d"), env());
     assert.deepEqual(last?.sel, single("c"));
     const all = deleteCells([row("a", markdown("x", "t"))], single("a"), env());
-    assert.deepEqual(all?.rows, []);
-    assert.equal(all?.sel, undefined);
+    assert.equal(all?.rows.length, 1, "an empty cell to write in is left, as in Jupyter");
+    assert.equal(all?.rows[0]?.cell.cell_type, "code");
+    assert.equal(textOf(cellAt<NbCell>(all?.rows[0])), "");
+    assert.deepEqual(all?.sel, single(all?.rows[0]?.key ?? ""));
   });
   it("copy then paste puts new cells (new key, new id, same content) below; paste above too", () => {
     const rows = abc();
@@ -317,17 +319,19 @@ describe("cell types", () => {
       },
     );
   });
-  it("1–6 set the heading level of Markdown cells and leave the others", () => {
+  it("1–6 make each selected cell a heading of that level, a code cell too", () => {
     const rows = abc();
     const sel = selectAll(rows, single("a"));
     const done = heading(2)(rows, sel, env());
     assert.equal(textOf(cellAt<NbCell>(done?.rows[1])), "## b");
-    assert.equal(done?.rows[0], rows[0], "a code cell ignores the number");
+    assert.equal(done?.rows[0]?.cell.cell_type, "markdown");
+    assert.equal(textOf(cellAt<NbCell>(done?.rows[0])), "## a = 1");
     const again = heading(3)(done?.rows ?? [], sel, env());
     assert.equal(textOf(cellAt<NbCell>(again?.rows[1])), "### b");
     const plain = [row("p", markdown("ip", "text"))];
     assert.equal(textOf(heading(1)(plain, single("p"), env())?.rows[0]?.cell as NbCell), "# text");
-    assert.equal(heading(1)(rows, single("a"), env()), undefined);
+    const same = [row("p", markdown("ip", "# text"))];
+    assert.equal(heading(1)(same, single("p"), env()), undefined);
   });
 });
 

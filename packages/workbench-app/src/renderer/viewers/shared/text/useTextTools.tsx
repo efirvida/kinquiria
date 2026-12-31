@@ -3,6 +3,7 @@ import { type ReactNode, type RefObject, useEffect, useState, useSyncExternalSto
 import { getAppearance, subscribeAppearance } from "../../../appearance/appearance";
 import { LANGUAGES, type LanguageDef, languageOf, nameOf } from "../../../languages";
 import { Menu, type MenuRow } from "../../../ui/Menu";
+import { ofProject } from "../../../ui/of-project";
 import type { TextEditorHandle } from "../../../ui/TextEditor";
 import { eolOf, kindOfText, lineCount, linesAndSize } from "../../index";
 import type { DocumentHandle, GoTo, LiveContributions, TextHost } from "../../types";
@@ -18,7 +19,7 @@ interface TextView {
   readonly language?: string;
   readonly indent?: Indent;
 }
-const views = new Map<string, TextView>();
+const views = ofProject(new Map<string, TextView>());
 
 /** What a viewer with more to offer than a text puts around it, over what any text has. */
 export interface TextToolsMore {

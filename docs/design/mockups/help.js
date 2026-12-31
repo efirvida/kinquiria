@@ -11,9 +11,9 @@
       ['Agent', [['Send', 'Enter'], ['New line', 'Shift+Enter'], ['Name something of the project', '@']]],
     ],
     files: [
-      ['Files', [['New file…', 'Ctrl+N'], ['Open to the side', 'Ctrl+Enter'], ['Rename…', 'F2'], ['Delete…', 'Del'], ['Select more files', 'Shift+↑  Shift+↓'], ['Copy, cut, paste', 'Ctrl+C  Ctrl+X  Ctrl+V'], ['Put back what was moved', 'Ctrl+Z'], ['Copy path', 'Ctrl+Alt+C'], ['Search in files…', 'Ctrl+Shift+F'], ['Save', 'Ctrl+S'], ['Close the file', 'Ctrl+W'], ['Open again the file closed', 'Ctrl+Shift+T'], ['The file read before', 'Ctrl+Tab'], ['The file beside', 'Ctrl+PgUp  Ctrl+PgDn'], ['Show it on both sides', 'Ctrl+\\']]],
-      ['Text and code', [['Find and replace', 'Ctrl+F'], ['Go to line…', 'Ctrl+G'], ['Go to a place by its name', 'Ctrl+Shift+O'], ['Change every one like this', 'Ctrl+F2'], ['Wrap long lines', 'Alt+Z'], ['Undo, redo', 'Ctrl+Z  Ctrl+Shift+Z'], ['Tab leaves the text', 'Ctrl+M']]],
-      ['Manuscript', [['Build now', 'Ctrl+Alt+B'], ['Show or hide the PDF', 'Ctrl+Alt+V'], ['Show in the PDF', 'Ctrl+Alt+J'], ['Cite a reference', 'Ctrl+Alt+C'], ['Comment…', 'Ctrl+Alt+M'], ['Keep a private note', 'Ctrl+Alt+N'], ['Comment out with %', 'Ctrl+/'], ['Go to where it is defined', 'F12'], ['Look at it here', 'Alt+F12'], ['Find where it is used', 'Shift+F12'], ['Rename the label…', 'F2']]],
+      ['Files', [['New file…', 'Ctrl+N'], ['Open to the side', 'Ctrl+Enter'], ['Rename…', 'F2'], ['Delete…', 'Del'], ['Select more files', 'Shift+↑  Shift+↓'], ['Copy, cut, paste', 'Ctrl+C  Ctrl+X  Ctrl+V'], ['Put back what was moved', 'Ctrl+Z'], ['Copy path', 'Ctrl+Alt+C'], ['Search in files…', 'Ctrl+Shift+F'], ['Save', 'Ctrl+S'], ['Close the file', 'Ctrl+W'], ['Open again the file closed', 'Ctrl+Shift+T'], ['The file read before', 'Ctrl+Tab'], ['The file beside', 'Ctrl+PgUp  Ctrl+PgDn'], ['Show it on both sides', 'Ctrl+\\'], ['Fit the picture, real size', 'Ctrl 0  Ctrl 1']]],
+      ['Text and code', [['Find and replace', 'Ctrl+F'], ['Go to line…', 'Ctrl+G'], ['Go to a place by its name', 'Ctrl+Shift+O'], ['Change every one like this', 'Ctrl+F2'], ['Wrap long lines', 'Alt+Z'], ['Undo, redo', 'Ctrl+Z  Ctrl+Shift+Z'], ['Paste without format', 'Ctrl+Shift+V'], ['Tab leaves the text', 'Ctrl+M']]],
+      ['Manuscript', [['Build now', 'Ctrl+Alt+B'], ['Show or hide the PDF', 'Ctrl+Alt+V'], ['Show in the PDF', 'Ctrl+Alt+J'], ['Cite a reference', 'Ctrl+Alt+C'], ['Comment…', 'Ctrl+Alt+M'], ['Keep a private note', 'Ctrl+Alt+N'], ['Comment out with %', 'Ctrl+/'], ['Bold, italic', 'Ctrl+B  Ctrl+I'], ['Reply to the comment', 'R'], ['Go to where it is defined', 'F12'], ['Look at it here', 'Alt+F12'], ['Find where it is used', 'Shift+F12'], ['Rename the label…', 'F2']]],
     ],
     library: [
       ['Library', [['Reference above, below', '↑  ↓'], ['Select more references', 'Shift+↑  Shift+↓'], ['Select them all', 'Ctrl+A'], ['Open the reference', 'Enter'], ['Edit its details', 'E'], ['Copy its citation', 'Ctrl+C'], ['Take it out of the library…', 'Del']]],
@@ -26,7 +26,7 @@
     ],
     maps: [
       ['Notes', [['New note…', 'N'], ['Open the note', 'Enter'], ['Rename…', 'F2'], ['Delete…', 'Del'], ['Save', 'Ctrl+S']]],
-      ['Maps', [['Select, write, connect', 'V  N  C'], ['Open or edit the card', 'Enter'], ['Move the card', '↑  ↓  ←  →'], ['Copy, paste a card', 'Ctrl+C  Ctrl+V'], ['Group', 'Ctrl+G'], ['Bring forward', ']'], ['Zoom in, out', '+  -'], ['Fit view', '0']]],
+      ['Maps', [['Select, write, connect', 'V  N  C'], ['Open or edit the card', 'Enter'], ['Move the card', '↑  ↓  ←  →'], ['Take the card out', 'Del'], ['Copy, paste a card', 'Ctrl+C  Ctrl+V'], ['Group', 'Ctrl+G'], ['Bring forward', ']'], ['Zoom in, out', '+  -'], ['Fit view', '0']]],
     ],
     notebook: [
       ['Run', [['Run the cell', 'Ctrl+Enter'], ['Run it and go on', 'Shift+Enter'], ['Run it and add one below', 'Alt+Enter'], ['Interrupt', 'I  I'], ['Restart', '0  0']]],

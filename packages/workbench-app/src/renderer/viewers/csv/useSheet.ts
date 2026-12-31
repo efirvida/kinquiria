@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ofProject } from "../../ui/of-project";
 import type { Delimiter } from "./edit";
 import { type Cell, type ColumnType, type Rows, typeOf, viewRows } from "./sheet";
 import { NO_VIEW, type View } from "./view";
@@ -41,7 +42,7 @@ interface Snapshot {
 const START: Selection = { at: { row: 0, col: 0 }, from: { row: 0, col: 0 } };
 
 /** The views of the tables, as the person left them while the application is open; none of it is in the file. */
-const views = new Map<string, View>();
+const views = ofProject(new Map<string, View>());
 
 /** The table as it is looked at and edited: what Table and Chart share, and what stays when the mode changes. */
 export function useSheet({

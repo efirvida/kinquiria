@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMemo, useRef, useState } from "react";
 import { Failure } from "../../ui/Failure";
+import { ofProject } from "../../ui/of-project";
 import { baseName } from "../../ui/paths";
 import { delimiterOf } from "../index";
 import { TextBody } from "../shared/text/TextBody";
@@ -15,7 +16,7 @@ import { useTableFacts } from "./useTableFacts";
 
 type Mode = "table" | "text" | "chart";
 /** How each table was last shown, while the application is open. */
-const shown = new Map<string, Mode>();
+const shown = ofProject(new Map<string, Mode>());
 const NO_COLUMNS: readonly string[] = [];
 
 /**

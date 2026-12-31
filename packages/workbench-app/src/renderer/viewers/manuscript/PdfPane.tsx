@@ -4,6 +4,7 @@ import type { OpenedPdf } from "../../pdf/pdf";
 import { useOpenPdf } from "../../pdf/useReader";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
+import { ofProject } from "../../ui/of-project";
 import { PdfGutter, type Shown } from "../shared/PdfGutter";
 import type { BuildState } from "./build";
 
@@ -107,7 +108,7 @@ function Reading({
 }
 
 /** Where each PDF was left: the chapters of a manuscript have the same one, and going from one to another does not lose the page. */
-const places = new Map<string, Place>();
+const places = ofProject(new Map<string, Place>());
 
 /**
  * The PDF beside the text (files-manuscript.html). It is the file the last good build left: a new one takes its place at the same

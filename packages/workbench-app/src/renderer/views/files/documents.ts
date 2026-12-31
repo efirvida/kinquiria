@@ -318,9 +318,7 @@ export class DocumentStore {
     this.rebuild(path, entry);
     this.emit();
     try {
-      const { revision } = await this.port.request("files.write", {
-        path,
-        text: sent,
+      const revision = await this.write(path, sent, {
         baseRevision: overwrite ?? entry.read.revision,
         ...(encoding === encodingOf(entry.read) ? {} : { encoding }),
       });
@@ -343,6 +341,23 @@ export class DocumentStore {
       entry.saving = false;
       this.rebuild(path, entry);
       this.emit();
+    }
+  }
+
+  /** Writes the file, and makes it again when it is no longer there: the text on screen is the only one left. */
+  private async write(
+    path: string,
+    text: string,
+    how: { baseRevision: string; encoding?: TextEncoding },
+  ): Promise<string> {
+    try {
+      return (await this.port.request("files.write", { path, text, ...how })).revision;
+    } catch (failure) {
+      if (refusalOf(failure).code !== "not_found") throw failure;
+      const { revision } = await this.port.request("files.create", { path, text });
+      if (how.encoding === undefined) return revision;
+      const again = { path, text, encoding: how.encoding, baseRevision: revision };
+      return (await this.port.request("files.write", again)).revision;
     }
   }
 

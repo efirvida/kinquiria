@@ -179,11 +179,23 @@ export function insertCell(
 }
 
 /** D D, X: the selected cells go; the cell that takes their place (else the one before) is selected. */
-export const deleteCells: Op = (rows, sel) => {
+export const deleteCells: Op = (rows, sel, env) => {
   const first = at(rows, sel.from);
   const last = at(rows, sel.to);
   if (first < 0 || last < first) return undefined;
   const next = [...rows.slice(0, first), ...rows.slice(last + 1)];
+  // A notebook never stays without a cell to write in, as in Jupyter.
+  if (next.length === 0) {
+    const id = env.id();
+    const cell = {
+      cell_type: "code",
+      metadata: {},
+      execution_count: null,
+      outputs: [],
+      source: "",
+    };
+    next.push(rowFor((id === undefined ? cell : { ...cell, id }) as NbCell, env));
+  }
   const taken = next[first] ?? next[first - 1];
   return { rows: next, sel: taken === undefined ? undefined : single(taken.key) };
 };
@@ -220,19 +232,20 @@ export function changeType(kind: "code" | "markdown" | "raw"): Op {
   };
 }
 
-/** 1–6: a Markdown cell's first line becomes a heading of this level; other cells are not touched. */
+/** 1–6: the first line becomes a heading of this level, and the cell one of text, as in Jupyter. */
 export function heading(level: number): Op {
   const marks = `${"#".repeat(level)} `;
   return (rows, sel) => {
     const keys = new Set(selectedKeys(rows, sel));
     let changed = false;
     const next = rows.map((row) => {
-      if (!keys.has(row.key) || row.cell.cell_type !== "markdown") return row;
-      const text = textOf(row.cell);
-      const edited = withText(row.cell, `${marks}${text.replace(/^#{1,6}[ \t]*/, "")}`);
+      if (!keys.has(row.key)) return row;
+      const cell = retype(row.cell, "markdown");
+      const text = textOf(cell);
+      const edited = withText(cell, `${marks}${text.replace(/^#{1,6}[ \t]*/, "")}`);
       if (edited === row.cell) return row;
       changed = true;
-      return { ...row, cell: edited };
+      return { ...row, cell: edited, ran: false };
     });
     return changed ? { rows: next, sel } : undefined;
   };

@@ -22,6 +22,7 @@ import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton } from "../../ui/Menu";
 import { tipNow } from "../../ui/own-keys";
 import { baseName, dirName } from "../../ui/paths";
+import { stillThere } from "../../ui/still-there";
 import {
   type EditorMark,
   type EditorPlace,
@@ -34,14 +35,14 @@ import { TextBody } from "../shared/text/TextBody";
 import { useTextTools } from "../shared/text/useTextTools";
 import { useVersions } from "../shared/versions/useVersions";
 import { type VersionAsk, VersionDialog, VersionsPanel } from "../shared/versions/VersionsPanel";
-import type { ViewerProps } from "../types";
+import type { HostApi, ViewerProps } from "../types";
 import { BuildButton } from "./BuildButton";
 import { pdfOf, problemsOf, stateOf } from "./build";
 import { CitePopup } from "./CitePopup";
 import { ComparedText } from "./ComparedText";
 import type { Commented } from "./Compose";
 import { tiedCitation } from "./citations";
-import { Details, openPdf, type Subject, sourceOf } from "./Details";
+import { Details, openPdf, type Subject, sourceOf, useAnswer } from "./Details";
 import {
   FirstUseNotice,
   MissingNotice,
@@ -107,6 +108,15 @@ function download(name: string, bytes: Uint8Array): void {
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Hands over the PDF on screen, or, when its pane is hidden, the one in the project. */
+async function savePdf(host: HostApi, path: string, shown: OpenedPdf | undefined): Promise<void> {
+  if (shown !== undefined) return download(baseName(path), await shown.doc.getData());
+  const { openPdf, releasePdf } = await import("../../pdf/pdf");
+  const { doc } = await openPdf(host, { path });
+  download(baseName(path), await doc.getData());
+  releasePdf(doc);
 }
 
 /** The button of the row of the tabs that opened the panel: it takes the focus back when the panel closes. */
@@ -569,8 +579,11 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     setPanel(undefined);
     focusBuild();
   };
-  const save =
-    pdf && (() => void pdf.doc.getData().then((bytes) => download(baseName(pdfOf(root)), bytes)));
+  const found = useAnswer(`${pdfOf(root)} ${build.made} ${pdfShown}`, () =>
+    stillThere(host, [pdfOf(root)]).then((files) => files.size > 0),
+  );
+  const hasPdf = pdf !== undefined || found === true;
+  const save = hasPdf ? () => void savePdf(host, pdfOf(root), pdf) : undefined;
   // What the head and the dock draw is made again only when what it shows changes; what it does is read when it is used.
   const saveText = () =>
     void (suggesting.on ? suggesting.flush().catch(() => undefined) : document.save());
@@ -589,7 +602,6 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     });
   const act = useRef({ save, suggest, share });
   act.current = { save, suggest, share };
-  const hasPdf = pdf !== undefined;
   const toolbar = useMemo(
     () =>
       isCopy ? undefined : (

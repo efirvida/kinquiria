@@ -203,6 +203,10 @@ test("the PDF is hidden and shown with its button, its keys and the menu of the 
   await page.evaluate(() => { location.hash = "#/manuscript"; });
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await expect(pane(page)).toHaveCount(0);
+  // Hidden, it is saved too.
+  await buildState(page).click();
+  const [hidden] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Save the PDF as…" }).click()]);
+  expect(hidden.suggestedFilename()).toBe("main.pdf");
   await page.keyboard.press("Control+Alt+v");
   await expect(pane(page).locator("canvas[data-drawn]").first()).toBeVisible();
   await buildState(page).click();

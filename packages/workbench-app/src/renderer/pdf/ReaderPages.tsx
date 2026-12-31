@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { ofProject } from "../ui/of-project";
 import { PdfPage } from "./PdfPage";
 import "./reader.css";
 import type { Annotation, DetectedObject, PageActions, PageMatches, Pending, Tool } from "./types";
@@ -67,7 +68,7 @@ interface PlacedMatch {
 const MATCH_MARGIN = 24;
 
 /** Where each PDF was left, until the window closes: a page, and how far down it. */
-const left = new Map<string, { readonly page: number; readonly fraction: number }>();
+const left = ofProject(new Map<string, { readonly page: number; readonly fraction: number }>());
 
 export function ReaderPages({
   doc,

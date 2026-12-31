@@ -8257,6 +8257,10 @@ msgstr ""
 msgid "Bold symbols in formulas"
 msgstr ""
 
+#: src/renderer/shell/help-keys.ts
+msgid "Bold, italic"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/latex-words.ts
 #: src/renderer/views/library/bibliometrics-data.ts
 #: src/renderer/views/library/library-import.ts
@@ -13079,6 +13083,10 @@ msgstr ""
 
 #: src/renderer/viewers/shared/parts.tsx
 msgid "Fit the picture (0)"
+msgstr ""
+
+#: src/renderer/shell/help-keys.ts
+msgid "Fit the picture, real size"
 msgstr ""
 
 #: src/renderer/views/map/MapCanvas.tsx
@@ -23167,6 +23175,7 @@ msgstr ""
 msgid "Paste this in a terminal. Codex will have it in every folder."
 msgstr ""
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Paste without format"
 msgstr ""
@@ -24835,6 +24844,10 @@ msgstr ""
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Reply"
+msgstr ""
+
+#: src/renderer/shell/help-keys.ts
+msgid "Reply to the comment"
 msgstr ""
 
 #: src/renderer/views/library/library-import.ts
@@ -28506,6 +28519,10 @@ msgstr ""
 
 #: src/renderer/views/computers/FarJob.tsx
 msgid "Take out of the list…"
+msgstr ""
+
+#: src/renderer/shell/help-keys.ts
+msgid "Take the card out"
 msgstr ""
 
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ofProject } from "../../ui/of-project";
 
 /** How many changes can be taken back. */
 const MOST = 200;
@@ -10,7 +11,7 @@ interface Changes {
   readonly text: string;
 }
 /** The changes of each file that was left, until the window closes. */
-const left = new Map<string, Changes>();
+const left = ofProject(new Map<string, Changes>());
 
 /**
  * The changes of a file that a viewer works on as a whole, to go back and forward again. `now`: the text as it is. `path` names the

@@ -209,6 +209,17 @@ test.describe("cell operations (B16)", () => {
     expect(await sources(page, app)).toEqual(["# Title", "b = 2", "c = 3", "tail"]);
   });
 
+  test("a notebook with all its cells deleted keeps an empty one, and Z brings them back", async ({ page, app }) => {
+    await start(page, app);
+    await cell(page, 2).focus();
+    await press(page, "Control+a", "d", "d");
+    await expect(cells(page)).toHaveCount(1);
+    await expect(cell(page, 1)).toBeFocused();
+    await page.keyboard.press("z");
+    await expect(cells(page)).toHaveCount(5);
+    await expect(unsaved(page), "back to the file").toHaveCount(0);
+  });
+
   test("D D on a selection deletes all of it, and the cell after it is selected", async ({ page, app }) => {
     await start(page, app);
     await cell(page, 2).focus();
@@ -243,7 +254,7 @@ test.describe("cell operations (B16)", () => {
     expect(new Set(ids).size, "every cell has its own id").toBe(ids.length);
   });
 
-  test("M, Y, R change the type of the selection; 1–6 set the heading level of Markdown cells only", async ({ page, app }) => {
+  test("M, Y, R change the type of the selection; 1–6 make a cell a heading, a code cell too", async ({ page, app }) => {
     await start(page, app);
     await cell(page, 3).focus();
     await page.keyboard.press("m");
@@ -254,15 +265,15 @@ test.describe("cell operations (B16)", () => {
     await expect(cell(page, 3).locator("pre.src")).toContainText("## b = 2");
     await page.keyboard.press("y");
     await expect(cell(page, 3)).toHaveAccessibleName("Code cell 3, not run, selected");
-    // A code cell ignores the number.
     await page.keyboard.press("3");
+    await expect(cell(page, 3)).toHaveAccessibleName("Text cell, heading, selected");
     await cell(page, 1).focus();
     await page.keyboard.press("4");
     await cell(page, 1).focus();
     await press(page, "Shift+ArrowDown", "Shift+ArrowDown", "m");
     const out = await sources(page, app);
     expect(out[0]).toBe("#### Title");
-    expect(out[2]).toBe("## b = 2");
+    expect(out[2]).toBe("### b = 2");
   });
 
   test("Shift+M merges the selected cells (or the cell with the one below), Z undoes it", async ({ page, app }) => {

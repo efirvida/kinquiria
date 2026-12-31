@@ -116,6 +116,7 @@ const files = (): KeyGroup[] => [
       [t`The file read before`, "Ctrl+Tab"],
       [t`The file beside`, "Ctrl+PgUp  Ctrl+PgDn"],
       [t`Show it on both sides`, "Ctrl+\\"],
+      [t`Fit the picture, real size`, "Ctrl 0  Ctrl 1"],
     ],
   ],
   [
@@ -127,6 +128,7 @@ const files = (): KeyGroup[] => [
       [t`Change every one like this`, "Ctrl+F2"],
       [t`Wrap long lines`, "Alt+Z"],
       [t`Undo, redo`, "Ctrl+Z  Ctrl+Shift+Z"],
+      [t`Paste without format`, "Ctrl+Shift+V"],
       [t`Tab leaves the text`, "Ctrl+M"],
     ],
   ],
@@ -140,6 +142,8 @@ const files = (): KeyGroup[] => [
       [t`Comment…`, "Ctrl+Alt+M"],
       [t`Keep a private note`, "Ctrl+Alt+N"],
       [t`Comment out with %`, "Ctrl+/"],
+      [t`Bold, italic`, "Ctrl+B  Ctrl+I"],
+      [t`Reply to the comment`, "R"],
       [t`Go to where it is defined`, "F12"],
       [t`Look at it here`, "Alt+F12"],
       [t`Find where it is used`, "Shift+F12"],
@@ -165,6 +169,7 @@ const maps = (): KeyGroup[] => [
       [t`Select, write, connect`, "V  N  C"],
       [t`Open or edit the card`, "Enter"],
       [t`Move the card`, "↑  ↓  ←  →"],
+      [t`Take the card out`, "Del"],
       [t`Copy, paste a card`, "Ctrl+C  Ctrl+V"],
       [t`Group`, "Ctrl+G"],
       [t`Bring forward`, "]"],
@@ -254,7 +259,7 @@ export interface KeyedCommand {
   readonly name: string;
 }
 /** The same in every program there is: they stay as they are. */
-const COMMON = new Set(["Ctrl+A", "Ctrl+C", "Ctrl+V", "Ctrl+X", "Ctrl+Z"]);
+const COMMON = new Set(["Ctrl+A", "Ctrl+C", "Ctrl+V", "Ctrl+Shift+V", "Ctrl+X", "Ctrl+Z"]);
 /** Every command whose keys can be changed: those with one chord that writes nothing by itself. */
 export function keyedCommands(): KeyedCommand[] {
   const names = new Map<string, Set<string>>();
