@@ -2717,7 +2717,7 @@ msgstr "{items, plural, one {# elemento} other {# elementos}}"
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "{judges, plural, one {One judge read the reports, your answer and the evidence} =2 {Two judges read the reports, your answer and the evidence} =3 {Three judges read the reports, your answer and the evidence} other {# judges read the reports, your answer and the evidence}}"
-msgstr "{judges, plural, one {Un juez leyó los informes, tu respuesta y las pruebas} =2 {Dos jueces leyeron los informes, tu respuesta y las pruebas} =3 {Tres jueces leyeron los informes, tu respuesta y las pruebas} other {# jueces leyeron los informes, tu respuesta y las pruebas}}"
+msgstr "{judges, plural, one {Un juez leyó los informes, tu respuesta y la evidencia} =2 {Dos jueces leyeron los informes, tu respuesta y la evidencia} =3 {Tres jueces leyeron los informes, tu respuesta y la evidencia} other {# jueces leyeron los informes, tu respuesta y la evidencia}}"
 
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "{kept, plural, one {The # decision stays with version {version}, and you choose which to look at again.} other {The # decisions stay with version {version}, and you choose which to look at again.}}"
@@ -12913,7 +12913,7 @@ msgstr "Buscar evidencia en la biblioteca"
 
 #: src/renderer/views/reader/find-evidence.ts
 msgid "Find evidence in this PDF"
-msgstr "Buscar pruebas en este PDF"
+msgstr "Buscar evidencia en este PDF"
 
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Find in cells"
@@ -23986,8 +23986,6 @@ msgid "read"
 msgstr "leído"
 
 #: src/renderer/views/discover/Results.tsx
-#: src/renderer/views/reader/ScanNotice.tsx
-#: src/renderer/views/settings/Outside.tsx
 msgid "Read"
 msgstr "Leídas"
 
@@ -23996,6 +23994,12 @@ msgstr "Leídas"
 msgctxt "a work that was read"
 msgid "Read"
 msgstr "Leído"
+
+#: src/renderer/views/reader/ScanNotice.tsx
+#: src/renderer/views/settings/Outside.tsx
+msgctxt "to do"
+msgid "Read"
+msgstr "Leer"
 
 #: src/renderer/views/agent/work-words.ts
 msgid "Read {files}."
@@ -26213,7 +26217,7 @@ msgstr "Buscar literatura con ellas…"
 #: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/library/ThemePage.tsx
 msgid "Search literature…"
-msgstr "Buscar bibliografía…"
+msgstr "Buscar literatura…"
 
 #: src/renderer/views/settings/About.tsx
 msgid "Search model"
@@ -27547,12 +27551,16 @@ msgstr "Sonido"
 msgid "Sounds"
 msgstr "Sonidos"
 
-#: src/renderer/viewers/markdown/MarkdownViewer.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/settings/About.tsx
 msgid "Source"
 msgstr "Fuente"
+
+#: src/renderer/viewers/markdown/MarkdownViewer.tsx
+msgctxt "of a text"
+msgid "Source"
+msgstr "Código"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "source {ref} is not in library {library}"

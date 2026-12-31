@@ -107,7 +107,7 @@ export function Outside() {
                 }
               >
                 <option value="">{t`Nothing`}</option>
-                <option value="reads">{t`Read`}</option>
+                <option value="reads">{t({ message: "Read", context: "to do" })}</option>
                 <option value="suggests">{t`Read and suggest`}</option>
                 <option value="works">{t`Read, suggest and run analyses`}</option>
               </select>

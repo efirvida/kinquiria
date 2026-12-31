@@ -68,7 +68,7 @@ export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {
     modes: {
       list: [
         { id: "page", label: t`Page` },
-        { id: "source", label: t`Source` },
+        { id: "source", label: t({ message: "Source", context: "of a text" }) },
         { id: "both", label: t`Both` },
       ],
       on: mode,

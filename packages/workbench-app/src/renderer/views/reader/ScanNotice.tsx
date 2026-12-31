@@ -35,7 +35,7 @@ function ReadScanDialog({
   return (
     <AskDialog
       title={t`Read the text of this scan`}
-      action={t`Read`}
+      action={t({ message: "Read", context: "to do" })}
       act={() => onRead(code, chosen?.installed === false)}
       onClose={onClose}
     >

@@ -23986,14 +23986,18 @@ msgid "read"
 msgstr ""
 
 #: src/renderer/views/discover/Results.tsx
-#: src/renderer/views/reader/ScanNotice.tsx
-#: src/renderer/views/settings/Outside.tsx
 msgid "Read"
 msgstr ""
 
 #: src/renderer/views/library/LibraryFilters.tsx
 #: src/renderer/views/library/Reading.tsx
 msgctxt "a work that was read"
+msgid "Read"
+msgstr ""
+
+#: src/renderer/views/reader/ScanNotice.tsx
+#: src/renderer/views/settings/Outside.tsx
+msgctxt "to do"
 msgid "Read"
 msgstr ""
 
@@ -27547,10 +27551,14 @@ msgstr ""
 msgid "Sounds"
 msgstr ""
 
-#: src/renderer/viewers/markdown/MarkdownViewer.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/settings/About.tsx
+msgid "Source"
+msgstr ""
+
+#: src/renderer/viewers/markdown/MarkdownViewer.tsx
+msgctxt "of a text"
 msgid "Source"
 msgstr ""
 
