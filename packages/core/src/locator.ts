@@ -276,6 +276,22 @@ export interface LocatorObservation {
   readonly quote: QuoteObservation;
 }
 
+/** The reason of each decision, as the records of the ledger keep it. The page of a claim says it in plain words. */
+export const LOCATOR_REASONS = {
+  notAttempted: "locator validity was not attempted",
+  noAsset: "the asset revision is unavailable",
+  noPlace: "the structural address does not resolve in this asset revision",
+  inPlace: "the quote was found inside the addressed region",
+  elsewhere: "misplaced locator: the quote was found with confidence outside the addressed region",
+  nowhere:
+    "the address resolves but the extractor found the quote nowhere; extractor blindness is not evidence of absence",
+  ambiguous:
+    "the quote matches more than one place and the structural address cannot choose between them; it needs a person's review",
+  noQuote: "the structural address resolves",
+} as const;
+/** What a decision does not say when the locator has no words to compare. */
+export const NO_QUOTE_LIMIT = "structural only: no quote supplied";
+
 export interface LocatorDecision {
   readonly outcome: CheckOutcome;
   readonly reason: string;
@@ -298,19 +314,19 @@ export function decideLocatorValidity(observation: LocatorObservation): LocatorD
 
 function decide(observation: LocatorObservation): Omit<LocatorDecision, "quoteMatch"> {
   if (!observation.attempted) {
-    return { outcome: "not_run", reason: "locator validity was not attempted", limitations: [] };
+    return { outcome: "not_run", reason: LOCATOR_REASONS.notAttempted, limitations: [] };
   }
   if (!observation.assetAvailable) {
     return {
       outcome: "inconclusive",
-      reason: "the asset revision is unavailable",
+      reason: LOCATOR_REASONS.noAsset,
       limitations: [],
     };
   }
   if (!observation.structureResolves) {
     return {
       outcome: "fail",
-      reason: "the structural address does not resolve in this asset revision",
+      reason: LOCATOR_REASONS.noPlace,
       limitations: [],
     };
   }
@@ -318,35 +334,32 @@ function decide(observation: LocatorObservation): Omit<LocatorDecision, "quoteMa
     case "in-region":
       return {
         outcome: "pass",
-        reason: "the quote was found inside the addressed region",
+        reason: LOCATOR_REASONS.inPlace,
         limitations: [],
       };
     case "elsewhere":
       return {
         outcome: "fail",
-        reason:
-          "misplaced locator: the quote was found with confidence outside the addressed region",
+        reason: LOCATOR_REASONS.elsewhere,
         limitations: [],
       };
     case "nowhere":
       return {
         outcome: "inconclusive",
-        reason:
-          "the address resolves but the extractor found the quote nowhere; extractor blindness is not evidence of absence",
+        reason: LOCATOR_REASONS.nowhere,
         limitations: [],
       };
     case "ambiguous":
       return {
         outcome: "inconclusive",
-        reason:
-          "the quote matches more than one place and the structural address cannot choose between them; it needs a person's review",
+        reason: LOCATOR_REASONS.ambiguous,
         limitations: [],
       };
     case "absent":
       return {
         outcome: "pass",
-        reason: "the structural address resolves",
-        limitations: ["structural only: no quote supplied"],
+        reason: LOCATOR_REASONS.noQuote,
+        limitations: [NO_QUOTE_LIMIT],
       };
   }
 }

@@ -1,6 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEvent, useRequest } from "../../bridge/bridge";
+import { saySentence } from "../../i18n/server-said";
 import { goClaim, HREF } from "../../route";
 import { DIMENSIONS, OUTCOME_DOT, OUTCOME_NAME, progressOf } from "../../ui/claim-words";
 import { Failure } from "../../ui/Failure";
@@ -101,8 +102,10 @@ export function ClaimDetails({
                   <span>
                     <b>{t(name)}</b>
                     <span className="meta">
-                      {data.checks.find((check) => check.dimension === key && check.current)
-                        ?.reason ?? ""}
+                      {saySentence(
+                        data.checks.find((check) => check.dimension === key && check.current)
+                          ?.reason ?? "",
+                      )}
                     </span>
                   </span>
                   <span className="np-state">{t(OUTCOME_NAME[data.states[key]])}</span>

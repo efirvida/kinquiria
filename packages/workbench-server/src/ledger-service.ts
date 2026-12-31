@@ -45,9 +45,10 @@ import {
   writeDraft,
 } from "@kinquiria/ledger";
 import { LibraryCatalog } from "@kinquiria/library";
-import { type MethodError, refusal, saidRefusal } from "./errors.js";
+import { type MethodError, refusal, saidRefusal, toSay } from "./errors.js";
 import type { KeptFile } from "./kq-artifacts.js";
 import { themesByRef } from "./library-rows.js";
+import { inPlainWords } from "./locator-words.js";
 import type { Methods } from "./methods.js";
 import type { OldData } from "./own-results.js";
 import { createProblems } from "./problems.js";
@@ -283,7 +284,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
           now.state === "proved"
             ? `Lean ${now.lean} accepts the proof, and it rests on no axiom beyond Lean's own.`
             : `${title} of ${basename(file)} is not proved as the claim took it.`,
-        limitations: ["It does not say whether the theorem states what the claim says."],
+        limitations: [toSay("It does not say whether the theorem states what the claim says.")],
       };
     }
     const found = await options.kept(file, byteHash);
@@ -296,11 +297,11 @@ export function createLedgerService(options: LedgerServiceOptions) {
       performedBy: { id: "claims-page", exposure: "mechanical" },
       outcome: found.ok ? "pass" : "fail",
       reason: found.ok
-        ? "The kept file is there, and it is what was kept."
+        ? toSay("The kept file is there, and it is what was kept.")
         : found.code === "changed"
           ? `${basename(file)} changed since it was kept.`
           : `${basename(file)} is not in the project.`,
-      limitations: ["It does not say whether the result supports the claim."],
+      limitations: [toSay("It does not say whether the result supports the claim.")],
     };
   };
 
@@ -732,28 +733,39 @@ export function createLedgerService(options: LedgerServiceOptions) {
           ...shortened(found),
           ...(plan === undefined ? {} : { plan }),
           evidence: await Promise.all(
-            found.evidence.map(async ({ compared, target: { proof, ...target }, ...line }) => ({
-              ...line,
-              ...(compared === undefined
-                ? {}
-                : { compared: { ...compared, reason: cut(compared.reason), ...you(compared.by) } }),
-              target: {
-                ...target,
-                ...(proof === undefined ? {} : await proofOf({ ...target, proof })),
-                ...(target.kind === "source" ? referenceOf(library, target) : {}),
-                ...(target.file === undefined || options.keptPlace === undefined
+            found.evidence.map(
+              async ({ compared, target: { proof, ...target }, validity, ...line }) => ({
+                ...line,
+                validity: {
+                  ...validity,
+                  ...(validity.reason === undefined
+                    ? {}
+                    : { reason: inPlainWords(validity.reason) }),
+                },
+                ...(compared === undefined
                   ? {}
-                  : { file: options.keptPlace(target.file) }),
-                ...newerOf(target.file),
-                ...oldDataOf(target.file),
-                ...notebookOf(target.file),
-              },
-              ...(line.quote === undefined ? {} : { quote: cut(line.quote) }),
-            })),
+                  : {
+                      compared: { ...compared, reason: cut(compared.reason), ...you(compared.by) },
+                    }),
+                target: {
+                  ...target,
+                  ...(proof === undefined ? {} : await proofOf({ ...target, proof })),
+                  ...(target.kind === "source" ? referenceOf(library, target) : {}),
+                  ...(target.file === undefined || options.keptPlace === undefined
+                    ? {}
+                    : { file: options.keptPlace(target.file) }),
+                  ...newerOf(target.file),
+                  ...oldDataOf(target.file),
+                  ...notebookOf(target.file),
+                },
+                ...(line.quote === undefined ? {} : { quote: cut(line.quote) }),
+              }),
+            ),
           ),
           checks: found.checks.map((line) => ({
             ...line,
-            reason: cut(line.reason),
+            reason: cut(inPlainWords(line.reason)),
+            limitations: line.limitations.map(inPlainWords),
             ...you(line.by),
             ...(line.dimension === "locator-validity" && !RULES.has(line.procedure)
               ? { older: true as const }

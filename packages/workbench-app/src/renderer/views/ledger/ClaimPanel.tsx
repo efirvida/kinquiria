@@ -4,6 +4,7 @@ import { type MouseEvent, type ReactNode, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { i18n } from "../../i18n/language";
 import { listOf } from "../../i18n/list";
+import { saySentence } from "../../i18n/server-said";
 import { passageHref } from "../../pdf/target";
 import { goFile, goNotebook, HREF } from "../../route";
 import { Reason } from "../../ui/AgentModel";
@@ -157,7 +158,10 @@ function EvidenceItem({ line, onCompare }: { line: Evidence; onCompare(): void }
       <ProofState line={line} onCompare={onCompare} />
       {target.proof === undefined &&
         (validity.outcome === "fail" || validity.outcome === "inconclusive") && (
-          <span className="st st-sm lg-bad" title={validity.reason}>
+          <span
+            className="st st-sm lg-bad"
+            title={validity.reason === undefined ? undefined : saySentence(validity.reason)}
+          >
             <Icon name="alert" />
             {t`Not found`}
           </span>
@@ -296,8 +300,8 @@ function CheckRow({
             : t`The agent`
           : now.by;
   const facts: [string, string | undefined][] = [
-    [t`Why`, now.reason],
-    [t`Limits`, now.limitations.join(" ") || undefined],
+    [t`Why`, saySentence(now.reason)],
+    [t`Limits`, now.limitations.map((limit) => saySentence(limit)).join(" ") || undefined],
     [t`Who`, `${who}${when}`],
     [
       t`Saw`,

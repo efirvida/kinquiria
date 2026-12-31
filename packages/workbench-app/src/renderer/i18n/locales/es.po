@@ -15433,6 +15433,14 @@ msgstr "No cabe en este disco: necesita {gigabytes} GB libres."
 msgid "It does not have {missingPackage}. Add it there in a terminal, with the same modules loaded:"
 msgstr "No tiene {missingPackage}. Añádelo allí en un terminal, con los mismos módulos cargados:"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "It does not say whether the result supports the claim."
+msgstr "No dice si el resultado apoya la afirmación."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "It does not say whether the theorem states what the claim says."
+msgstr "No dice si el teorema enuncia lo que dice la afirmación."
+
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "It does not say which programs the code needs."
 msgstr "No dice qué programas necesita el código."
@@ -29858,6 +29866,10 @@ msgid "The file of this result is not the one the number was read from. The PDF 
 msgstr "El archivo de este resultado no es el mismo del que se leyó el número. El PDF sigue imprimiendo {said}."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "The file of this source is not here, so the passage could not be looked for."
+msgstr "El archivo de esta fuente no está aquí, así que no se pudo buscar el pasaje."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "The file of what is to read cannot be read."
 msgstr "No se puede leer el archivo de lo que está por leer."
 
@@ -30100,6 +30112,10 @@ msgstr "El archivo conservado pasa a ser una referencia en Notas, que un manuscr
 #: src/renderer/outputs/Outputs.tsx
 msgid "The kept file is not what it was."
 msgstr "El archivo conservado no es el que era."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The kept file is there, and it is what was kept."
+msgstr "El archivo conservado está ahí y es el que se conservó."
 
 #: src/renderer/views/analysis/placeMenus.tsx
 msgid "The kernel is not running"
@@ -30606,6 +30622,10 @@ msgid "The passage supports it"
 msgstr "El pasaje la respalda"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "The passage was not looked for."
+msgstr "No se buscó el pasaje."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "The passage: “{quote}”"
 msgstr "El pasaje: «{quote}»"
 
@@ -30750,6 +30770,10 @@ msgstr "Las imágenes de la figura ocupan más de {most} MB entre todas."
 #: src/renderer/views/settings/Disk.tsx
 msgid "The pixi of this computer keeps its own downloads in another folder. They are not counted here."
 msgstr "El pixi de este equipo guarda sus propias descargas en otra carpeta. Aquí no se cuentan."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The place is in the source."
+msgstr "El lugar está en la fuente."
 
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "The places are of your account: a job sent from here takes one of them from your others."
@@ -31242,6 +31266,10 @@ msgstr "La entrada no terminó."
 #: src/renderer/views/settings/Connectors.tsx
 msgid "The sign-in did not finish. Try it again."
 msgstr "El inicio de sesión no terminó. Inténtalo de nuevo."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The source has no such page or place."
+msgstr "La fuente no tiene esa página o ese lugar."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The source's text changed since this answer; the passage can no longer be anchored."
@@ -32038,6 +32066,10 @@ msgstr "No hay nada que conservar, o ya está conservado"
 msgid "There is nothing to read of what is to be reviewed."
 msgstr "No hay nada que leer de lo que se va a revisar."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "There were no words to compare, only the place."
+msgstr "No había palabras que comparar, solo el lugar."
+
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "These angles are opposite, so which way they turn is not known. Add another one."
 msgstr "Estos ángulos son opuestos, así que no se sabe hacia dónde giran. Añade otro."
@@ -32099,12 +32131,28 @@ msgid "These were its words. Point at the ones that answer the item now."
 msgstr "Estas eran sus palabras. Señala las que responden al punto ahora."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "These words are in more than one place. Look at the page to say which one it is."
+msgstr "Estas palabras están en más de un lugar. Mira la página para decir cuál es."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "These words are in the source, but in another place."
+msgstr "Estas palabras están en la fuente, pero en otro lugar."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "These words are in the source, in the place it says."
+msgstr "Estas palabras están en la fuente, en el lugar que dice."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "these words are not in the manuscript"
 msgstr "Estas palabras no están en el manuscrito"
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "These words were not found in what the reviewer read"
 msgstr "Estas palabras no se encontraron en lo que leyó el revisor"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "These words were not found. The text of the page may be hard to read, so this does not say that they are missing."
+msgstr "No se encontraron estas palabras. Puede que el texto de la página se lea mal, así que esto no dice que falten."
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "These works have no links this strong. Lower the limits in Options."
