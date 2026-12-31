@@ -40,6 +40,8 @@
 .lit-v .meta, .lit-v .by-ai { vertical-align: middle; }
 .verdict { vertical-align: middle; }
 .lit-dt { font: 600 var(--text-lg) / 1.35 var(--font-sans); margin-bottom: var(--s-1); }
+/* The abstract under it can be long: the button keeps its size. */
+.lit-dt ~ .btn { flex: none; align-self: flex-start; }
 .lit-why { margin: var(--s-4) 0 var(--s-3); padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-card); }
 .why-h { margin-bottom: var(--s-2); }
 .why-h .i { color: var(--agent); vertical-align: -3px; margin-right: 6px; }

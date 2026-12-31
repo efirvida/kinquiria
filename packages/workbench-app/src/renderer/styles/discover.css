@@ -6,7 +6,7 @@
 /* What the mockup has no drawing of: the steps of a search that is running, and a list of what is added. */
 .lit-main .srun-slot { margin: 0 var(--s-4); }
 .lit-start .srun-slot { margin: 0 0 var(--s-6); }
-.lit-adding { max-height: 180px; overflow: auto; margin: 0 0 var(--s-3); padding-left: var(--s-4); }
+.lit-adding { max-height: 180px; overflow: auto; display: flex; flex-direction: column; gap: var(--s-1); margin: var(--s-4) 0; padding: 0; line-height: 1.4; }
 .saved-search { width: 100%; border: 0; background: transparent; text-align: left; }
 .dock .composer > .col { width: auto; padding: 0; }
 .authors-detail { margin: var(--s-2) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
