@@ -192,7 +192,7 @@ function Workbench({
   const noteSession = useNotes(seen.current.map);
   const analysis = useAnalysis(seen.current.notebook, filesSession.documents, memory);
   // Where Analysis is, and what is open in the folders of other computers.
-  const far = useFarFolders(seen.current.notebook);
+  const far = useFarFolders(seen.current.notebook || view === "computers");
   // A note or a card of a map asks for the notebook it was made in.
   const { open: openNotebook } = analysis;
   useEffect(() => {
@@ -340,7 +340,7 @@ function Workbench({
           </Suspense>
         )}
         {view === "environments" && <EnvironmentsShell />}
-        {view === "computers" && <ComputersShell />}
+        {view === "computers" && <ComputersShell far={far} />}
         {view === "ledger" && <LedgerShell />}
         {view === "library" && <LibraryShell />}
         <Toasts list={forYou} />

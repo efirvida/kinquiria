@@ -30,10 +30,11 @@
   - button "Add a computer"
   - listbox "Computers":
     - option "campus-cluster Slurm, 1 running, 1 waiting" [selected]
-  - paragraph: Work that needs more than this computer can run on another. You send it; it goes on there with this one off.
+  - paragraph: Work that needs more than this computer can run on another. Open a folder there, or send it one job; it goes on there with this one off.
 - main "Computer campus-cluster":
   - heading "campus-cluster" [level=1]
   - paragraph: /Slurm \d+\.\d+, asked at \d+:\d+, \d+ GB free/
+  - button "Work in a folder there…"
   - button "Ask now"
   - button "More actions"
   - tablist "About this computer":

@@ -66,7 +66,7 @@
         <ul class="env-list" role="listbox" aria-label="Computers" id="cp-list">
           <li class="env-row" role="option" aria-selected="true" tabindex="0"><span class="env-main"><span class="env-name">campus-cluster</span><span class="env-desc">Slurm, 1 running, 1 waiting</span></span></li>
         </ul>
-        <p class="env-foot meta">Work that needs more than this computer can run on another. You send it; it goes on there with this one off.</p>
+        <p class="env-foot meta">Work that needs more than this computer can run on another. Open a folder there, or send it one job; it goes on there with this one off.</p>
       </div>
     </aside>
     <main class="main an-main" aria-label="Computer campus-cluster">
@@ -74,6 +74,7 @@
         <header class="env-head">
           <div class="grow"><div class="env-title-row"><h1>campus-cluster</h1></div>
             <p class="meta" id="cp-meta">Slurm 23.11, asked at 13:20, 312 GB free</p></div>
+          <a class="btn btn-sm" role="button" id="cp-work" href="analysis-folder.html#choose"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>Work in a folder there…</a>
           <button class="btn btn-sm" type="button" id="cp-ask"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Ask now</button>
           <button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="computer" data-align="end" aria-label="More actions" title="More actions"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
         </header>
@@ -87,7 +88,7 @@
           <p class="notice" id="cp-stays" role="status" hidden><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>Nothing of this project goes to another computer: its settings say so. <a class="cite" href="settings-notebooks.html#computers">Change it in Settings</a></span></p>
           <section aria-labelledby="cp-sent-t"><h2 class="section-label" id="cp-sent-t">Sent from this project</h2>
             <div class="tbl" id="cp-sent"><table class="table" aria-labelledby="cp-sent-t"><colgroup><col><col style="width:120px"><col style="width:90px"><col style="width:170px"></colgroup><thead><tr><th scope="col">Job</th><th scope="col">State</th><th scope="col">Queue</th><th scope="col">Time</th></tr></thead><tbody><tr class="is-link" data-job="sweep" aria-selected="true"><td class="cell-title"><button class="cp-name" type="button">Fatigue sweep, B1 to B3</button></td><td><span class="job-state"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>running</span></td><td>cpu</td><td class="tnum">1 h 12 min of 4 h</td></tr><tr class="is-link" data-job="boot" aria-selected="false"><td class="cell-title"><button class="cp-name" type="button">Bootstrap of the interval</button></td><td><span class="job-state"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>waiting</span></td><td>cpu</td><td class="tnum">for 25 min</td></tr><tr class="is-link" data-job="mesh" aria-selected="false"><td class="cell-title"><button class="cp-name" type="button">Mesh of the scarf joint</button></td><td><span class="job-state is-ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>finished</span></td><td>cpu</td><td class="tnum">2 h 14 min</td></tr><tr class="is-link" data-job="cohesive" aria-selected="false"><td class="cell-title"><button class="cp-name" type="button">Cohesive fit</button></td><td><span class="job-state is-fail"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>failed</span></td><td>short</td><td class="tnum">41 s</td></tr></tbody></table></div>
-            <p class="meta" id="cp-nothing" hidden>None yet. Send one from a script or a notebook: Run, More ways to run, Run as a job.</p></section>
+            <p class="meta" id="cp-nothing" hidden>None yet. Work in a folder there, or send one from a script or a notebook: Run, More ways to run, Run as a job.</p></section>
           <section aria-labelledby="cp-other-t"><h2 class="section-label" id="cp-other-t">Others of your account</h2>
             <p class="meta">Sent from a terminal, from a folder in Analysis or from another project. You manage them here; the agent does not.</p>
             <div class="tbl"><table class="table" aria-labelledby="cp-other-t"><colgroup><col><col style="width:120px"><col style="width:90px"><col style="width:170px"></colgroup><thead><tr><th scope="col">Job</th><th scope="col">State</th><th scope="col">Queue</th><th scope="col">Time</th></tr></thead><tbody><tr class="is-link" data-job="fine3" aria-selected="false"><td class="cell-title"><button class="cp-name" type="button">wake_fine_03</button></td><td><span class="job-state"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>running</span></td><td>long</td><td class="tnum">3 d 4 h of 10 d</td></tr><tr class="is-link" data-job="fine4" aria-selected="false"><td class="cell-title"><button class="cp-name" type="button">wake_fine_04</button></td><td><span class="job-state"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>waiting</span></td><td>long</td><td class="tnum">for 2 d</td></tr></tbody></table></div></section>
@@ -103,7 +104,7 @@
           <div class="card-actions"><button class="btn btn-sm" type="button" data-act="edit">Change…</button></div>
         </section>
       </div>
-      <div class="env-scroll" id="cp-none" hidden><div class="first-env-screen"><section class="dialog is-inline" aria-labelledby="cp-none-t"><h1 class="dialog-title" id="cp-none-t">Run on another computer</h1><p class="dialog-note">For work that takes days, or more memory than this computer has. You choose the script, what it needs and how long it may take; the results come back tied to the code that made them.</p><p class="dialog-note">It works with any computer with Linux that you reach with ssh, such as a workstation or a cluster with Slurm, and with Google Colab.</p><div class="dialog-actions"><button class="btn btn-primary" type="button" data-act="new">Add a computer</button></div></section></div></div>
+      <div class="env-scroll" id="cp-none" hidden><div class="first-env-screen"><section class="dialog is-inline" aria-labelledby="cp-none-t"><h1 class="dialog-title" id="cp-none-t">Run on another computer</h1><p class="dialog-note">For work that takes days, or more memory than this computer has. You work in one of its folders as you do here, or you send it one script and the results come back tied to the code that made them.</p><p class="dialog-note">It works with any computer with Linux that you reach with ssh, such as a workstation or a cluster with Slurm, and with Google Colab.</p><div class="dialog-actions"><button class="btn btn-primary" type="button" data-act="new">Add a computer</button></div></section></div></div>
     </main>
     <aside class="dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">

@@ -371,3 +371,21 @@ test("a project that stays on this computer opens no other folder, and what is i
   await expect(main(page).getByText(/nothing of it goes to another computer/)).toBeVisible();
   expect(readFileSync(join(there, "fit_sn.py"), "utf8")).toBe("print('there')\n");
 });
+
+test("the page of a computer that was just added leads to a folder of it", async ({ page, app }) => {
+  mkdirSync(join(app.cluster, "home", "joint", "scripts"), { recursive: true });
+  // Analysis was seen before there was any computer.
+  await openApp(page, app, "#/notebook");
+  await app.call("computers.add", { service: "ssh", name: NAME, folder: join(app.cluster, "scratch", "kq"), before: "" });
+  await page.evaluate(() => {
+    location.hash = "#/computers";
+  });
+  await main(page).getByRole("button", { name: "Work in a folder there…" }).click();
+  const asked = dialog(page, "Work in a folder of another computer");
+  await expect(asked.getByRole("combobox", { name: "Computer" })).toHaveValue(NAME);
+  await asked.getByRole("button", { name: "joint", exact: true }).click();
+  await expect(asked.getByRole("textbox", { name: "Folder" })).toHaveValue(/\/joint$/);
+  await asked.getByRole("button", { name: "Open this folder" }).click();
+  await expect(farTree(page, "scripts")).toBeVisible();
+  await expect(page).toHaveURL(/#\/notebook/);
+});

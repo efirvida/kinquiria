@@ -4,13 +4,15 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { messageOf, useEvent, useRequest } from "../../bridge/bridge";
-import { HREF } from "../../route";
+import { go, HREF } from "../../route";
 import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
 import { rowTo } from "../../ui/roving";
 import { Tabs } from "../../ui/Tabs";
 import { PlaceAgent } from "../agent/PlaceAgent";
+import { usePlaceAsks } from "../analysis/far/PlaceButton";
+import type { FarFolders } from "../analysis/far/useFarFolders";
 import { AddComputer } from "./ComputerDialogs";
 import { ComputerPage } from "./ComputerPage";
 import { FarJobCard } from "./FarJob";
@@ -18,7 +20,7 @@ import { QueuedJobCard } from "./QueuedJob";
 import { isActive } from "./words";
 
 /** The other computers where a job can run, inside Analysis (computers.html): the list, the chosen one, and the chosen job in the dock. */
-export function ComputersShell() {
+export function ComputersShell({ far }: { far: FarFolders }) {
   useDockDefault(380);
   const { t } = useLingui();
   const list = useRequest("computers.list", {});
@@ -28,6 +30,7 @@ export function ComputersShell() {
   const [panel, setPanel] = useState<"agent" | "job">("job");
   const [failure, setFailure] = useState<string>();
   const rows = useRef<HTMLUListElement>(null);
+  const place = usePlaceAsks(far, () => go("notebook"));
   const computers = list.data?.computers ?? [];
   const chosen = computers.find(({ computer }) => computer.name === picked) ?? computers[0];
   const name = chosen?.computer.name;
@@ -126,8 +129,8 @@ export function ComputersShell() {
           )}
           <p className="env-foot meta">
             <Trans>
-              Work that needs more than this computer can run on another. You send it; it goes on
-              there with this one off.
+              Work that needs more than this computer can run on another. Open a folder there, or
+              send it one job; it goes on there with this one off.
             </Trans>
           </p>
         </div>
@@ -148,6 +151,7 @@ export function ComputersShell() {
               setPanel("job");
             }}
             onNew={() => setAdding(true)}
+            onWork={() => place.ask("choose", name)}
           />
         ) : list.data === undefined || name !== undefined ? (
           <p className="empty">{list.error ?? read.error ?? t`Loading…`}</p>
@@ -160,9 +164,9 @@ export function ComputersShell() {
                 </h1>
                 <p className="dialog-note">
                   <Trans>
-                    For work that takes days, or more memory than this computer has. You choose the
-                    script, what it needs and how long it may take; the results come back tied to
-                    the code that made them.
+                    For work that takes days, or more memory than this computer has. You work in one
+                    of its folders as you do here, or you send it one script and the results come
+                    back tied to the code that made them.
                   </Trans>
                 </p>
                 <p className="dialog-note">
@@ -236,6 +240,7 @@ export function ComputersShell() {
           </div>
         </aside>
       )}
+      {place.dialogs}
       {adding && list.data !== undefined && (
         <AddComputer
           services={list.data.services}

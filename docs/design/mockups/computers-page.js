@@ -140,7 +140,7 @@
   };
   const bootRow = (tone, icon, word) => { const row = $('[data-job="boot"]'); $('.job-state', row).className = `job-state${tone}`; $('.job-state', row).innerHTML = use(icon) + word; $('td:last-child', row).textContent = ''; };
   window.AnalysisActs = {
-    stays() { $('#cp-stays').hidden = false; },
+    stays() { $('#cp-stays').hidden = false; $('#cp-work').setAttribute('aria-disabled', 'true'); $('#cp-work').title = 'The settings of this project keep it on this computer.'; },
     ssh() { ssh(); }, 'ssh-finished'() { ssh('fitted'); }, 'ssh-failed'() { ssh('restarted'); },
     'ssh-computer'() { ssh(); tab($('#t-queues')); }, 'ssh-details'() { ssh(); tab($('#t-det')); },
     colab, 'colab-finished'() { colab(); choose('trained'); }, 'colab-refused'() { colab(); choose('refused'); },

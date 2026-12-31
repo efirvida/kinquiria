@@ -1,6 +1,6 @@
 import type { Events, Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useBridge, useRequest } from "../../../bridge/bridge";
+import { useBridge, useEvent, useRequest } from "../../../bridge/bridge";
 import { type UnsavedDocument, unsavedGuard } from "../../../unsaved";
 import { DocumentStore } from "../../files/documents";
 import { followRename } from "../../files/newEntry";
@@ -51,6 +51,8 @@ export interface FarSession extends Tabs {
 export function useFarFolders(enabled: boolean) {
   const bridge = useBridge();
   const list = useRequest("folders.list", enabled ? {} : null);
+  // One that is added or taken out changes whose folders can be opened.
+  useEvent("computers.changed", list.reload);
   const { doc: cells, runs: cellRuns } = useFarNotebooks().session;
   const [chosen, setChosen] = useState(() => localStorage.getItem(CHOSEN) ?? undefined);
   const [open, setOpen] = useState<Readonly<Record<string, Tabs>>>({});

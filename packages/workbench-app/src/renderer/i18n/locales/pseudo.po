@@ -13316,7 +13316,7 @@ msgid "For the kinds below that say “As any work”"
 msgstr ""
 
 #: src/renderer/views/computers/ComputersShell.tsx
-msgid "For work that takes days, or more memory than this computer has. You choose the script, what it needs and how long it may take; the results come back tied to the code that made them."
+msgid "For work that takes days, or more memory than this computer has. You work in one of its folders as you do here, or you send it one script and the results come back tied to the code that made them."
 msgstr ""
 
 #: src/renderer/views/systematic/AddWorks.tsx
@@ -20548,7 +20548,7 @@ msgid "None yet. Choose them in the list."
 msgstr ""
 
 #: src/renderer/views/computers/ComputerPage.tsx
-msgid "None yet. Send one from a script or a notebook: Run, More ways to run, Run as a job."
+msgid "None yet. Work in a folder there, or send one from a script or a notebook: Run, More ways to run, Run as a job."
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -31256,6 +31256,7 @@ msgid "the server"
 msgstr ""
 
 #: src/renderer/views/analysis/far/PlaceButton.tsx
+#: src/renderer/views/computers/ComputerPage.tsx
 msgid "The settings of this project keep it on this computer."
 msgstr ""
 
@@ -35567,6 +35568,10 @@ msgstr ""
 msgid "Work in a folder of another computer"
 msgstr ""
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Work in a folder there…"
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "work not found"
 msgstr ""
@@ -35576,7 +35581,7 @@ msgid "Work on it"
 msgstr ""
 
 #: src/renderer/views/computers/ComputersShell.tsx
-msgid "Work that needs more than this computer can run on another. You send it; it goes on there with this one off."
+msgid "Work that needs more than this computer can run on another. Open a folder there, or send it one job; it goes on there with this one off."
 msgstr ""
 
 #: src/renderer/views/agent/WorkRows.tsx

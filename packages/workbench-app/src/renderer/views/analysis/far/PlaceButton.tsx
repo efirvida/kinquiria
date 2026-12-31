@@ -12,14 +12,17 @@ type Asks = "choose" | "take-out" | "another";
 const OF_THIS: readonly Asks[] = ["take-out", "another"];
 
 /** What is asked about where the analysis is. What takes a folder away settles first what is not saved in it. */
-export function usePlaceAsks(far: FarFolders) {
+export function usePlaceAsks(far: FarFolders, onChosen?: () => void) {
   const { t } = useLingui();
   const [asks, setAsks] = useState<Asks>();
+  const [at, setAt] = useState<string>();
   const closeAsk = useCloseAsk();
   const { session, machines } = far;
   const folder = session?.folder;
   const isMachine = machines.some(({ computer }) => computer === folder?.computer);
-  const ask = (next: Asks) => {
+  /** `computer`: the one whose folder is chosen, when it is known. */
+  const ask = (next: Asks, computer?: string) => {
+    setAt(computer);
     const losing =
       session !== undefined && OF_THIS.includes(next) ? far.unsavedIn(session.folder.id) : [];
     if (losing.length === 0) return setAsks(next);
@@ -31,7 +34,7 @@ export function usePlaceAsks(far: FarFolders) {
         <ChooseFolder
           computers={far.computers}
           machines={machines}
-          from={folder?.computer}
+          from={at ?? folder?.computer}
           onClose={(added) => {
             setAsks(undefined);
             if (added === undefined) return;
@@ -40,6 +43,7 @@ export function usePlaceAsks(far: FarFolders) {
               far.forget(folder.id);
             far.reload();
             far.choose(added);
+            onChosen?.();
           }}
         />
       )}

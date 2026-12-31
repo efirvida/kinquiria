@@ -187,3 +187,7 @@ The decision above is larger than that. These decisions prevail where they diffe
 | To install | `sshfs`; WinFsp and SSHFS-Win on Windows; macFUSE or FUSE-T on macOS | Nothing: the `ssh` that is used already |
 
 Option B was rejected above because the project has to open with no connection. It still does: only the folder of the analysis lives there.
+
+**Amended 2026-12-31.** The page of a computer leads to a folder of it: **Work in a folder there…**, beside *Ask now*. Until then the
+page that a person sees after they add a computer spoke only of sending jobs, and the way to a folder was a menu of another page. The
+computers whose folders can be opened are read again when one is added or taken out.

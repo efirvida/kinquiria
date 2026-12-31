@@ -13316,8 +13316,8 @@ msgid "For the kinds below that say “As any work”"
 msgstr "Para los tipos de abajo que dicen «Como cualquier trabajo»"
 
 #: src/renderer/views/computers/ComputersShell.tsx
-msgid "For work that takes days, or more memory than this computer has. You choose the script, what it needs and how long it may take; the results come back tied to the code that made them."
-msgstr "Para trabajos que duran días, o que piden más memoria de la que tiene este ordenador. Eliges el script, lo que necesita y cuánto puede durar; los resultados vuelven unidos al código que los hizo."
+msgid "For work that takes days, or more memory than this computer has. You work in one of its folders as you do here, or you send it one script and the results come back tied to the code that made them."
+msgstr "Para trabajos que duran días o que piden más memoria de la que tiene este ordenador. Trabajas en una carpeta suya igual que aquí, o le envías un script y los resultados vuelven unidos al código que los hizo."
 
 #: src/renderer/views/systematic/AddWorks.tsx
 msgid "For works that the search did not find. They are screened like the others, and the flow counts them apart."
@@ -20548,8 +20548,8 @@ msgid "None yet. Choose them in the list."
 msgstr "Ninguno todavía. Elígelos en la lista."
 
 #: src/renderer/views/computers/ComputerPage.tsx
-msgid "None yet. Send one from a script or a notebook: Run, More ways to run, Run as a job."
-msgstr "Ninguno todavía. Envía uno desde un script o un cuaderno: Ejecutar, Más formas de ejecutar, Ejecutar como trabajo."
+msgid "None yet. Work in a folder there, or send one from a script or a notebook: Run, More ways to run, Run as a job."
+msgstr "Todavía ninguno. Trabaja en una carpeta de allí, o envía uno desde un script o un cuaderno: Ejecutar, Más formas de ejecutar, Ejecutar como trabajo."
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "none, nobody looked for it yet"
@@ -31256,6 +31256,7 @@ msgid "the server"
 msgstr "el servidor"
 
 #: src/renderer/views/analysis/far/PlaceButton.tsx
+#: src/renderer/views/computers/ComputerPage.tsx
 msgid "The settings of this project keep it on this computer."
 msgstr "Los ajustes de este proyecto lo mantienen en este ordenador."
 
@@ -35567,6 +35568,10 @@ msgstr "Trabajar desde otro programa"
 msgid "Work in a folder of another computer"
 msgstr "Trabajar en una carpeta de otro equipo"
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Work in a folder there…"
+msgstr "Trabajar en una carpeta de allí…"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "work not found"
 msgstr "No se encontró la obra"
@@ -35576,8 +35581,8 @@ msgid "Work on it"
 msgstr "Lo trabajan"
 
 #: src/renderer/views/computers/ComputersShell.tsx
-msgid "Work that needs more than this computer can run on another. You send it; it goes on there with this one off."
-msgstr "Un trabajo que necesita más que este ordenador puede ejecutarse en otro. Tú lo envías; sigue allí con este apagado."
+msgid "Work that needs more than this computer can run on another. Open a folder there, or send it one job; it goes on there with this one off."
+msgstr "El trabajo que necesita más que este ordenador puede ejecutarse en otro. Abre una carpeta de allí o envíale un trabajo: sigue allí aunque apagues este."
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Worked"

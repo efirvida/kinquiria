@@ -176,6 +176,7 @@ export function ComputerPage({
   chosen,
   onChoose,
   onNew,
+  onWork,
 }: {
   about: About;
   services: readonly Offer[];
@@ -184,6 +185,8 @@ export function ComputerPage({
   chosen: string | undefined;
   onChoose(id: string): void;
   onNew(): void;
+  /** The person wants to work in a folder of it. */
+  onWork(): void;
 }) {
   const { t } = useLingui();
   const bridge = useBridge();
@@ -269,6 +272,19 @@ export function ComputerPage({
                   : t`${program}, asked at ${at}, ${free} free`}
           </p>
         </div>
+        <button
+          className="btn btn-sm"
+          type="button"
+          {...(stays
+            ? {
+                "aria-disabled": true,
+                title: t`The settings of this project keep it on this computer.`,
+              }
+            : { onClick: onWork })}
+        >
+          <Icon name="monitor" />
+          <Trans>Work in a folder there…</Trans>
+        </button>
         <button className="btn btn-sm" type="button" disabled={busy} onClick={() => void ask()}>
           <Icon name="refresh" />
           <Trans>Ask now</Trans>
@@ -340,8 +356,8 @@ export function ComputerPage({
             {jobs.length === 0 ? (
               <p className="meta">
                 <Trans>
-                  None yet. Send one from a script or a notebook: Run, More ways to run, Run as a
-                  job.
+                  None yet. Work in a folder there, or send one from a script or a notebook: Run,
+                  More ways to run, Run as a job.
                 </Trans>
               </p>
             ) : (
