@@ -155,6 +155,20 @@ test("Del asks once about all of them", async ({ page, app }) => {
   await expect(fileTab(page, "a.txt")).toHaveCount(0);
 });
 
+test("two open files with the same name say their folder in the tab", async ({ page, app }) => {
+  mkdirSync(join(app.fixture.projectDir, "data", "again"), { recursive: true });
+  writeFileSync(join(app.fixture.projectDir, "data", "again", "a.txt"), "another\n");
+  await start(page, app);
+  await row(page, "a.txt").click();
+  await expect(active(page).locator(".tab-from")).toHaveCount(0);
+  await row(page, "again").click();
+  await expect(row(page, "a.txt")).toHaveCount(2);
+  await row(page, "a.txt").first().click();
+  await expect(active(page).locator(".tab-from")).toHaveText("again");
+  await page.keyboard.press("Control+w");
+  await expect(page.locator(".tab-from")).toHaveCount(0);
+});
+
 test("the keys of the tabs: the one read before, the one beside, and the one closed last", async ({ page, app }) => {
   await start(page, app);
   for (const name of ["a.txt", "b.txt", "c.txt"]) {

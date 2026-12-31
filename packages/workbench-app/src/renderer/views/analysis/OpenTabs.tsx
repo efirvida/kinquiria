@@ -5,6 +5,7 @@ import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
 import { tabTo } from "../../ui/roving";
 import { panelId, tabId } from "../../ui/Tabs";
+import { tabFrom } from "../../ui/tab-from";
 
 const PREFIX = "analysis";
 /** The main region of the shown document, which its tab controls. */
@@ -29,6 +30,7 @@ export function OpenTabs({
   isDirty(path: string): boolean;
 }) {
   const { t } = useLingui();
+  const from = tabFrom(paths);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // The focused tab is the one the key acts on; `active` may lag a render behind fast key repeats.
     const focused = paths.findIndex((path) => tabId(PREFIX, path) === document.activeElement?.id);
@@ -68,6 +70,7 @@ export function OpenTabs({
           >
             <FileIcon name={path} />
             <span className="tab-name">{name}</span>{" "}
+            {from.has(path) && <span className="tab-from">{from.get(path)}</span>}
             {isDirty(path) && (
               <span
                 className="mod-dot"

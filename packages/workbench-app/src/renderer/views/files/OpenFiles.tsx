@@ -6,6 +6,7 @@ import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
 import { tabTo } from "../../ui/roving";
 import { panelId, tabId } from "../../ui/Tabs";
+import { tabFrom } from "../../ui/tab-from";
 import { checkedBy, fileOf, isFileTab, versionIn } from "./page-tab";
 import { baseName } from "./types";
 import { changedAt } from "./when";
@@ -50,6 +51,7 @@ export function OpenFiles({
       document.getElementById(tabId(prefix, active))?.scrollIntoView({ inline: "nearest" });
   }, [prefix, active]);
 
+  const from = tabFrom(paths.filter(isFileTab));
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // The focused tab is the one the key acts on; `active` may lag a render behind fast key repeats.
     const focused = paths.findIndex((path) => tabId(prefix, path) === document.activeElement?.id);
@@ -112,6 +114,7 @@ export function OpenFiles({
           >
             {check ? <Icon name="list-checks" /> : <FileIcon name={baseName(fileOf(path))} />}
             <span className="trunc">{name}</span>{" "}
+            {from.has(path) && <span className="tab-from">{from.get(path)}</span>}
             {dirty(path) && (
               <span
                 className="mod-dot"
