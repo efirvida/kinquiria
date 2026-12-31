@@ -285,7 +285,7 @@ test("a document found only by its title is one question: rejected it stays as i
     const grid = page.getByRole("grid", { name: "Documents waiting for a library" });
     await grid.getByRole("row", { name: /^Report on bonded/ }).click();
     await card.getByRole("button", { name: "Reject" }).click();
-    await expect(grid.getByRole("row", { name: /^Report on bonded/ })).toContainText("Complete in its file");
+    await expect(grid.getByRole("row", { name: /^Report on bonded/ })).toContainText("Complete as it came");
     await grid.getByRole("row", { name: /^Bonded joint testing report/ }).click();
     await card.getByRole("button", { name: "Accept" }).click();
     await expect(dock).toContainText("10.5555/rep.2009.041");

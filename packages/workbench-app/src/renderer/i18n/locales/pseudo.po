@@ -10028,7 +10028,7 @@ msgid "complete"
 msgstr ""
 
 #: src/renderer/views/library/library-import.ts
-msgid "Complete in its file"
+msgid "Complete as it came"
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx

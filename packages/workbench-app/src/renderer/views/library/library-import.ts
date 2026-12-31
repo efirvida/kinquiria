@@ -193,7 +193,7 @@ function readyBecause(row: InboxRow, library: (id: string) => string): string {
   if (row.settled?.answer === "work") return i18n._(msg`Confirmed by you`);
   if (row.settled?.answer === "new") return i18n._(msg`Settled by you`);
   if (row.outcome !== "identified")
-    return row.typed.length > 0 ? i18n._(msg`Typed by you`) : i18n._(msg`Complete in its file`);
+    return row.typed.length > 0 ? i18n._(msg`Typed by you`) : i18n._(msg`Complete as it came`);
   const by = row.identifiedBy?.scheme;
   if (by === "url") return i18n._(msg`Found by its page`);
   if (by === undefined) return i18n._(msg`Found in the sources`);

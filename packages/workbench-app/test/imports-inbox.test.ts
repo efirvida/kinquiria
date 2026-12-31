@@ -146,7 +146,7 @@ test("the state of a document is a word and the reason for it", () => {
   const entry = { format: "bibtex", outcome: "from_bib", identifiedBy: undefined };
   assert.equal(
     said({ ...entry, fields: { title: "A", authors: ["B, C."], year: "1932" } }),
-    "Ready: Complete in its file",
+    "Ready: Complete as it came",
   );
   assert.equal(said({ ...entry, fields: { title: "A" } }), "Incomplete: Its entry lacks something");
   assert.equal(said({ outcome: "nothing", fields: {} }), "Incomplete: Nothing could be read");

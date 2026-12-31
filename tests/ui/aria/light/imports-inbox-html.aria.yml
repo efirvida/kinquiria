@@ -96,9 +96,9 @@
           - gridcell "Ready Found by ISBN"
           - gridcell /referencias\.bib \d+-\d+-\d+/
           - gridcell
-        - row /Environmental ageing of structural adhesives Nkeng, E\. · \d+ · Adhesion series Ready Complete in its file referencias\.bib \d+-\d+-\d+/:
+        - row /Environmental ageing of structural adhesives Nkeng, E\. · \d+ · Adhesion series Ready Complete as it came referencias\.bib \d+-\d+-\d+/:
           - gridcell /Environmental ageing of structural adhesives Nkeng, E\. · \d+ · Adhesion series/
-          - gridcell "Ready Complete in its file"
+          - gridcell "Ready Complete as it came"
           - gridcell /referencias\.bib \d+-\d+-\d+/
           - gridcell
         - row /Learned cohesive laws from digital image correlation Wu, L\. et al\. · \d+ · Preprint Ready Found by its page referencias\.bib \d+-\d+-\d+/:
