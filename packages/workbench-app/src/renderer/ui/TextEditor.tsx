@@ -920,7 +920,8 @@ export function TextEditor(props: TextEditorProps) {
             async provideCompletionItems(on, at) {
               if (on !== model) return null;
               const answer = await ask(on.getValue(), on.getOffsetAt(at));
-              if (!answer || answer.items.length === 0) return null;
+              // The cell can be deleted, or its tab closed, before the kernel answers.
+              if (on.isDisposed() || !answer || answer.items.length === 0) return null;
               const start = on.getPositionAt(answer.from);
               return {
                 suggestions: answer.items.map((item, order) => ({
@@ -967,6 +968,7 @@ export function TextEditor(props: TextEditorProps) {
             const cursor = model.getOffsetAt(at);
             latest.current.complete?.(source, cursor).then(
               (answer) => {
+                if (disposed) return;
                 const now = made.getPosition();
                 if (
                   model.getValue() !== source ||
@@ -978,7 +980,9 @@ export function TextEditor(props: TextEditorProps) {
                 asked = { source, cursor, answer };
                 made.trigger("tab", "editor.action.triggerSuggest", {});
               },
-              () => indent(),
+              () => {
+                if (!disposed) indent();
+              },
             );
           },
           "editorTextFocus && !editorReadonly && !suggestWidgetVisible",

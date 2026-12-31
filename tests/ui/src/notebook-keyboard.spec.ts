@@ -17,6 +17,8 @@ const kernel = {
   ...fakeKernel,
   async complete(source: string, cursor: number) {
     const typed = /[\w]*$/.exec(source.slice(0, cursor))?.[0] ?? "";
+    // A kernel that is busy answers late.
+    if (source.includes("late.")) await new Promise((done) => setTimeout(done, 700));
     const all = [
       { name: "polyfit", kind: "function", detail: "(x, y, deg)" },
       { name: "polyval", kind: "function", detail: "(p, x)" },
@@ -505,6 +507,23 @@ test.describe("the editor in edit mode (ADR-0064 decision 2)", () => {
     await expect(options).toHaveCount(2);
     await press(page, "Tab");
     expect((await sources(page, app))[2]).toBe("b = 2\nnp.polyfit");
+  });
+
+  test("the kernel answers a cell that was deleted meanwhile: nothing fails", async ({ page, app }) => {
+    const failed: string[] = [];
+    page.on("console", (message) => message.type() === "error" && failed.push(message.text()));
+    page.on("pageerror", (error) => failed.push(error.message));
+    await start(page, app);
+    const before = await cells(page).count();
+    await cell(page, 3).focus();
+    await press(page, "Enter");
+    await expect(cell(page, 3).getByRole("textbox", { name: "Python source" })).toBeFocused();
+    await press(page, "End");
+    await page.keyboard.type("\nlate.poly");
+    await press(page, "Escape", "d", "d");
+    await expect(cells(page)).toHaveCount(before - 1);
+    await page.waitForTimeout(1200);
+    expect(failed).toEqual([]);
   });
 
   test("Ctrl+/ comments and uncomments the line", async ({ page, app }) => {
