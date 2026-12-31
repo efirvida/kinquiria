@@ -409,6 +409,7 @@ function Figure({ figure, document, host }: ViewerProps & { figure: FigureFile }
           title={t`Add a picture`}
           action={t`Add`}
           only={PICTURES}
+          ownWork
           note={t`PNG, JPEG or SVG. A PDF cannot be a panel: save it as SVG or PNG first.`}
           onPick={(file) => void pick(file)}
           onClose={() => setPicking(undefined)}

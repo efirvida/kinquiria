@@ -10,6 +10,7 @@ import { layoutPath, layoutRelative } from "@kinquiria/core";
 import { InvalidParams, MethodError } from "./errors.js";
 import { createFilesService, WATCH_DEBOUNCE_MS } from "./files.js";
 import type { Methods } from "./methods.js";
+import { confineToProject } from "./project-path.js";
 import { validateEvent, validateResult } from "./protocol.js";
 import { createWorkbenchServer } from "./server.js";
 
@@ -586,6 +587,39 @@ test("files.find looks in every folder, nearest first, and never in hidden or ap
     // Every word must be in the path; a limit that cuts the list says so.
     assert.equal((await files.find({ query: "raw csv" })).files.length, 1);
     assert.equal((await files.find({ query: "coupons", limit: 1 })).truncated, true);
+  }));
+
+test("files.find offers, of the person's own work, only what a figure takes as a panel", () =>
+  withProject(async ({ dir, files }) => {
+    const pictures = [
+      "figures/curve.png",
+      "data/charts/exponents.png",
+      // What a build wrote, and the packages of an environment: the tree shows them, and they are nobody's work.
+      "manuscript/kq-generated/figures/R-1.png",
+      "env/lib/site-packages/logo.png",
+    ];
+    for (const path of pictures) {
+      await mkdir(join(dir, path, ".."), { recursive: true });
+      await writeFile(join(dir, path), "a");
+    }
+    const all = (await files.find({ query: "", only: "*.png" })).files.map(({ path }) => path);
+    assert.deepEqual([...all].sort(), [...pictures].sort());
+    const own = (await files.find({ query: "", only: "*.png", own: true })).files.map(
+      ({ path }) => path,
+    );
+    assert.deepEqual(own.sort(), ["data/charts/exponents.png", "figures/curve.png"]);
+    // The list and what is accepted are one rule: each of them is taken, each of the others refused.
+    for (const path of all) {
+      const taken = (() => {
+        try {
+          confineToProject(dir, path, "visible");
+          return true;
+        } catch {
+          return false;
+        }
+      })();
+      assert.equal(taken, own.includes(path), path);
+    }
   }));
 
 test("find looks in every folder but the records of a library, which has its file", () =>

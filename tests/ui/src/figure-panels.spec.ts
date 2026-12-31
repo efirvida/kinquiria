@@ -27,6 +27,7 @@ test("a figure is composed of two pictures, its letters are changed, it is writt
   test.setTimeout(180_000);
   put(app, CURVE_PATH, CURVE);
   put(app, PHOTO_PATH, await photo());
+  put(app, "kq-generated/figures/R-1.png", await photo());
   put(app, "main.tex", MANUSCRIPT);
   await openApp(page, app, "#/files");
   await more(page, "New");
@@ -36,6 +37,14 @@ test("a figure is composed of two pictures, its letters are changed, it is writt
   await name.fill("life");
   await name.press("Enter");
   await expect(page.getByRole("heading", { name: "This figure has no panels yet" })).toBeVisible();
+
+  // What is offered is what a figure takes: not the copy of a picture that a build of the manuscript wrote.
+  await button(page, "Add a picture…").click();
+  const offered = page.getByRole("dialog", { name: "Add a picture" });
+  await expect(offered.getByRole("radio", { name: /fractograph-b2-07\.png/ })).toBeVisible();
+  await expect(offered.getByRole("radio", { name: /R-1\.png/ })).toHaveCount(0);
+  await offered.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(offered).toHaveCount(0);
 
   await add(page, "Add a picture…", /sn-curve\.svg/);
   await expect(page.getByRole("group", { name: "Figure of 1 panel" })).toBeVisible();

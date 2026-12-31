@@ -184,8 +184,11 @@ export const FILES_METHODS = {
   },
   /** Files whose path contains the words, for the search box: names only, folders the tree hides left out. */
   "files.find": {
-    /** `only`: the files to look among, as in `files.search`: "*.png, figures/". */
-    params: object({ query: str() }, { limit: int(), only: str() }),
+    /**
+     * `only`: the files to look among, as in `files.search`: "*.png, figures/". `own`: only the person's own work, with nothing
+     * of a folder that a build or an environment fills: what the lists of work show, and what a figure takes as a panel.
+     */
+    params: object({ query: str() }, { limit: int(), only: str(), own: bool() }),
     /** `truncated`: more files match, or the project has more files than the search looks at. */
     result: object({
       files: array(object({ path: nonEmpty(), name: nonEmpty() })),

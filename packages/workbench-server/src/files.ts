@@ -18,6 +18,7 @@ import { domainAsync, InvalidParams, notFound, refusal } from "./errors.js";
 import { errno, sha256OfFile } from "./file-io.js";
 import type { Methods } from "./methods.js";
 import { confineToProject } from "./project-path.js";
+import { skippedPath } from "./project-scan.js";
 
 export const WATCH_DEBOUNCE_MS = 200;
 const DEFAULT_TEXT_BYTES = 512 * 1024;
@@ -306,6 +307,8 @@ export function createFilesService(options: FilesServiceOptions) {
       for await (const file of projectFiles(root)) {
         if (file === undefined) return { files: found, truncated: true };
         if (!wanted(file.path)) continue;
+        // The same rule as the reach `visible` of `confineToProject`: what is offered is what is taken.
+        if (params.own === true && skippedPath(file.path)) continue;
         if (!words.every((word) => file.path.toLowerCase().includes(word))) continue;
         if (found.length === limit) return { files: found, truncated: true };
         found.push(file);

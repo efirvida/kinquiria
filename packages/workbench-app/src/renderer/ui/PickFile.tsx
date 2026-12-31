@@ -10,6 +10,7 @@ export function PickFile({
   action,
   without,
   only,
+  ownWork,
   note,
   onPick,
   onClose,
@@ -20,6 +21,8 @@ export function PickFile({
   without?: string;
   /** The files that can be chosen, as Search in files takes them: "*.png, figures/"; all of them without it. */
   only?: string;
+  /** Nothing that a build or an environment wrote is offered: only the person's own work. */
+  ownWork?: boolean;
   /** What can be chosen and what cannot, under the list. */
   note?: string;
   onPick(path: string): void;
@@ -31,6 +34,7 @@ export function PickFile({
     query,
     limit: 50,
     ...(only === undefined ? {} : { only }),
+    ...(ownWork === true ? { own: true } : {}),
   });
   const rows = useMemo(
     () =>
