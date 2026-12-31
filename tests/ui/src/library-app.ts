@@ -536,7 +536,7 @@ export async function openApp(page: Page, app: LibraryApp, route = "#/library"):
   // The event stream never lets the network go idle, so wait for the connection instead.
   await page
     .getByRole("status")
-    .filter({ hasText: /^Connected/ })
+    .filter({ hasText: /^(Connected|Conectado) ·/ })
     .waitFor();
 }
 
