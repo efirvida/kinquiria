@@ -3,6 +3,7 @@ import {
   Fragment,
   type KeyboardEvent,
   type ReactNode,
+  type PointerEvent as ReactPointerEvent,
   type RefObject,
   useEffect,
   useLayoutEffect,
@@ -14,6 +15,7 @@ import { createPortal } from "react-dom";
 import { useAgentModel } from "./AgentModel";
 import { rowsWith } from "./agent-model";
 import { Icon, type IconName } from "./Icon";
+import { useAim } from "./menu-aim";
 import { useMenuCommands } from "./menu-commands";
 import { keysNow } from "./own-keys";
 
@@ -154,7 +156,7 @@ function Row({
   look: MenuLook | undefined;
   /** Its submenu is the one shown. */
   open?: boolean;
-  onOpen?(): void;
+  onOpen?(event: ReactPointerEvent): void;
   onRun(row: MenuAction): void;
 }) {
   const dead = isDead(row);
@@ -263,6 +265,7 @@ export function Menu({
   const close = useRef(onClose);
   close.current = onClose;
   const placed = useRef(at);
+  const aim = useAim(menu);
 
   useLayoutEffect(() => {
     if (menu.current) place(menu.current, placed.current);
@@ -353,6 +356,7 @@ export function Menu({
       aria-label={label}
       tabIndex={-1}
       onKeyDown={onKeyDown}
+      onPointerMove={aim.onMove}
       onContextMenu={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -366,7 +370,9 @@ export function Menu({
                 row={row}
                 look={look}
                 open={open === row.label}
-                onOpen={() => setOpen(isDead(row) ? undefined : row.label)}
+                onOpen={(event) =>
+                  aim.onRow(event, () => setOpen(isDead(row) ? undefined : row.label))
+                }
                 onRun={run}
               />
               {open === row.label && (
@@ -378,7 +384,12 @@ export function Menu({
               )}
             </div>
           ) : (
-            <Row row={row} look={look} onOpen={() => setOpen(undefined)} onRun={run} />
+            <Row
+              row={row}
+              look={look}
+              onOpen={(event) => aim.onRow(event, () => setOpen(undefined))}
+              onRun={run}
+            />
           )
         }
       </Rows>

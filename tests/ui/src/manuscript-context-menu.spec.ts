@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { answerWith } from "./answer.ts";
 import { button, choose } from "./files-parity.ts";
 import { type LibraryApp, test } from "./library-app.ts";
@@ -207,4 +207,23 @@ test("Ask the agent about the text opens the conversation with the words chosen"
   await menuAtCaret(page);
   await choose(page, "Ask the agent", "Something else…");
   await expect(dock(page).getByRole("tab", { name: "Agent" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("the way to a submenu crosses other rows and does not close it; to rest on one of them does", async ({ page, app }) => {
+  await openState(page, app, "menu-text");
+  const middle = async (row: Locator) => {
+    const box = await row.boundingBox();
+    if (box === null) throw new Error("the row is not drawn");
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const from = await middle(page.getByRole("menuitem", { name: "Insert", exact: true }));
+  await page.mouse.move(from.x, from.y, { steps: 5 });
+  const last = page.getByRole("menu", { name: "Insert", exact: true }).getByRole("menuitem").last();
+  const to = await middle(last);
+  expect(to.y).toBeGreaterThan(from.y + 60);
+  await page.mouse.move(to.x, to.y, { steps: 30 });
+  await expect(last).toBeVisible();
+  const comment = await middle(page.getByRole("menuitem", { name: /^Comment…/ }));
+  await page.mouse.move(comment.x, comment.y, { steps: 10 });
+  await expect(last).toHaveCount(0);
 });
