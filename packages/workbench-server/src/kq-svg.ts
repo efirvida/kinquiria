@@ -1,19 +1,18 @@
 /**
  * Converting a kept SVG for LaTeX (ADR-0068 decision 5, open question 5; M4c).
  *
- * No vector route exists in the workspace: `sharp` (libvips with librsvg) reads SVG but writes no PDF, and no package
- * that writes a PDF from an SVG is installed. The route is therefore a PNG.
+ * No vector route exists in the workspace: `resvg` reads SVG but writes no PDF, and no package that writes a PDF from an SVG is
+ * installed. The route is therefore a PNG.
  *
  * - **Resolution:** 300 pixels per inch (`SVG_SETTINGS.ppi`), the usual print figure.
  * - **Size:** the library reads the SVG's own size: `width` and `height` with their units (`pt`, `in`, `mm`, `cm`, `pc`); a
  *   unitless number or `px` is a point (1/72 in), which is what matplotlib writes (`pt`); without them the `viewBox`;
  *   without that, the extent of the drawing. A figure of 100 pt by 50 pt is 417 by 208 pixels. An SVG with none of these
  *   gives no size and is refused.
- * - **Bounds:** at most 40 million pixels and 16383 on a side (libvips' own largest image); beyond that the figure is
+ * - **Bounds:** at most 40 million pixels and 16383 on a side (the largest that a PNG reader is sure to take); beyond that the figure is
  *   refused with the numbers. At most 30 seconds, and the child process is killed at the limit.
- * - **Safety:** the SVG is rendered in a child process from a buffer. It gets no file to resolve relative references
- *   against, and the observed behaviour (tests) is that external `href`s, `@import` and external entities fetch and read
- *   nothing.
+ * - **Safety:** the SVG is rendered in a child process from its text. An address outside the SVG is taken away before it is read,
+ *   and tests say that external `href`s, `@import` and external entities fetch and read nothing.
  */
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -33,10 +32,8 @@ export interface SvgConversion {
   readonly png: Buffer;
   readonly width: number;
   readonly height: number;
-  readonly library: "sharp";
+  readonly library: "resvg";
   readonly version: string;
-  readonly librsvg: string;
-  readonly libvips: string;
 }
 
 export async function convertSvg(
@@ -64,6 +61,7 @@ export async function convertSvg(
       // Nothing of the application's environment goes in; `ELECTRON_RUN_AS_NODE` makes an Electron binary behave as Node.
       env: {
         ELECTRON_RUN_AS_NODE: "1",
+        ...(process.env.PATH === undefined ? {} : { PATH: process.env.PATH }),
         ...(process.env.HOME === undefined ? {} : { HOME: process.env.HOME }),
         ...(process.env.TMPDIR === undefined ? {} : { TMPDIR: process.env.TMPDIR }),
       },
@@ -126,9 +124,7 @@ export async function convertSvg(
     png: all.subarray(newline + 1),
     width: Number(head.width),
     height: Number(head.height),
-    library: "sharp",
-    version: String(head.sharp),
-    librsvg: String(head.librsvg),
-    libvips: String(head.libvips),
+    library: "resvg",
+    version: String(head.version),
   };
 }

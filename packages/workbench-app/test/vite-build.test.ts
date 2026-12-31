@@ -49,7 +49,7 @@ test("production renderer builds without warnings or Node runtime modules", (t) 
             ? 700_000
             : // The texts of the licences of all the application carries: data, read when a person opens that list.
               /^ComponentLicences-/.test(name)
-              ? 600_000
+              ? 620_000
               : // The drawing of molecules, which comes built and is loaded with the first of them.
                 /^3dmol-/.test(name)
                 ? 600_000

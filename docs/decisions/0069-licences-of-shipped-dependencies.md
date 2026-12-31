@@ -70,3 +70,7 @@ A package that goes into the window's bundle leaves its licence file behind, and
 2. A package that brings no licence file shows what its README says about its licence, which is where the authors and, for libvips, the libraries inside it are named, followed by the standard text of the licence it declares (`scripts/licence-texts/`). LGPL-3.0 is there with the GPL-3.0 it refers to, as decision 3 asks.
 3. On 2026-12-30: 409 components. Two have no text, `spdx-exceptions` (CC-BY-3.0) and `spdx-license-ids` (CC0-1.0), which are lists of names of licences.
 4. The list is a piece of the interface of its own (about 520 kB), read only when a person opens it.
+
+## Addition of 2026-12-31 — resvg is shipped
+
+`@resvg/resvg-js` 2.6.2 is a dependency of the server ([ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md), amendment of the same day): it makes the PNG of an SVG. It is **MPL-2.0**, whose conditions are of the files under it: they are given unmodified, and their source is where the package says. It comes built for each system as an optional package (`@resvg/resvg-js-<system>`), of which each installer carries its own. A changed copy of it would have to be published; this one is not changed.

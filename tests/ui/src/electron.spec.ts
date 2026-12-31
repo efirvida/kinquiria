@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFixtureProject } from "@kinquiria/workbench-server";
 import { _electron as electron, expect, test } from "@playwright/test";
+import { drawsFigure } from "./draws-figure.ts";
 import { makeProjectFolder, root } from "./fixtures.ts";
 import { opened } from "./startup-electron.ts";
 import { startedByAnother } from "./started-by-another.ts";
@@ -69,6 +70,14 @@ test("the built app connects renderer → preload → MessagePort → utility pr
         const parent = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]);
         expect(parent).toBe(mainPid);
       }
+    });
+
+    await test.step("a figure is drawn, in the process of Electron", () => drawsFigure(page, projectDir));
+
+    await test.step("a refusal arrives with its sentence, which the page writes in the person's language", async () => {
+      const refused = await page.evaluate(() =>
+        (window as unknown as { workbench: Bridge }).workbench.request("figures.panel", { path: "x.pdf" }).catch((error: unknown) => error));
+      expect(refused).toMatchObject({ code: "rejected", said: { text: "A PDF cannot be a panel. Save it as SVG or PNG, and add that." } });
     });
 
     await test.step("the renderer has no Node API and one narrow bridge", async () => {

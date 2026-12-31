@@ -263,3 +263,13 @@ Open question 4 is answered in a third way: the application reads what the page 
 4. The locator does not change: it keeps the place in the PDF, which is what finds the passage again. What was read is kept on the computer by the hash of the PDF.
 
 **Measured** on 91 open articles, against the pages that Crossref gives: of the 43 that have a range, 36 are right on every page, and the other 7 are manuscripts of the author or begin with a cover, and are cited with no page there. None is wrong. Four theses with Roman numbers first are right too.
+
+## Amendment of 2026-12-31 — resvg draws the SVG, not sharp
+
+`sharp` draws an SVG with librsvg, which brings a copy of glib. In the desktop application on Linux, Electron has already loaded the glib of the system: the two mix, and the process that converts ends on every SVG. In Node alone it works, so no test saw it, and no figure in SVG could be compiled, put in Word or exported from the application.
+
+1. **`resvg` draws every SVG**, on every system, so that a figure is the same wherever it is made. It uses no library of the system. `sharp` goes on reading and writing PNG, JPEG and TIFF, which work.
+2. **What an SVG may name.** resvg would open a picture that the file names by its address. The addresses that are not inside the file are taken out before it is read, also when they are written with entities.
+3. **Letters.** On Linux the families `sans-serif`, `serif` and `monospace` are those that the system says (`fc-match`), as in any other program.
+4. The sidecar of a figure says `resvg` and its version. A PNG made before is made again the next time the manuscript is compiled.
+5. **A test asks it of Electron itself** (`tests/ui/src/draws-figure.ts`), in the built application and in the package of each system. What starts a process or loads a built library is tried there, not only in Node.

@@ -25,7 +25,6 @@ interface SidecarJson {
     ppi: number;
     library: string;
     version: string;
-    librsvg: string;
   };
 }
 const roots: string[] = [];
@@ -98,9 +97,8 @@ test("an SVG in points is a PNG at 300 ppi, and the sidecar says how it was made
   assert.equal(side.conversion.from.hash, p.reference.anchor.hash);
   assert.equal(side.conversion.to, "png");
   assert.equal(side.conversion.ppi, 300);
-  assert.equal(side.conversion.library, "sharp");
+  assert.equal(side.conversion.library, "resvg");
   assert.match(side.conversion.version, /^\d+\.\d+\.\d+$/);
-  assert.match(side.conversion.librsvg, /^\d+\.\d+\.\d+$/);
   assert.match((r as { body: string }).body, /kq-generated\/figures\/R-1a2b3c4d\.png/);
   assert.deepEqual(
     ok(r).files?.map((f) => f.path),
@@ -239,6 +237,35 @@ test("an SVG cannot make the conversion fetch from the network or read another f
   } finally {
     server.close();
   }
+});
+
+test("an SVG cannot hide the address of a picture of this computer behind an entity", async () => {
+  const { png } = await import("./kq-test-support.js");
+  const root = mkdtempSync(join(tmpdir(), "kq-svg-hid-"));
+  roots.push(root);
+  const secret = join(root, "secret.png");
+  writeFileSync(secret, png(30, 0));
+  const size = `width="30pt" height="30pt"`;
+  const blank = pngOf(await project(svgOf(size, ``)).run());
+  const doctype = (entity: string) => `<?xml version="1.0"?><!DOCTYPE svg [${entity}]>`;
+  const image = (href: string) => `<image width="30" height="30" href="${href}"/>`;
+  // The address alone: it is taken away with the attribute.
+  const plain = await project(
+    svgOf(size, image("&at;"), doctype(`<!ENTITY at "${secret}">`)),
+  ).run();
+  assert.ok(pngOf(plain).equals(blank));
+  // The whole mark, as it is or with its letters as numbers: refused.
+  for (const mark of [
+    image(secret),
+    image(secret).replace("<", "&#60;").replace("href", "&#104;ref"),
+  ]) {
+    const r = await project(svgOf(size, "&m;", doctype(`<!ENTITY m '${mark}'>`))).run();
+    assert.match((r as { reason: string }).reason, /an entity with marks/);
+  }
+  // A drawing inside the drawing reads nothing either.
+  const inner = Buffer.from(svgOf(size, image(secret))).toString("base64");
+  const nested = await project(svgOf(size, image(`data:image/svg+xml;base64,${inner}`))).run();
+  assert.ok(pngOf(nested).equals(blank));
 });
 
 test("an SVG drawn with an embedded data image keeps it", async () => {

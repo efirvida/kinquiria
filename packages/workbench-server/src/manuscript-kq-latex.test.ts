@@ -508,7 +508,7 @@ for (const tool of ["pdflatex", "xelatex"] as const)
             contentHash(kept.bytes),
             "png",
             300,
-            "sharp",
+            "resvg",
           ],
         );
         assert.ok(readFileSync(kept.path).equals(kept.bytes), "the kept SVG is untouched");

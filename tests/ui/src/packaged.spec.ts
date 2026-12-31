@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFixtureProject } from "@kinquiria/workbench-server";
 import { _electron as electron, expect, test } from "@playwright/test";
+import { drawsFigure } from "./draws-figure.ts";
 import { root } from "./fixtures.ts";
 import { startedByAnother } from "./started-by-another.ts";
 
@@ -109,6 +110,8 @@ test.describe("packaged app", { tag: "@real" }, () => {
         await expect(grid.getByRole("row")).toHaveCount(19, { timeout: 30_000 });
         await expect(grid).toContainText("Reproducible runs");
       });
+
+      await test.step("a figure is drawn, in the process of Electron", () => drawsFigure(page, fixture.projectDir));
 
       await test.step("a text file opens in Monaco", async () => {
         await page.evaluate(() => { location.hash = "#/files"; });

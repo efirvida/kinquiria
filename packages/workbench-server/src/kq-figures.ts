@@ -115,8 +115,6 @@ export function figureResolvers(
             height: made.height,
             library: made.library,
             version: made.version,
-            librsvg: made.librsvg,
-            libvips: made.libvips,
           };
         }
       }
