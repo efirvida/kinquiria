@@ -50,6 +50,8 @@ describe("bibtex ingest", () => {
       [String.raw`{\=a}`, "ā"],
       [String.raw`\unknown{token}`, String.raw`\unknown{token}`],
       ["{Hybrid}", "Hybrid"],
+      ["``Kleiber's law'' or the `3/4 rule'", "“Kleiber's law” or the ‘3/4 rule’"],
+      ["Pages 3--5~kg --- a dogs' tale", "Pages 3–5 kg — a dogs' tale"],
     ]) {
       const raw = `@article{k, title = {${encoded}}, journal = {${encoded}}, publisher = {${encoded}}}`;
       const result = ingestBibtex(raw);

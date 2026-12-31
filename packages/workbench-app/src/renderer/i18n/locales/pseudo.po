@@ -10027,6 +10027,10 @@ msgstr ""
 msgid "complete"
 msgstr ""
 
+#: src/renderer/views/library/library-import.ts
+msgid "Complete in its file"
+msgstr ""
+
 #: src/renderer/views/settings/Library.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Complete new references automatically"
@@ -16249,6 +16253,14 @@ msgstr ""
 
 #: src/renderer/views/library/folder-import.ts
 msgid "Its document was discarded"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Its entry has no title, no author or no year."
+msgstr ""
+
+#: src/renderer/views/library/library-import.ts
+msgid "Its entry lacks something"
 msgstr ""
 
 #: src/renderer/views/agent/RecordCard.tsx

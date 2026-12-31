@@ -17,7 +17,8 @@ export type InboxCounts = Readonly<Record<Readiness | "waiting", number>>;
 /**
  * Ready: a source knows the work, or the person said what it is. To confirm: a library may have the work already, or works
  * with a title like it were found. Incomplete:
- * what was read is all that is known, and the person may type the rest.
+ * what was read is all that is known, and the person may type the rest. An entry of a file of references is what its author
+ * wrote: with its title, authors and year it can be cited, and no source was asked about it.
  */
 export function readiness(row: InboxRow): Readiness {
   // Taken out of a library: it goes back as the reference it was, whatever another library holds.
@@ -25,15 +26,16 @@ export function readiness(row: InboxRow): Readiness {
   if (row.heldBy !== undefined || row.candidates !== undefined) return "confirm";
   // Said to be another work than the one it looked like.
   if (row.apart !== undefined || row.settled?.answer === "new") return "ready";
-  return row.outcome === "identified" || typedByHand(row) ? "ready" : "incomplete";
+  if (row.outcome === "identified") return "ready";
+  return (row.typed.length > 0 || isEntry(row)) && canBeCited(row) ? "ready" : "incomplete";
 }
 
-/** The person typed something, and the work can be cited: it has its title, its authors and its year. */
-const typedByHand = ({ typed, fields }: InboxRow): boolean =>
-  typed.length > 0 &&
-  (fields.title ?? "") !== "" &&
-  (fields.year ?? "") !== "" &&
-  (fields.authors ?? []).length > 0;
+/** It comes from a file of references, and not from a PDF. */
+export const isEntry = ({ format }: InboxRow): boolean => format !== "pdf";
+
+/** It has its title, its authors and its year. */
+const canBeCited = ({ fields }: InboxRow): boolean =>
+  (fields.title ?? "") !== "" && (fields.year ?? "") !== "" && (fields.authors ?? []).length > 0;
 
 /** How many documents wait for a library, in all and of each kind. */
 export function inboxCounts(documents: readonly InboxRow[]): InboxCounts {
@@ -168,9 +170,11 @@ export function stateOf(
           ? i18n._(msg`You rejected the match`)
           : row.outcome === "nothing"
             ? i18n._(msg`Nothing could be read`)
-            : (row.fields.doi ?? "") !== ""
-              ? i18n._(msg`DOI not found in the sources`)
-              : i18n._(msg`Not found in the sources`),
+            : isEntry(row)
+              ? i18n._(msg`Its entry lacks something`)
+              : (row.fields.doi ?? "") !== ""
+                ? i18n._(msg`DOI not found in the sources`)
+                : i18n._(msg`Not found in the sources`),
     };
   return {
     label: i18n._(msg`Ready`),
@@ -188,7 +192,8 @@ function readyBecause(row: InboxRow, library: (id: string) => string): string {
   if (row.apart !== undefined) return i18n._(msg`A different work, says you`);
   if (row.settled?.answer === "work") return i18n._(msg`Confirmed by you`);
   if (row.settled?.answer === "new") return i18n._(msg`Settled by you`);
-  if (row.outcome !== "identified") return i18n._(msg`Typed by you`);
+  if (row.outcome !== "identified")
+    return row.typed.length > 0 ? i18n._(msg`Typed by you`) : i18n._(msg`Complete in its file`);
   const by = row.identifiedBy?.scheme;
   if (by === "url") return i18n._(msg`Found by its page`);
   if (by === undefined) return i18n._(msg`Found in the sources`);

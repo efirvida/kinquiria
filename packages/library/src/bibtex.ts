@@ -269,8 +269,18 @@ function unprotect(raw: string): string {
 /** A text field as a person reads it: accents decoded, protective braces and logo macros removed. */
 function textField(fields: ReadonlyMap<string, string>, name: string): string | undefined {
   const value = declared(fields, name);
-  return value === undefined ? undefined : unprotect(latexLetters(value));
+  return value === undefined ? undefined : printed(unprotect(latexLetters(value)));
 }
+
+/** The quotes, the dashes and the spaces that TeX writes with other signs, as they are printed. */
+const printed = (text: string): string =>
+  text
+    .replace(/``/g, "“")
+    .replace(/''/g, "”")
+    .replace(/(?<!\\)`([^`]*?)'(?![\p{L}\p{N}])/gu, "‘$1’")
+    .replace(/---/g, "—")
+    .replace(/(?<!-)--(?!-)/g, "–")
+    .replace(/(?<!\\)~/g, " ");
 
 function mapFields(
   type: string,

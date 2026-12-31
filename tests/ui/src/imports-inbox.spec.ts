@@ -272,7 +272,7 @@ test("the keywords field is one field: suggestions of the library's keywords app
   expect(keywords).toEqual(["FEM", "weld seam"]);
 });
 
-test("a document found only by its title is one question: rejected it waits for its data, accepted it is ready with its DOI", async ({ page }) => {
+test("a document found only by its title is one question: rejected it stays as its file has it, accepted it is ready with its DOI", async ({ page }) => {
   const app = await startWithSources("nothing");
   try {
     await writeFile(join(app.fixture.projectDir, "two.bib"), "@misc{one, title={Report on bonded joint testing}, author={Ferreira, L.}, year={2009}}\n@misc{two, title={Bonded joint testing report}, author={Ferreira, L.}, year={2009}}");
@@ -285,7 +285,7 @@ test("a document found only by its title is one question: rejected it waits for 
     const grid = page.getByRole("grid", { name: "Documents waiting for a library" });
     await grid.getByRole("row", { name: /^Report on bonded/ }).click();
     await card.getByRole("button", { name: "Reject" }).click();
-    await expect(grid.getByRole("row", { name: /^Report on bonded/ })).toContainText("You rejected the match");
+    await expect(grid.getByRole("row", { name: /^Report on bonded/ })).toContainText("Complete in its file");
     await grid.getByRole("row", { name: /^Bonded joint testing report/ }).click();
     await card.getByRole("button", { name: "Accept" }).click();
     await expect(dock).toContainText("10.5555/rep.2009.041");

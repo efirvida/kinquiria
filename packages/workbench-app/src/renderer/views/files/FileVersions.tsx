@@ -11,7 +11,7 @@ import type { DocumentHandle, HostApi } from "../../viewers/types";
 import type { Against } from "./Compare";
 
 const some = ({ versions, named }: Methods["history.list"]["result"]) =>
-  versions.length > 1 || named.length > 0;
+  versions.length > 1 || named.some(({ own }) => own !== "as-came");
 
 /** Whether a text has versions to go back to. One that has none yet is not told of them. */
 export function useHasVersions(path: string | undefined): boolean {

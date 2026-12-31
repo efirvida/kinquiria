@@ -139,9 +139,16 @@ test("the state of a document is a word and the reason for it", () => {
   );
   assert.equal(said({ outcome: "from_header" }), "Incomplete: DOI not found in the sources");
   assert.equal(
-    said({ outcome: "from_bib", fields: { title: "A" } }),
+    said({ outcome: "from_header", fields: { title: "A" } }),
     "Incomplete: Not found in the sources",
   );
+  // Nobody asked a source about an entry of a .bib: it is complete or it lacks something.
+  const entry = { format: "bibtex", outcome: "from_bib", identifiedBy: undefined };
+  assert.equal(
+    said({ ...entry, fields: { title: "A", authors: ["B, C."], year: "1932" } }),
+    "Ready: Complete in its file",
+  );
+  assert.equal(said({ ...entry, fields: { title: "A" } }), "Incomplete: Its entry lacks something");
   assert.equal(said({ outcome: "nothing", fields: {} }), "Incomplete: Nothing could be read");
 });
 

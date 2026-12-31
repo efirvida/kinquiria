@@ -10027,6 +10027,10 @@ msgstr "Comparación de las revisiones"
 msgid "complete"
 msgstr "completo"
 
+#: src/renderer/views/library/library-import.ts
+msgid "Complete in its file"
+msgstr "Completa en su archivo"
+
 #: src/renderer/views/settings/Library.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Complete new references automatically"
@@ -16250,6 +16254,14 @@ msgstr "Su descripción, {DESCRIPTION}, tiene un error: {detail}. No se cambió 
 #: src/renderer/views/library/folder-import.ts
 msgid "Its document was discarded"
 msgstr "Su documento se descartó"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Its entry has no title, no author or no year."
+msgstr "A su entrada le falta el título, el autor o el año."
+
+#: src/renderer/views/library/library-import.ts
+msgid "Its entry lacks something"
+msgstr "A su entrada le falta algo"
 
 #: src/renderer/views/agent/RecordCard.tsx
 msgid "Its file cannot be read as a table."

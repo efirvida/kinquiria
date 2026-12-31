@@ -28,6 +28,7 @@ import {
   fileName,
   fromOf,
   inboxCounts,
+  isEntry,
   joinedTogether,
   kindOf,
   type Readiness,
@@ -834,9 +835,11 @@ export function InboxSummary({
                       </b>{" "}
                       {row.outcome === "nothing"
                         ? t`No title or DOI could be read.`
-                        : (fields.doi ?? "") !== ""
-                          ? t`No source knows the DOI in its text.`
-                          : t`No source knows this work.`}{" "}
+                        : isEntry(row)
+                          ? t`Its entry has no title, no author or no year.`
+                          : (fields.doi ?? "") !== ""
+                            ? t`No source knows the DOI in its text.`
+                            : t`No source knows this work.`}{" "}
                       <Trans>You can type what is missing, or add it as it is.</Trans>
                     </span>
                   </p>

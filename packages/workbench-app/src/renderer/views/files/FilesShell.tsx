@@ -734,7 +734,10 @@ export function FilesShell({
   };
 
   const review = live?.review;
-  const textPath = doc?.text === undefined || live?.versions !== undefined ? undefined : doc.path;
+  // A figure or a table is a text too, and it is not worked on as one.
+  const asText = viewer?.id === "text" || viewer?.id === "markdown";
+  const textPath =
+    doc?.text === undefined || !asText || live?.versions !== undefined ? undefined : doc.path;
   const versioned = useHasVersions(textPath);
   const dockTabs: readonly TabSpec<DockTab>[] = [
     { id: "agent", label: t`Agent`, icon: "sparkle" },

@@ -10027,6 +10027,10 @@ msgstr "Comparison of the reviews"
 msgid "complete"
 msgstr "complete"
 
+#: src/renderer/views/library/library-import.ts
+msgid "Complete in its file"
+msgstr "Complete in its file"
+
 #: src/renderer/views/settings/Library.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Complete new references automatically"
@@ -16250,6 +16254,14 @@ msgstr "Its description, {DESCRIPTION}, has an error: {detail}. Nothing was chan
 #: src/renderer/views/library/folder-import.ts
 msgid "Its document was discarded"
 msgstr "Its document was discarded"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Its entry has no title, no author or no year."
+msgstr "Its entry has no title, no author or no year."
+
+#: src/renderer/views/library/library-import.ts
+msgid "Its entry lacks something"
+msgstr "Its entry lacks something"
 
 #: src/renderer/views/agent/RecordCard.tsx
 msgid "Its file cannot be read as a table."
