@@ -67,3 +67,25 @@ test("the menus of the place are in the list and in the help; Ctrl+P and Ctrl+Sh
   await expect(box(page).getByRole("combobox")).toHaveValue("");
   await expect(box(page).getByRole("combobox")).toBeFocused();
 });
+
+test("F1 on a page of Settings opens the guide of Settings, and on that of the models their own", async ({ page, app }) => {
+  // The guides are on the web site: what is asked of it is answered here.
+  await page.context().route(/kinquiria\.vercel\.app/, (route) => route.fulfill({ contentType: "text/html", body: "<title>guide</title>" }));
+  const guideOf = async (address: string, name: string) => {
+    await openApp(page, app, address);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await page.keyboard.press("F1");
+    const help = page.getByRole("dialog", { name: "Help" });
+    const [opened] = await Promise.all([
+      page.context().waitForEvent("page"),
+      help.getByRole("button", { name, exact: true }).click(),
+    ]);
+    const { pathname } = new URL(opened.url());
+    await opened.close();
+    await help.getByRole("button", { name: "Close" }).click();
+    return pathname;
+  };
+  expect(await guideOf("#/settings/about", "Where each option of Settings is")).toBe("/help/settings");
+  expect(await guideOf("#/settings/latex", "Where each option of Settings is")).toBe("/help/settings");
+  expect(await guideOf("#/settings/models", "How to choose the models")).toBe("/help/models-and-permissions");
+});

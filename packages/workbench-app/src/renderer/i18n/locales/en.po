@@ -35481,6 +35481,10 @@ msgstr "When…"
 msgid "Where did you look?"
 msgstr "Where did you look?"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Where each option of Settings is"
+msgstr "Where each option of Settings is"
+
 #: src/renderer/views/analysis/far/CopyToProject.tsx
 msgid "Where it comes from is written down with it: the computer, the folder and what was run."
 msgstr "Where it comes from is written down with it: the computer, the folder and what was run."

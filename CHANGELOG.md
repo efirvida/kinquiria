@@ -18,6 +18,7 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
   Welcome and the lists of Settings said that the computer could not be looked at.
 - The pictures offered for a figure of several panels are those it takes: the copies that a build of the manuscript writes
   are not in the list any more.
+- F1 on a page of Settings opens the guide of Settings, not the one of the first steps.
 
 ## [0.1.0] - 2026-12-31
 

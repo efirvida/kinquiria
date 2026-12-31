@@ -312,9 +312,12 @@ export function guideOf(route: Route): { page: string; name: string } {
       return { page: "claims", name: t`How to keep claims and their evidence` };
     case "settings-models":
       return { page: "models-and-permissions", name: t`How to choose the models` };
+    case "start":
+      return { page: "get-started", name: t`How to begin` };
     default:
-      return route === "start" || route.startsWith("settings")
-        ? { page: "get-started", name: t`How to begin` }
+      // Every other page of Settings: the guide says where each option is, and leads to the guide of each part.
+      return route.startsWith("settings")
+        ? { page: "settings", name: t`Where each option of Settings is` }
         : { page: "library", name: t`How to organise your references` };
   }
 }
