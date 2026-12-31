@@ -428,7 +428,8 @@ test("several files are open as tabs, each keeps its own text, and a bibliograph
   const tree = page.getByRole("tree", { name: "Project files" });
   await expect(tabs.getByRole("tab")).toHaveText([/main\.tex/]);
 
-  await tree.getByRole("treeitem", { name: /^manuscript( |$)/ }).click();
+  // The tree is open where the manuscript is.
+  await expect(tree.getByRole("treeitem", { name: "main.tex" })).toBeVisible();
   await tree.getByRole("treeitem", { name: /^sections( |$)/ }).click();
   await tree.getByRole("treeitem", { name: "results.tex" }).click();
   await expect(tabs.getByRole("tab")).toHaveText([/main\.tex/, /results\.tex/]);
