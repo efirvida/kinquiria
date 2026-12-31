@@ -9,7 +9,7 @@
  */
 
 import { contentHash } from "@kinquiria/core/content-hash";
-import { plainText } from "./plain-text.js";
+import { abstractText, plainText } from "./plain-text.js";
 import type { DescriptorFields, ImportFormat } from "./records.js";
 
 /** The version of each adapter's parsing rules. A change means a new value. */
@@ -139,7 +139,12 @@ export function compactFields(fields: Record<string, unknown>): IngestedFields {
   const compact: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(fields)) {
     if (value !== undefined && value !== "" && !(Array.isArray(value) && value.length === 0)) {
-      compact[name] = WORDS.has(name) && typeof value === "string" ? plainText(value) : value;
+      compact[name] =
+        typeof value !== "string" || !WORDS.has(name)
+          ? value
+          : name === "abstract"
+            ? abstractText(value)
+            : plainText(value);
     }
   }
   return compact as IngestedFields;

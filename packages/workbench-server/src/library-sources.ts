@@ -11,6 +11,7 @@ import {
 import { joinsInForce } from "@kinquiria/ledger";
 import {
   ASSET_MEDIA_TYPE,
+  abstractText,
   dashboard,
   dashboardNetwork,
   dashboardWorks,
@@ -24,7 +25,6 @@ import {
   originalAsset,
   overlayTypedIdentifications,
   parseQualifiedRef,
-  plainText,
   qualifyRef,
   recordSourceEdit,
   retractionMark,
@@ -188,7 +188,7 @@ function withManualKeywords(
 /** Libraries of before keep the marks of the publisher in their abstracts: they are taken out when it is shown. */
 function abstractOf(catalog: LibraryCatalog, sourceId: string): string | undefined {
   const marked = catalog.versionsOf(sourceId).find((v) => v.abstract !== undefined)?.abstract;
-  return marked === undefined ? undefined : plainText(marked);
+  return marked === undefined ? undefined : abstractText(marked);
 }
 
 /** The references of the libraries: read, searched, counted and edited. */

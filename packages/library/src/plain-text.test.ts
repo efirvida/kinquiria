@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ingestProviderJson, PROVIDER } from "./adapters.js";
-import { plainText } from "./plain-text.js";
+import { abstractText, plainText } from "./plain-text.js";
 
 describe("plainText", () => {
   it("takes away the marks of the publisher and keeps the words apart", () => {
@@ -39,5 +39,13 @@ describe("plainText", () => {
     assert.equal(entries[0]?.fields.title, "Scaling of M & rate");
     assert.equal(entries[0]?.fields.abstract, "Analysis.");
     assert.match(entries[0]?.raw ?? "", /<jats:p>/);
+  });
+
+  it("takes the heading that a source glued to the first word of an abstract, and no other word", () => {
+    assert.equal(abstractText("AbstractMany attempts"), "Many attempts");
+    assert.equal(abstractText("ABSTRACTThe scaling"), "The scaling");
+    assert.equal(abstractText("<jats:title>Abstract</jats:title><jats:p>Many"), "Many");
+    for (const whole of ["Abstract algebra is", "Abstraction helps", "ABSTRACTIONS OF"])
+      assert.equal(abstractText(whole), whole);
   });
 });

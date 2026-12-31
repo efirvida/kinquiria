@@ -33,3 +33,10 @@ export function plainText(marked: string): string {
     .replace(/ ?\n[\s]*/g, "\n")
     .trim();
 }
+
+/** "AbstractMany attempts": sources glue the heading of the abstract to its first word. A word that only begins so stays whole. */
+const HEADING =
+  /^(?:(?:Abstract|Summary|ABSTRACT|SUMMARY)\s*\n\s*|Abstract(?=\p{Lu}|\d)|Summary(?=\p{Lu}|\d)|(?:ABSTRACT|SUMMARY)(?=\p{Lu}[\p{Ll}\s]|\d))/u;
+
+/** An abstract as words, without its own heading. */
+export const abstractText = (marked: string): string => plainText(marked).replace(HEADING, "");
