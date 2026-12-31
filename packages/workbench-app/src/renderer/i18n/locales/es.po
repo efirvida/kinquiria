@@ -13084,6 +13084,10 @@ msgstr "Terminó en {time}"
 msgid "Finished."
 msgstr "Terminado."
 
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Finished. What failed is still missing: a service did not answer, or its answer could not be read. Do this again later to try it."
+msgstr "Terminado. Lo que dio error sigue faltando: un servicio no respondió, o su respuesta no se pudo leer. Repítelo más tarde para intentarlo de nuevo."
+
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "First component"

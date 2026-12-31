@@ -323,6 +323,7 @@ export function CompleteLibrary({
     );
   };
 
+  const failures = all.some(({ task }) => (task?.progress?.counts.failed ?? 0) > 0);
   const settings = useRequest("settings.get", { scope: "project" });
   const lead = {
     ready:
@@ -330,7 +331,9 @@ export function CompleteLibrary({
         ? t`This asks for what is missing. It never goes around a paywall or a robot check.`
         : t`New references with a DOI are completed automatically. This asks for what is still missing. It never goes around a paywall or a robot check.`,
     running: t`You can close this. It goes on, and For you shows how far it is.`,
-    done: t`Finished.`,
+    done: failures
+      ? t`Finished. What failed is still missing: a service did not answer, or its answer could not be read. Do this again later to try it.`
+      : t`Finished.`,
     cancelled: t`Stopped. What was found stays; running it again skips it.`,
     offline: undefined,
     "read-only": undefined,

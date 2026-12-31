@@ -13084,6 +13084,10 @@ msgstr ""
 msgid "Finished."
 msgstr ""
 
+#: src/renderer/views/library/CompleteLibrary.tsx
+msgid "Finished. What failed is still missing: a service did not answer, or its answer could not be read. Do this again later to try it."
+msgstr ""
+
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "First component"

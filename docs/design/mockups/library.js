@@ -451,7 +451,7 @@
     const lead = {
       ready: 'New references with a DOI are completed automatically. This asks for what is still missing. It never goes around a paywall or a robot check.',
       running: 'You can close this. It goes on, and <b>For you</b> shows how far it is.', waiting: 'You can close this. It goes on, and <b>For you</b> shows how far it is.',
-      done: 'Finished today at 11:20.', cancelled: 'Stopped. What was found stays; running it again skips it.', offline: ''
+      done: 'Finished. What failed is still missing: a service did not answer, or its answer could not be read. Do this again later to try it.', cancelled: 'Stopped. What was found stays; running it again skips it.', offline: ''
     }[state];
     const d = dialog('fta', {
       title: all ? 'Complete your libraries' : 'Complete this library', icon: 'download', wide: true, note: lead,
