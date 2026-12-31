@@ -7772,7 +7772,7 @@ msgstr "Pedir al agente que lea lo que no ha leído"
 
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "Ask the agent to screen the rest"
-msgstr "Pide al agente que cribe el resto"
+msgstr "Pedir al agente que cribe el resto"
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 msgid "Ask the agent what it shows"
