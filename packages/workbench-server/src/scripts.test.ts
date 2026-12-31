@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -12,8 +12,10 @@ import { createKernelSessions } from "./kernel-sessions.js";
 import type { Kernel, KernelHost, RunHooks } from "./notebook.js";
 import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createScriptPort } from "./notebook-port.js";
+import { pathAfter } from "./path-after.js";
 import { createProjectScanner } from "./project-scan.js";
 import { type MethodName, validateEvent, validateResult } from "./protocol.js";
+import { writeRename } from "./renames.js";
 import { cellsOf, createScriptsService, splitArguments } from "./scripts.js";
 
 const FIT = "analysis/fit.py";
@@ -246,6 +248,38 @@ test("a run leaves its record: its number, what ran, whether it was clean, how i
     assert.equal(record.lockfile, "abcd1234");
     assert.equal(record.wallSeconds, 1.2);
     assert.deepEqual(valid("scripts.runs", await scripts.runs("analysis/other.py")).runs, []);
+  }));
+
+test("a script with another name keeps its arguments, its folder, its console and its runs, also of the one that goes on", () =>
+  withScripts(async ({ dir, scripts, settled, cancel }) => {
+    const now = "analysis/study/fit-sn.py";
+    await mkdir(join(dir, "analysis/data"), { recursive: true });
+    const { console } = scripts.console.create();
+    await scripts.configure({ path: FIT, arguments: "--n 5", folder: "analysis/data", console });
+    await scripts.run({ path: FIT });
+    await settled(console);
+    await writeFile(join(dir, FIT), "WAIT\n");
+    const going = await scripts.run({ path: FIT });
+    assert.ok("runId" in going);
+    await mkdir(join(dir, "analysis/study"));
+    await rename(join(dir, FIT), join(dir, now));
+    writeRename(dir, { at: new Date().toISOString(), from: FIT, to: now });
+    scripts.moved(pathAfter({ from: FIT, to: now }));
+    const { arguments: args, folder, console: its } = await scripts.read(now);
+    assert.deepEqual([args, folder, its], ["--n 5", "analysis/data", console]);
+    assert.equal((await scripts.read(FIT)).arguments, "");
+    cancel(going.runId);
+    for (let tries = 0; (await scripts.runs(now)).runs.length < 2 && tries < 50; tries++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal((await scripts.runs(now)).runs.length, 2);
+    assert.deepEqual((await scripts.runs(FIT)).runs, []);
+    const paths = scripts.console.read(console).entries.map(({ path }) => path);
+    assert.deepEqual([...new Set(paths)], [now]);
+    // Another one that takes the old name has nothing of it.
+    await writeFile(join(dir, FIT), TEXT);
+    await scripts.run({ path: FIT });
+    await settled();
+    assert.equal((await scripts.runs(FIT)).runs.length, 1);
   }));
 
 test("typed code runs in the console and is no script's run", () =>

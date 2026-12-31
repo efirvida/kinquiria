@@ -73,9 +73,12 @@ export function useFileTree() {
   /** The number of the last reading asked for, and of the last one shown of each folder. */
   const asked = useRef(0);
   const shown = useRef(new Map<string, number>());
+  /** The folders that were read once. */
+  const known = useRef(new Set<string>());
 
+  /** `quiet`: nobody asked for it, so what is on the screen stays when it cannot be read. */
   const load = useCallback(
-    (dir: string) => {
+    (dir: string, quiet = false) => {
       const mine = ++asked.current;
       /** Several readings of a folder may be on their way: an older one that comes late does not bring back what is gone. */
       const isLate = () => {
@@ -91,6 +94,7 @@ export function useFileTree() {
         .then(
           (result) => {
             if (isLate()) return;
+            known.current.add(dir);
             setListings((current) => ({ ...current, [dir]: result.entries }));
             setVcs(result.vcs);
             setChanged(result.changed);
@@ -100,10 +104,14 @@ export function useFileTree() {
           },
           (failure: unknown) => {
             if (isLate()) return;
+            const isGone = refusalOf(failure).code === "not_found";
             if (dir === "") {
+              if (quiet) return;
               setError(messageOf(failure));
               return setCode(refusalOf(failure).code);
             }
+            // What was read and does not answer now stays as it was: the root says what is wrong.
+            if (!isGone && known.current.has(dir)) return;
             // The dir is gone: drop it from the view instead of reporting an error nobody asked for.
             setExpanded((current) => new Set([...current].filter((path) => path !== dir)));
           },
@@ -210,5 +218,7 @@ export function useFileTree() {
     reveal,
     /** Read the root and every folder that is open again (Read the folder again). */
     reload: () => void Promise.all(["", ...open.current].map((dir) => load(dir))),
+    /** The same with nobody asking for it: it can fail and nothing changes on the screen. */
+    follow: () => Promise.all(["", ...open.current].map((dir) => load(dir, true))),
   };
 }

@@ -330,7 +330,10 @@ export function createKernelSessions(options: KernelSessionsOptions) {
   }
 
   /** Notebooks have other names now: their kernels, with all they hold, and what runs in them go on. The new names of the ones that have a kernel. */
-  function moved(after: (session: string) => string): string[] {
+  function moved(after: (session: string) => string, to: string): string[] {
+    // Nothing had that name, or it could not be given: what runs under it is of a file that is not there any more.
+    for (const session of [...made.keys()])
+      if (session === to || session.startsWith(`${to}/`)) shutdown(session);
     const named = [...made.keys()].filter((session) => after(session) !== session).map(after);
     kernels?.moved?.(after);
     for (const kept of [made, asks, startedIn]) rekey<unknown>(kept, after);

@@ -20,6 +20,7 @@ import type { Methods } from "./methods.js";
 import { confineToProject, type ProjectPath } from "./project-path.js";
 import { createProjectScanner, defaultFolder, type ProjectScanner } from "./project-scan.js";
 import { decodeText, readBounded } from "./read-text.js";
+import { namesNow } from "./renames.js";
 import { type Discard, discardTo } from "./trash.js";
 
 const MAX_CANVAS_BYTES = 8 * 1024 * 1024;
@@ -179,12 +180,11 @@ export function createMapService(options: MapServiceOptions) {
         );
         const mine =
           dirname(target) === layoutPath(realpathSync(options.projectDir), "keptOutputs");
-        const kept = (mine ? await readJson(record) : undefined)?.source as
-          | { notebook?: unknown }
-          | undefined;
+        const made = mine ? await readJson(record) : undefined;
+        const kept = made?.source as { notebook?: unknown } | undefined;
         const madeIn =
           typeof kept?.notebook === "string" && kept.notebook !== ""
-            ? { madeIn: kept.notebook }
+            ? { madeIn: namesNow(options.projectDir)(kept.notebook, String(made?.createdAt)) }
             : {};
         return IMAGE_EXTENSIONS.has(extension)
           ? { kind: "image", ...madeIn }

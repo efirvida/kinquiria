@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -14,6 +14,7 @@ import { createFigures } from "./figures.js";
 import { figureChoices } from "./kq-references.js";
 import { keepFile, listArtifacts } from "./notebook-notes.js";
 import { validateResult } from "./protocol.js";
+import { writeRename } from "./renames.js";
 
 const CURVE =
   '<svg xmlns="http://www.w3.org/2000/svg" width="100pt" height="50pt" viewBox="0 0 100 50"><script>alert(1)</script><rect width="100" height="50" fill="#0000ff"/><text x="4" y="20" font-size="8">Cycles</text></svg>';
@@ -300,7 +301,7 @@ describe("the words of a figure", () => {
     await mkdir(dirname(runs), { recursive: true });
     await writeFile(
       runs,
-      `not json\n${JSON.stringify({ run: 7, path: "scripts/plot.py", source: contentHash(code) })}\n`,
+      `not json\n${JSON.stringify({ run: 7, path: "scripts/plot.py", at: "2026-12-20T09:00:00.000Z", source: contentHash(code) })}\n`,
     );
     await keepFile(dir, {
       kept: { extension: "svg", mime: "image/svg+xml", kind: "figure", bytes: Buffer.from(CURVE) },
@@ -308,7 +309,14 @@ describe("the words of a figure", () => {
       now: new Date("2026-12-20T10:00:00.000Z"),
     });
     assert.equal((await made.figures.panel({ path: "figures/curve.svg" })).recorded, true);
-    await put("scripts/plot.py", `${code}\nmore`);
+    // With another name it is the same script.
+    await rename(join(dir, "scripts/plot.py"), join(dir, "scripts/curve.py"));
+    const renamed = { from: "scripts/plot.py", to: "scripts/curve.py" };
+    writeRename(dir, { at: "2026-12-21T10:00:00.000Z", ...renamed });
+    assert.equal((await made.figures.panel({ path: "figures/curve.svg" })).recorded, true);
+    const kept = listArtifacts(dir).map(({ source }) => "script" in source && source.script);
+    assert.deepEqual(kept, ["scripts/curve.py"]);
+    await put("scripts/curve.py", `${code}\nmore`);
     assert.equal((await made.figures.panel({ path: "figures/curve.svg" })).recorded, undefined);
   });
 

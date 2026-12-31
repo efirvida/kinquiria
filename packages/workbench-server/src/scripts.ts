@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { appendFile, mkdir } from "node:fs/promises";
 import { dirname, extname, join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { layoutPath } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import { slashed } from "@kinquiria/core/slashes";
@@ -28,6 +29,7 @@ import type { Methods } from "./methods.js";
 import type { RunFile, RunStatus } from "./notebook.js";
 import { defaultFolder, nameFor, type ProjectScanner, skippedPath } from "./project-scan.js";
 import { decodeText } from "./read-text.js";
+import { namesNow } from "./renames.js";
 import { runRecordOf, type StoredRun } from "./run-record.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
 
@@ -121,6 +123,27 @@ export function cellsOf(text: string): NbCell[] {
   }
   flush();
   return cells;
+}
+
+/** The record of the runs of a project's scripts, each under the name that its script has now. */
+export function scriptRunsOf(projectDir: string): ScriptRunRecord[] {
+  let text: string;
+  try {
+    text = readFileSync(layoutPath(projectDir, "scriptRuns"), "utf8");
+  } catch {
+    return [];
+  }
+  const now = namesNow(projectDir);
+  return text.split("\n").flatMap((line) => {
+    try {
+      const record = JSON.parse(line) as ScriptRunRecord;
+      return Number.isInteger(record.run) && typeof record.path === "string"
+        ? [{ ...record, path: now(record.path, record.at) }]
+        : [];
+    } catch {
+      return []; // A line cut short by a crash is not a run.
+    }
+  });
 }
 
 export function createScriptsService(options: ScriptsServiceOptions) {
@@ -252,25 +275,23 @@ export function createScriptsService(options: ScriptsServiceOptions) {
       return read(params.path);
     });
 
+  /** Files have other names now: what is kept for each script goes with it. */
+  function moved(after: (path: string) => string): void {
+    consoles.moved(after);
+    const before = kept();
+    const all = Object.fromEntries(
+      Object.entries(before).map(([path, mine]) => [
+        after(path),
+        typeof mine.folder === "string" ? { ...mine, folder: after(mine.folder) } : mine,
+      ]),
+    );
+    if (!isDeepStrictEqual(before, all)) writeConfiguration(settingsFile, { scripts: all });
+  }
+
   // --- the record of runs
 
   const recordFile = layoutPath(projectDir, "scriptRuns");
-  function records(): ScriptRunRecord[] {
-    let text: string;
-    try {
-      text = readFileSync(recordFile, "utf8");
-    } catch {
-      return [];
-    }
-    return text.split("\n").flatMap((line) => {
-      try {
-        const record = JSON.parse(line) as ScriptRunRecord;
-        return Number.isInteger(record.run) && typeof record.path === "string" ? [record] : [];
-      } catch {
-        return []; // A line cut short by a crash is not a run.
-      }
-    });
-  }
+  const records = (): ScriptRunRecord[] => scriptRunsOf(projectDir);
   // One at a time: a run's number is the one after the last.
   let recording: Promise<unknown> = Promise.resolve();
   function record(entry: Omit<ScriptRunRecord, "run">): Promise<number> {
@@ -441,6 +462,7 @@ export function createScriptsService(options: ScriptsServiceOptions) {
     asNotebook,
     read,
     configure,
+    moved,
     runs,
     lastCleanRun,
     lastFiles,

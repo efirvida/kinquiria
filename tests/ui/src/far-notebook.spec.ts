@@ -17,7 +17,7 @@ test.use({ environments: true, clock: "real" });
 test.skip(!FAR_FOLDERS || !KERNEL, "the stand-in cluster is of Linux, with the server of SFTP and a Python that has ipykernel");
 
 const code = (id: string, source: string) => ({ cell_type: "code", id, metadata: {}, execution_count: null, outputs: [], source: [source] });
-const FORCES = { cells: [code("a", "import os\nx = 21"), code("b", "print(os.path.basename(os.getcwd()), x * 2)")], metadata: { language_info: { name: "python" } }, nbformat: 4, nbformat_minor: 5 };
+const FORCES = { cells: [code("a", "import os\nx = 21"), code("b", "print(os.path.basename(os.getcwd()), x * 2)\nopen('made.csv', 'w').close()")], metadata: { language_info: { name: "python" } }, nbformat: 4, nbformat_minor: 5 };
 
 async function openForces(page: Page, app: LibraryApp, before: string): Promise<string> {
   const there = await study(page, app, before);
@@ -46,6 +46,8 @@ test("a notebook of a folder of there runs from the queue, keeps what it printed
   await expect(cellsOf(page).nth(1).getByText("joint 42")).toBeVisible({ timeout: 30_000 });
   await expect(whereIs(page, "idle")).toBeVisible();
   await expect(dock(page).getByRole("row", { name: /^x int/ })).toBeVisible();
+  // What it wrote is in the list by itself.
+  await expect(farTree(page, "made.csv")).toBeVisible({ timeout: 10_000 });
   // The outputs are in the file of there.
   await expect.poll(() => readFileSync(join(there, "forces.ipynb"), "utf8")).toContain("joint 42");
   // It is still the same session after the window was closed and opened, and after the project was looked at.

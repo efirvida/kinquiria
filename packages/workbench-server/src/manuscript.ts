@@ -93,6 +93,7 @@ import { createManuscriptComments } from "./manuscript-comments.js";
 import { createManuscriptNotes } from "./manuscript-notes.js";
 import { manuscriptOverview } from "./manuscript-overview.js";
 import type { Methods } from "./methods.js";
+import { pathAfter } from "./path-after.js";
 import { createSigner, type Signer } from "./person.js";
 import { confineToProject, type ProjectPath } from "./project-path.js";
 import { createProjectScanner, type ProjectScanner } from "./project-scan.js";
@@ -122,14 +123,6 @@ const paperOf = ({ files, main }: Methods["manuscript.list"]["result"]): string 
   main ?? (files.find((file) => file.document) ?? files[0])?.path;
 
 type Failed = Extract<Methods["manuscript.build"]["result"], { status: "failed" }>;
-
-/** What a path of the project is called after `files.rename` moved a file or a folder. */
-export function pathAfter({ from, to }: Methods["files.rename"]["params"]) {
-  const clean = (path: string) => slashed(normalize(path)).replace(/\/$/, "");
-  const [old, next] = [clean(from), clean(to)];
-  return (path: string): string =>
-    path === old || path.startsWith(`${old}/`) ? next + path.slice(old.length) : path;
-}
 
 export type CitedSource = Pick<
   Methods["library.sources"]["result"]["rows"][number],

@@ -52,6 +52,7 @@ describe("bibtex ingest", () => {
       ["{Hybrid}", "Hybrid"],
       ["``Kleiber's law'' or the `3/4 rule'", "“Kleiber's law” or the ‘3/4 rule’"],
       ["Pages 3--5~kg --- a dogs' tale", "Pages 3–5 kg — a dogs' tale"],
+      ["See http://x.edu/~ana/a--b.pdf --- it", "See http://x.edu/~ana/a--b.pdf — it"],
     ]) {
       const raw = `@article{k, title = {${encoded}}, journal = {${encoded}}, publisher = {${encoded}}}`;
       const result = ingestBibtex(raw);

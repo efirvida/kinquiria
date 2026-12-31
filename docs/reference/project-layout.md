@@ -46,6 +46,7 @@ layoutRelative("proposals", "decisions");   // project-relative: .kinquiria/prop
 | `settings` | `.kinquiria/settings.json` | Settings of this project. |
 | `notebookPermissions` | `.kinquiria/notebook-permissions.json` | What the person allowed the agent to do without asking (ADR-0052). |
 | `scriptRuns` | `.kinquiria/script-runs.jsonl` | One line per run of a script (ADR-0073). |
+| `renames` | `.kinquiria/renames.jsonl` | One line per change of a name: what was written down of a file with its old name is followed to the new one. |
 | `endedWork` | `.kinquiria/ended-work.json` | What ended lately (a task, a session of the agent, a review), for *For you*. |
 | `scriptSettings` | `.kinquiria/scripts.json` | Arguments and working folder kept for each script. |
 | `environment` | `.kinquiria/environment.json` | Which Python environment the project uses. |

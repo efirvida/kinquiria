@@ -5,8 +5,11 @@ import type { DocumentStore } from "../files/documents";
 import { follow } from "../files/newEntry";
 import { type NotebookSession, useNotebooks } from "../notebook/useNotebookSession";
 import { type ScriptSession, useScripts } from "../scripts/useScripts";
-import { type DocumentKind, kindOf } from "./kinds";
+import { type DocumentKind, isNotebook, isScript, kindOf } from "./kinds";
 import { inOrder, neighbour, readTabs, restorable, TABS } from "./tabs";
+
+const isSameKind = (one: string, other: string): boolean =>
+  isScript(one) === isScript(other) && isNotebook(one) === isNotebook(other);
 
 /** The Analysis place: its scripts and its notebooks, and the tabs both are in. */
 export interface AnalysisSession {
@@ -90,12 +93,15 @@ export function useAnalysis(
         paths: () => [],
         moved(from, to) {
           const after = (path: string) => follow(path, from, to);
+          // With another ending it is not what was open here: its tab goes, and Files has it.
+          for (const path of now.current.tabs)
+            if (after(path) !== path && !isSameKind(path, after(path))) close(path);
           moveRuns(after);
           moveNotebooks(after);
           setOrder((order) => order.map(after));
         },
       }),
-    [documents, moveNotebooks, moveRuns],
+    [documents, moveNotebooks, moveRuns, close],
   );
 
   // The first time the place is shown: the tabs the person had open come back, the shown one last so that it is shown; a project never

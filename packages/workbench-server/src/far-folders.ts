@@ -64,6 +64,12 @@ const GIVES_BACK_EVERY_MS = 60_000;
 const isMissing = (error: unknown): boolean =>
   error instanceof PlaceError && error.problem === "not_found";
 
+/** A folder as it is written: where the person begins there is `~`, as in a terminal. */
+const writtenFolder = (path: string): string => {
+  const wanted = path.trim().replace(/^~(\/|$)/, "");
+  return wanted.replace(/(?<=[^/\\:])[/\\]+$/, "");
+};
+
 /** Makes a folder there, with those above it that are missing. */
 async function makeWhole(files: PlaceFiles, path: string): Promise<void> {
   try {
@@ -271,7 +277,7 @@ export function createFarFolders(options: FarFoldersOptions) {
     path,
   }: Methods["folders.add"]["params"]): Promise<Methods["folders.add"]["result"]> =>
     on(computer, async (files) => {
-      const whole = await files.real(path.trim());
+      const whole = await files.real(writtenFolder(path));
       if ((await files.stat(whole)).kind !== "folder")
         throw refusal("rejected", "That is a file: choose the folder it is in.");
       const now = list();
@@ -325,8 +331,7 @@ export function createFarFolders(options: FarFoldersOptions) {
       make = false,
     }: Methods["folders.look"]["params"]): Promise<Methods["folders.look"]["result"]> =>
       on(computer, async (files) => {
-        // Where the person begins there is written `~`, as in a terminal.
-        const wanted = path.trim().replace(/^~(\/|$)/, "");
+        const wanted = writtenFolder(path);
         const read = async () => {
           const here = await files.real(wanted);
           return { here, entries: await files.list(here) };

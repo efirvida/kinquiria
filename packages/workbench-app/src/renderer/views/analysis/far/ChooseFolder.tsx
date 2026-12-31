@@ -92,7 +92,8 @@ export function ChooseFolder({
   /** The answer of a question that was left is not of what is looked at now. */
   const asked = useRef(0);
   const show = useCallback(
-    async (of: string, folder: string, make = false) => {
+    /** Looks at a folder, and gives its whole path when it is there. */
+    async (of: string, folder: string, make = false): Promise<string | undefined> => {
       asked.current += 1;
       const mine = asked.current;
       setAsking(true);
@@ -103,18 +104,20 @@ export function ChooseFolder({
           path: folder,
           ...(make ? { make } : {}),
         });
-        if (mine !== asked.current) return;
+        if (mine !== asked.current) return undefined;
         setLook(found);
         setPath(found.path);
         // What was pressed may not be there any more.
         field.current?.focus();
+        return found.path;
       } catch (error) {
-        if (mine !== asked.current) return;
+        if (mine !== asked.current) return undefined;
         setLook(undefined);
         setRefused({
           text: messageOf(error),
           missing: refusalOf(error).code === "not_found",
         });
+        return undefined;
       } finally {
         if (mine === asked.current) setAsking(false);
       }
@@ -177,9 +180,11 @@ export function ChooseFolder({
       }}
       onGo={async () => {
         if (isMachine) return getMachine();
-        // It did not answer: it is asked again.
-        if (refused !== undefined) return show(computer, path);
-        const { folder } = await bridge.request("folders.add", { computer, path });
+        // It did not answer: it is asked again. What is written and was not looked at is, so that one that is not there can be made.
+        if (refused !== undefined) return void (await show(computer, path));
+        const there = written ? await show(computer, path) : path;
+        if (there === undefined) return;
+        const { folder } = await bridge.request("folders.add", { computer, path: there });
         onClose(folder.id);
       }}
     >

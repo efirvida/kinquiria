@@ -26,6 +26,7 @@ import type { DataRead } from "./data-read.js";
 import { refusal } from "./errors.js";
 import type { NbCell, NbOutput } from "./ipynb.js";
 import { sourceText } from "./ipynb.js";
+import { namesNow } from "./renames.js";
 
 export const joined = (value: unknown): string | undefined =>
   typeof value === "string"
@@ -199,6 +200,16 @@ export interface ArtifactRecord {
   readonly data?: readonly DataRead[];
 }
 
+/** What made it, under the name that it has now. */
+const sourceNow = (source: Provenance, now: (path: string) => string): Provenance =>
+  "there" in source
+    ? source
+    : "notebook" in source
+      ? { ...source, notebook: now(source.notebook) }
+      : "script" in source && source.script !== undefined
+        ? { ...source, script: now(source.script) }
+        : source;
+
 /** The project's kept artifacts, as their sidecars say, in name order. */
 export function listArtifacts(projectDir: string): ArtifactRecord[] {
   const dir = layoutPath(projectDir, "keptOutputRecords");
@@ -208,6 +219,7 @@ export function listArtifacts(projectDir: string): ArtifactRecord[] {
   } catch {
     return [];
   }
+  const now = namesNow(projectDir);
   const records: ArtifactRecord[] = [];
   for (const name of names.sort()) {
     try {
@@ -220,7 +232,10 @@ export function listArtifacts(projectDir: string): ArtifactRecord[] {
         record.file !== ".." &&
         typeof record.hash === "string"
       )
-        records.push(record);
+        records.push({
+          ...record,
+          source: sourceNow(record.source, (path) => now(path, record.createdAt)),
+        });
     } catch {
       /* a damaged sidecar is not an artifact */
     }

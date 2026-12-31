@@ -137,7 +137,7 @@ function Page({
   const [focusTo, setFocusTo] = useState<{ path: string }>();
   const closeAsk = useCloseAsk();
   const runs = useFarRuns(folder.id);
-  useFollowed(folder.id, runs.runs, tree.reload);
+  useFollowed(project, folder.id, runs.runs, tree.follow);
   const { batches, help } = useBatchHelp(folder, modules, onModules);
   const [runsWith, setRunsWith] = useState(false);
   const [refused, setRefused] = useState<string>();

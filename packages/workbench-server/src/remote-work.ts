@@ -141,7 +141,7 @@ export function createRemoteWork({
     now,
   });
 
-  const farFolders = guarded(everyFolder, ["add", "write", "create"], mayGo);
+  const farFolders = guarded(everyFolder, ["add", "write", "create", "mkdir"], mayGo);
 
   const farViews = createFarViews({
     dir: join(layoutPath(projectDir, "jobs"), "seen"),
@@ -224,7 +224,10 @@ export function createRemoteWork({
       ...farFolders.list(),
       ...(stays() ? { stays: true as const } : {}),
     }),
-    "folders.look": (params) => farFolders.look(params),
+    "folders.look": async (params) => {
+      if (params.make) mayGo();
+      return farFolders.look(params);
+    },
     "folders.add": (params) => farFolders.add(params),
     "folders.modules": (params) => farFolders.modules(params),
     "folders.words": (params) => farFolders.words(params),

@@ -229,9 +229,9 @@ export function createFarRuns(options: FarRunsOptions) {
     const active = activeIn(computer);
     if (over.signal.aborted || active.length === 0 || !options.has(computer)) return;
     const often = active.some(({ keep }) => keep !== undefined) && !silent.has(computer);
-    const isNew = active.some(
-      ({ run }) => options.now().getTime() - Date.parse(run.at) < NEW_FOR_MS,
-    );
+    const isNew =
+      !silent.has(computer) &&
+      active.some(({ run }) => options.now().getTime() - Date.parse(run.at) < NEW_FOR_MS);
     const queue = options.queueEveryMs ?? (isNew ? NEW_EVERY_MS : QUEUE_EVERY_MS);
     const timer = setTimeout(
       () => void ask(computer),

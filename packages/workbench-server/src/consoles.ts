@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { placeOutput } from "@kinquiria/formats";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import type { NbOutput } from "./ipynb.js";
-import { type KernelSessions, NO_KERNEL_REASON } from "./kernel-sessions.js";
+import { type KernelSessions, NO_KERNEL_REASON, rekey } from "./kernel-sessions.js";
 import type { Methods } from "./methods.js";
 import type { RunReport, RunStatus } from "./notebook.js";
 import { keepable } from "./notebook-notes.js";
@@ -82,6 +82,8 @@ export function createConsoles(options: ConsolesOptions) {
   const consoles = new Map<string, Console>([["1", { entries: [], used: false }]]);
   /** The console each script runs in; the first one unless the person gave it another. */
   const chosen = new Map<string, string>();
+  /** What goes on holds its own entry. */
+  const going = new Map<string, (after: (path: string) => string) => void>();
   const at = (id: string): Console => {
     const found = consoles.get(id);
     if (found === undefined) throw refusal("not_found", "no such console");
@@ -143,6 +145,9 @@ export function createConsoles(options: ConsolesOptions) {
       put(entry);
       if (tell) options.entry({ ...entry });
     };
+    going.set(id, (after) => {
+      if (entry.path !== undefined) entry = { ...entry, path: after(entry.path) };
+    });
     const runId = sessions.start(
       session(work.console),
       work.source,
@@ -161,6 +166,7 @@ export function createConsoles(options: ConsolesOptions) {
         },
         inputRequested: (prompt, password) => update({ question: { prompt, password } }),
         done(status, report) {
+          going.delete(id);
           const { runId: _run, question: _asked, ...rest } = entry;
           entry = {
             ...rest,
@@ -232,6 +238,18 @@ export function createConsoles(options: ConsolesOptions) {
     choose(path: string, id: string): void {
       at(id);
       chosen.set(path, id);
+    },
+    /** Files have other names now: each script stays in its console, with what it left there. */
+    moved(after: (path: string) => string): void {
+      rekey(chosen, after);
+      for (const move of going.values()) move(after);
+      for (const console of consoles.values())
+        console.entries = console.entries.map((entry) => {
+          if (entry.path === undefined || after(entry.path) === entry.path) return entry;
+          const now = { ...entry, path: after(entry.path) };
+          options.entry({ ...now });
+          return now;
+        });
     },
     entry: (id: string, entry: string) => at(id).entries.find((other) => other.id === entry),
     info: (id: string) => sessions.info(session(id)),

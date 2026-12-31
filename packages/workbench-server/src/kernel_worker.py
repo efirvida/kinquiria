@@ -144,7 +144,8 @@ def describe_value(value):
     try:
         if type(value).__module__ == "numpy" and shape == () and hasattr(value, "item"):
             # One number of numpy writes itself as np.float64(0.71), and the number does not fit in the list.
-            return kind, clip(repr(value.item())), sys.getsizeof(value)
+            written = str(value) if getattr(getattr(value, "dtype", None), "kind", "f") in "biufcmM" else repr(value.item())
+            return kind, clip(written), sys.getsizeof(value)
         if isinstance(value, (bool, int, float, complex, str, bytes, type(None))):
             return kind, clip(repr(value)), sys.getsizeof(value)
         if shape is not None and hasattr(value, "dtype"):

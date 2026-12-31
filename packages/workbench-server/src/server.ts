@@ -107,7 +107,7 @@ import { createLibraryService } from "./library-service.js";
 import { createLooking } from "./looking.js";
 import { createLtexChecker } from "./ltex-checker.js";
 import { DEFAULT_LANGUAGE, isLtexLanguage } from "./ltex-languages.js";
-import { createManuscriptService, pathAfter } from "./manuscript.js";
+import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
 import { createMapSuggestions } from "./map-suggestions.js";
 import { createMemoryService } from "./memory.js";
@@ -133,6 +133,7 @@ import { openDoor, type Serve } from "./outside-door.js";
 import { keptAt, newerResult, notebookOf, oldData, ownResult } from "./own-results.js";
 import { ownValue, saidOf } from "./own-values.js";
 import { createPackageSuggestions } from "./package-suggestions.js";
+import { pathAfter } from "./path-after.js";
 import { createPeopleService } from "./people.js";
 import { createSigner } from "./person.js";
 import { createPictureAsk } from "./picture-ask.js";
@@ -161,6 +162,7 @@ import {
 } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
 import { createRemoteWork } from "./remote-work.js";
+import { writeRename } from "./renames.js";
 import { resultCard } from "./result-card.js";
 import { createResultsCheck } from "./results-check.js";
 import type { ResultsCheck } from "./results-check-methods.js";
@@ -2079,7 +2081,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     "files.mkdir": (params) => documents.mkdir(params),
     "files.rename": async (params) => {
       const renamed = await documents.rename(params);
-      for (const path of sessions.moved(pathAfter(params))) kernelChanged(path);
+      writeRename(options.projectDir, {
+        at: (options.now?.() ?? new Date()).toISOString(),
+        ...params,
+      });
+      for (const path of sessions.moved(pathAfter(params), params.to)) kernelChanged(path);
+      scripts.moved(pathAfter(params));
       await manuscript.moved(params);
       await submission.moved(pathAfter(params));
       equationTies.moved(pathAfter(params));

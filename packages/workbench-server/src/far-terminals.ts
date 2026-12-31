@@ -21,7 +21,7 @@ export interface FarTerminalsOptions {
     readonly terminals: PlaceTerminal | undefined;
     readonly before: string;
   };
-  readonly said: (event: { terminal: string; text: string }) => void;
+  readonly said: (event: { terminal: string; folder: string; text: string }) => void;
   readonly ended: (event: { terminal: string }) => void;
 }
 
@@ -53,7 +53,7 @@ export function createFarTerminals(options: FarTerminalsOptions) {
     delete kept.timer;
     const text = kept.waits;
     kept.waits = "";
-    if (text !== "") options.said({ terminal: kept.id, text });
+    if (text !== "") options.said({ terminal: kept.id, folder: kept.folder, text });
     if (!kept.stopped) return;
     kept.stopped = false;
     void kept.opened.then((terminal) => terminal.resume()).catch(() => undefined);

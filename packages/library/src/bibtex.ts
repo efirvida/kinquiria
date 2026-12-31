@@ -275,6 +275,12 @@ function textField(fields: ReadonlyMap<string, string>, name: string): string | 
 /** The quotes, the dashes and the spaces that TeX writes with other signs, as they are printed. */
 const printed = (text: string): string =>
   text
+    // An address is as it is written.
+    .split(/(\\(?:url|href)\{[^}]*\}|https?:\/\/[^\s{}]+)/)
+    .map((part, at) => (at % 2 === 1 ? part : inPrint(part)))
+    .join("");
+const inPrint = (text: string): string =>
+  text
     .replace(/``/g, "“")
     .replace(/''/g, "”")
     .replace(/(?<!\\)`([^`]*?)'(?![\p{L}\p{N}])/gu, "‘$1’")

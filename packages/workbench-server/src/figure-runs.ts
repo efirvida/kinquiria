@@ -11,7 +11,7 @@ import { type NbOutput, parseNotebook, sourceText } from "./ipynb.js";
 import { type ArtifactRecord, keepable, listArtifacts } from "./notebook-notes.js";
 import { madeIn } from "./own-results.js";
 import { confineToProject } from "./project-path.js";
-import type { ScriptRunRecord } from "./scripts.js";
+import { scriptRunsOf } from "./scripts.js";
 
 /** The most that is told of the code of a panel, and of what it printed. */
 const MOST = { code: 16_000, output: 8_000 } as const;
@@ -58,17 +58,7 @@ async function scriptRun(
   { script, run }: { readonly script?: string; readonly run?: number },
 ): Promise<Omit<PanelRun, "from"> | undefined> {
   if (script === undefined || run === undefined) return undefined;
-  const record = (await readFile(layoutPath(projectDir, "scriptRuns"), "utf8"))
-    .split("\n")
-    .flatMap((line) => {
-      try {
-        const one = JSON.parse(line) as ScriptRunRecord;
-        return one.run === run && one.path === script ? [one] : [];
-      } catch {
-        return [];
-      }
-    })
-    .at(-1);
+  const record = scriptRunsOf(projectDir).findLast((one) => one.run === run && one.path === script);
   if (record === undefined) return undefined;
   const { target } = confineToProject(projectDir, script, "visible");
   const bytes = await readFile(target);

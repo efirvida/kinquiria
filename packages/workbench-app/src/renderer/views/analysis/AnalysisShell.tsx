@@ -21,7 +21,7 @@ import { FarFolder } from "./far/FarFolder";
 import { PlaceButton, usePlaceAsks } from "./far/PlaceButton";
 import type { FarFolders } from "./far/useFarFolders";
 import { KeptResults } from "./KeptResults";
-import { kindOf } from "./kinds";
+import { kindOf, withKindOf } from "./kinds";
 import { OpenTabs } from "./OpenTabs";
 import { SidePanel } from "./SidePanel";
 import type { AnalysisSession } from "./useAnalysis";
@@ -97,7 +97,7 @@ function ProjectAnalysis({
     [bridge, reloadScripts, reloadNotebooks, open],
   );
   const rename = async (path: string, name: string) => {
-    const checked = checkRename(name, { path });
+    const checked = checkRename(withKindOf(path, name.trim()), { path });
     if ("error" in checked) return checked;
     if ("unchanged" in checked) return { path };
     try {

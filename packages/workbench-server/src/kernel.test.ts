@@ -173,7 +173,7 @@ describe("python kernel", { skip: availability.ok ? false : availability.reason 
     const kernel = make({ cwd: dir });
     await collect(
       kernel,
-      "class float64(float):\n    shape = ()\n    def item(self): return float(self)\n    def __repr__(self): return f'np.float64({float(self)})'\nfloat64.__module__ = 'numpy'\nb = float64(0.71)",
+      "class float64(float):\n    shape = ()\n    def item(self): return float(self)\n    def __str__(self): return float.__repr__(self)\n    def __repr__(self): return f'np.float64({float(self)})'\nfloat64.__module__ = 'numpy'\nb = float64(0.71)",
     );
     const b = (await kernel.variables?.())?.variables.find(({ name }) => name === "b");
     assert.deepEqual([b?.type, b?.summary], ["float64", "0.71"]);
@@ -696,7 +696,7 @@ describe("python kernel host", { skip: availability.ok ? false : availability.re
       });
       await ran;
       const after = (path: string) => (path === "analysis/a.ipynb" ? "analysis/fit.ipynb" : path);
-      assert.deepEqual(sessions.moved(after), ["analysis/fit.ipynb"]);
+      assert.deepEqual(sessions.moved(after, "analysis/fit.ipynb"), ["analysis/fit.ipynb"]);
       const names = (await sessions.variables("analysis/fit.ipynb")).variables.map((v) => v.name);
       assert.deepEqual(names, ["keep", "more"]);
       assert.equal((await sessions.variables("analysis/a.ipynb")).running, false);

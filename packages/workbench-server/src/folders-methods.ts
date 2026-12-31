@@ -359,6 +359,6 @@ export const FOLDERS_EVENTS = {
   /** How much of a file that is being opened is here. */
   "folders.reading": object({ id: nonEmpty(), path: nonEmpty(), bytes: int(), of: int() }),
   /** A terminal printed this. */
-  "folders.said": object({ terminal: nonEmpty(), text: str() }),
+  "folders.said": object({ terminal: nonEmpty(), folder: nonEmpty(), text: str() }),
   "folders.hungup": object({ terminal: nonEmpty() }),
 } as const;
