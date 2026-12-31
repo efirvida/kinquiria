@@ -115,6 +115,60 @@ describe("a picture as a panel", () => {
     assert.deepEqual([shown.width, shown.height], [80, 1600]);
   });
 
+  it("puts a photograph that the camera turned as it is seen, with the dots of the file", async () => {
+    // Stored 40 by 20, red at the left and blue at the right; seen 20 by 40, red at the top.
+    const half = (colour: string) => dots(20, 20, colour).png().toBuffer();
+    const stored = await dots(40, 20)
+      .composite([
+        { input: await half("#ff0000"), left: 0, top: 0 },
+        { input: await half("#0000ff"), left: 20, top: 0 },
+      ])
+      .withMetadata({ orientation: 6 })
+      .jpeg({ quality: 100, chromaSubsampling: "4:4:4" })
+      .toBuffer();
+    await put("figures/turned.jpg", stored);
+    const colourAt = async (png: Buffer, across: number, down: number) => {
+      const picture = sharp(png);
+      const { width = 0, height = 0 } = await picture.metadata();
+      const { data } = await picture
+        .extract({
+          left: Math.floor(width * across),
+          top: Math.floor(height * down),
+          width: 1,
+          height: 1,
+        })
+        .removeAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      const [red = 0, , blue = 0] = data;
+      return red > 200 && blue < 60 ? "red" : blue > 200 && red < 60 ? "blue" : "other";
+    };
+    const shown = await made.figures.panel({ path: "figures/turned.jpg" });
+    assert.deepEqual([shown.width, shown.height], [20, 40]);
+    const look = Buffer.from(shown.url.split(",")[1] ?? "", "base64");
+    assert.deepEqual(
+      [await colourAt(look, 0.5, 0.2), await colourAt(look, 0.5, 0.8)],
+      ["red", "blue"],
+      "what is shown",
+    );
+
+    const { path } = await made.figures.create({ name: "photo", pictures: ["figures/turned.jpg"] });
+    const out = await made.figures.make({ path });
+    const svg = await readFile(join(dir, out.svg), "utf8");
+    // The dots are those of the file: not made again, and no longer saying that they are to be turned.
+    const inside = Buffer.from(/data:image\/jpeg;base64,([^"]+)/.exec(svg)?.[1] ?? "", "base64");
+    assert.equal(inside.length, stored.length);
+    assert.equal((await sharp(inside).metadata()).orientation, 1);
+    const png = await readFile(join(dir, out.png));
+    const { width = 0, height = 0 } = await sharp(png).metadata();
+    assert.ok(height > width, "it stands");
+    assert.deepEqual(
+      [await colourAt(png, 0.5, 0.2), await colourAt(png, 0.5, 0.8)],
+      ["red", "blue"],
+      "what is written",
+    );
+  });
+
   it("says in words why something cannot be one", async () => {
     await put("figures/paper.pdf", "%PDF-1.4");
     await put("figures/lie.png", CURVE);

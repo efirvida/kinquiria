@@ -14,11 +14,10 @@ import {
 } from "@kinquiria/formats";
 import { refusal } from "./errors.js";
 import { errno } from "./file-io.js";
+import { convertSvg } from "./kq-svg.js";
+import { asStored, pictureHeader } from "./picture-header.js";
 import { confineToProject } from "./project-path.js";
 import { type SvgPart, svgPart, xmlText, xmlValue } from "./svg-part.js";
-
-/** What reads and writes pictures, loaded with the first one. */
-const sharp = async () => (await import("sharp")).default;
 
 /** The most a picture may be, and all of a figure: they are in memory together, and in the SVG as text. */
 const MAX_PICTURE_BYTES = 32 * 1024 * 1024;
@@ -31,9 +30,9 @@ export interface Panel extends PanelPicture {
   readonly hash: string;
   readonly bytes: Buffer;
   readonly drawing: SvgPart | undefined;
-  /** Of a picture of dots: its media type, and whether it is stored turned. */
+  /** Of a picture of dots: its media type, and how it is stored for the way it is seen, as EXIF numbers it (1: as it is seen). */
   readonly mime: "image/png" | "image/jpeg";
-  readonly turned: boolean;
+  readonly orientation: number;
 }
 
 const dataUrl = (mime: string, bytes: Buffer | string): string =>
@@ -76,21 +75,18 @@ export async function readPanel(projectDir: string, path: string, prefix = "p-")
       height,
       kind: "svg",
       mime: "image/png",
-      turned: false,
+      orientation: 1,
       ...(text && { text }),
     };
   }
-  const read = await (await sharp())(bytes, { limitInputPixels: MAX_PICTURE_PIXELS })
-    .metadata()
-    .catch(() => undefined);
   // What the bytes are, whatever the name says: a drawing with the name of a picture of dots was not made safe.
-  if (read === undefined || (read.format !== "png" && read.format !== "jpeg"))
-    throw refusal("rejected", "The picture cannot be read.");
+  const read = pictureHeader(bytes);
+  if (read === undefined) throw refusal("rejected", "The picture cannot be read.");
   if (read.width * read.height > MAX_PICTURE_PIXELS)
     throw refusal("rejected", "The picture has more than {most} million pixels.", {
       most: MAX_PICTURE_PIXELS / 1_000_000,
     });
-  const orientation = read.orientation ?? 1;
+  const { orientation } = read;
   const [width, height] = orientation >= 5 ? [read.height, read.width] : [read.width, read.height];
   return {
     hash,
@@ -100,12 +96,52 @@ export async function readPanel(projectDir: string, path: string, prefix = "p-")
     height,
     kind: "raster",
     mime: read.format === "png" ? "image/png" : "image/jpeg",
-    turned: orientation > 1,
+    orientation,
   };
 }
 
 const XMLNS =
   'xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"' as const;
+
+const n = (value: number): string => String(Number(value.toFixed(4)));
+
+/**
+ * Where a dot of a stored picture goes in the picture as it is seen, both one by one, for each way a camera stores it (EXIF 1 to
+ * 8): the six numbers of a `matrix()`.
+ */
+const SEEN = [
+  [1, 0, 0, 1, 0, 0],
+  [-1, 0, 0, 1, 1, 0],
+  [-1, 0, 0, -1, 1, 1],
+  [1, 0, 0, -1, 0, 1],
+  [0, 1, 1, 0, 0, 0],
+  [0, 1, -1, 0, 1, 0],
+  [0, -1, -1, 0, 1, 1],
+  [0, -1, 1, 0, 0, 1],
+] as const;
+
+/**
+ * The dots of a panel in their place, as they are seen. They are the bytes of the file, not made again: a picture that the camera
+ * stored turned is turned by where it is put, and no longer says by itself that it is to be turned, so that a program which
+ * obeys the camera and one which does not show the same.
+ */
+function dotsIn(panel: Panel, x: number, y: number, width: number, height: number): string {
+  const { orientation, mime } = panel;
+  if (orientation === 1)
+    return `<image x="${n(x)}" y="${n(y)}" width="${n(width)}" height="${n(height)}" preserveAspectRatio="none" xlink:href="${dataUrl(mime, panel.bytes)}"/>`;
+  const [a, b, c, d, e, f] = SEEN[orientation - 1] ?? SEEN[0];
+  // As it is stored, a picture that lies on its side is as wide as it is seen high.
+  const [wide, high] = orientation >= 5 ? [panel.height, panel.width] : [panel.width, panel.height];
+  const matrix = [
+    (a * width) / wide,
+    (b * height) / wide,
+    (c * width) / high,
+    (d * height) / high,
+    e * width + x,
+    f * height + y,
+  ];
+  return `<image width="${wide}" height="${high}" preserveAspectRatio="none" transform="matrix(${matrix.map((one) => String(Number(one.toFixed(8)))).join(" ")})" xlink:href="${dataUrl(mime, asStored(panel.bytes))}"/>`;
+}
 
 /** What a panel looks like in the figure, to be shown: a drawing as it was made safe, dots no larger than a screen needs. */
 export async function lookOf(panel: Panel): Promise<string> {
@@ -114,30 +150,24 @@ export async function lookOf(panel: Panel): Promise<string> {
       "image/svg+xml",
       `<svg ${XMLNS} width="${panel.width}" height="${panel.height}" viewBox="${panel.drawing.viewBox.join(" ")}">${panel.drawing.inside}</svg>`,
     );
-  if (!panel.turned && Math.max(panel.width, panel.height) <= LOOK_SIDE)
-    return dataUrl(panel.mime, panel.bytes);
-  const small = (await sharp())(panel.bytes, { limitInputPixels: MAX_PICTURE_PIXELS })
-    .rotate()
-    .resize(LOOK_SIDE, LOOK_SIDE, { fit: "inside", withoutEnlargement: true });
-  return dataUrl(
-    panel.mime,
-    await (panel.mime === "image/png" ? small.png() : small.jpeg({ quality: 88 })).toBuffer(),
+  const longest = Math.max(panel.width, panel.height);
+  if (panel.orientation === 1 && longest <= LOOK_SIDE) return dataUrl(panel.mime, panel.bytes);
+  // Made again smaller, or as it is seen, by what draws every figure: in a process of its own, which can fail alone.
+  const scale = Math.min(1, LOOK_SIDE / longest);
+  const [width, height] = [panel.width, panel.height].map((side) =>
+    Math.max(1, Math.round(side * scale)),
+  ) as [number, number];
+  const made = await convertSvg(
+    Buffer.from(
+      `<svg ${XMLNS} width="${width}" height="${height}">${dotsIn(panel, 0, 0, width, height)}</svg>`,
+      "utf8",
+    ),
+    { ppi: 72 },
   );
+  if (!made.ok) throw refusal("rejected", "The picture cannot be read.");
+  return dataUrl("image/png", made.png);
 }
 
-/** The dots of a panel as they are, or turned as the camera says they are seen. */
-const dotsOf = async ({ bytes, mime, turned }: Panel): Promise<string> =>
-  dataUrl(
-    mime,
-    turned
-      ? await (await sharp())(bytes, { limitInputPixels: MAX_PICTURE_PIXELS })
-          .rotate()
-          .jpeg({ quality: 95, chromaSubsampling: "4:4:4" })
-          .toBuffer()
-      : bytes,
-  );
-
-const n = (value: number): string => String(Number(value.toFixed(4)));
 /** Where the line of a letter is under its top, for each unit of its size: as a page puts it with no room between lines. */
 const BASELINE = 0.8465;
 
@@ -150,19 +180,16 @@ export async function drawFigure(
   // Each place takes its own: the same picture can be there twice.
   const layout = layoutFigure(figure, () => panels[at++]);
   const size = mmOfPoints(figure.letters.size);
-  const drawn = await Promise.all(
-    layout.panels.map(async ({ x, y, width, height, letter, letterY }, index) => {
-      const panel = panels[index] as Panel;
-      const box = `x="${n(x)}" y="${n(y)}" width="${n(width)}" height="${n(height)}"`;
-      const picture =
-        panel.drawing === undefined
-          ? `<image ${box} preserveAspectRatio="none" xlink:href="${await dotsOf(panel)}"/>`
-          : `<svg ${box} viewBox="${panel.drawing.viewBox.join(" ")}">${panel.drawing.inside}</svg>`;
-      return letter === ""
-        ? picture
-        : `${picture}<text x="${n(x)}" y="${n(letterY + size * BASELINE)}" font-family="Arial, Helvetica, sans-serif" font-size="${n(size)}" font-weight="700" fill="#000">${xmlText(letter)}</text>`;
-    }),
-  );
+  const drawn = layout.panels.map(({ x, y, width, height, letter, letterY }, index) => {
+    const panel = panels[index] as Panel;
+    const picture =
+      panel.drawing === undefined
+        ? dotsIn(panel, x, y, width, height)
+        : `<svg x="${n(x)}" y="${n(y)}" width="${n(width)}" height="${n(height)}" viewBox="${panel.drawing.viewBox.join(" ")}">${panel.drawing.inside}</svg>`;
+    return letter === ""
+      ? picture
+      : `${picture}<text x="${n(x)}" y="${n(letterY + size * BASELINE)}" font-family="Arial, Helvetica, sans-serif" font-size="${n(size)}" font-weight="700" fill="#000">${xmlText(letter)}</text>`;
+  });
   const [wide, high] = [n(layout.width), n(layout.height)];
   const alt = figure.alt.trim();
   return {

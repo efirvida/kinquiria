@@ -13,6 +13,7 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
 - Known limit, on Windows only: started by another program (`kinquiria mcp <folder>`), the application writes one empty
   line before the protocol. A program that reads strictly may complain of it (#213).
 - The notes of each version say why Windows and macOS warn about a program that is not signed, and what to do.
+- A PNG or a photograph can be a panel of a figure of several panels: on Linux, choosing one closed the project.
 
 ## [0.1.0] - 2026-12-31
 

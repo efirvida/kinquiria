@@ -273,3 +273,13 @@ Open question 4 is answered in a third way: the application reads what the page 
 3. **Letters.** On Linux the families `sans-serif`, `serif` and `monospace` are those that the system says (`fc-match`), as in any other program.
 4. The sidecar of a figure says `resvg` and its version. A PNG made before is made again the next time the manuscript is compiled.
 5. **A test asks it of Electron itself** (`tests/ui/src/draws-figure.ts`), in the built application and in the package of each system. What starts a process or loads a built library is tried there, not only in Node.
+
+## Second amendment of 2026-12-31 — `sharp` reads no picture in the application
+
+The first amendment said that `sharp` goes on reading PNG and JPEG, "which work". They do not, in the desktop application on Linux: asked what a PNG is (`metadata()`), or to turn a photograph (`rotate()`), it ends its process, also in a process of its own started with `ELECTRON_RUN_AS_NODE`. Adding a PNG as a panel of a figure closed the server of the project.
+
+1. **The server loads no library of pictures.** What a PNG or a JPEG is, its size and how the camera turned it are read from its first bytes (`picture-header.ts`).
+2. **A picture is never made again to be turned.** A photograph that the camera stored turned goes into the figure with the bytes of its file, put in its place by a `transform`; the word of the camera is taken out of those bytes (`asStored`), so that a program which obeys it and one which does not show the same.
+3. **What is shown smaller or turned on screen is made by resvg**, in the process that draws every figure. It is a PNG, also of a JPEG.
+4. `sharp` stays in the tests, which run in Node. It is still a dependency of the server; taking it out of the package (and its entry of [ADR-0069](0069-licences-of-shipped-dependencies.md)) is left for the owner.
+5. The test of Electron (`tests/ui/src/draws-figure.ts`) adds a PNG, a PNG that is shown smaller and a turned photograph.
