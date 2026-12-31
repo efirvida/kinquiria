@@ -161,7 +161,11 @@ test("Bibliometrics: the totals, the charts and what is missing", async ({ page,
   await expect(kpi("Venues")).toHaveText(String(new Set(works.flatMap((work) => work.venues)).size));
 
   const bars = await page.locator("#production-chart g > title").allTextContents();
-  expect(bars.sort()).toEqual([...tally(works, year)].map(([name, count]) => `${name}: ${count} ${count === 1 ? "work" : "works"}`).sort());
+  // A year without works has its place too: the years are a line of time.
+  const inYear = new Map([...tally(works, year)].map(([name, count]) => [Number(name), count]));
+  const first = Number(years[0]);
+  const every = Array.from({ length: Number(years.at(-1)) - first + 1 }, (_, at) => first + at);
+  expect(bars.sort()).toEqual(every.map((one) => `${one}: ${inYear.get(one) ?? 0} ${inYear.get(one) === 1 ? "work" : "works"}`));
   expect(await ranking(page, "venues")).toEqual(entries(tally(works, (work) => work.venues)));
   expect((await ranking(page, "keywords")).map((row) => row.toLowerCase()).sort()).toEqual(entries(tally(works, (work) => work.keywords.map((keyword) => keyword.toLowerCase()))));
   // An author is counted once for each version of a work.
