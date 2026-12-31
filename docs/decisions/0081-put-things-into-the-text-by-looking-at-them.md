@@ -18,6 +18,7 @@ The completion after `\cite{` lists keys with an author and a year. It is quick 
 4. **After `\`** the completion offers the six kinds, narrowed by the letters typed, by the name in the person's language or by the command. It closes when nothing matches, and does not open after a line break (`\\`), in a comment, or over a command already written.
 5. **A bar over the text** has the same six and nothing else: plain LaTeX stays in the menus and the keys. In a narrow pane only the icons are left. *Insert bar* in the "…" menu hides it, and that is remembered on the computer.
 6. **The quick way stays.** The keys, the list after `\cite{` and the right-click menu work as before.
+7. **A figure or a table that nobody named goes in with its caption to be written** (2026-12-31). What a cell gives is kept with a name that says where it is from (`life-cell-2-output-1`): as a caption it would reach the reader of the paper. In its place the words *What the figure shows* are written and selected, and the caret stays in the text. One with a name of its own takes it with `\kqcaption`, as before.
 
 ## Alternatives
 

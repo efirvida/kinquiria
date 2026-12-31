@@ -340,3 +340,27 @@ test("the picker's reason for a figure is the reason the build prints for it", {
     assert.equal(result.unresolvedReferences?.[0]?.reason, said);
   }),
 );
+
+test("a figure that nobody gave a name to is said to have none, for its caption to be written", () =>
+  withHarness(async (h) => {
+    keepFigure(h, { id: "R-11111111", title: "Lives by batch" });
+    keepFigure(h, { id: "R-22222222", file: "b.png", title: "life-cell-2-output-1" });
+    keepFigure(h, { id: "R-33333333", file: "c.png", title: "life-cell-2-output-1-3" });
+    keepFigure(h, { id: "R-44444444", file: "d.png", title: "Output of cell 2" });
+    keepTable(h, { id: "R-55555555", title: "fit-cell-4-output-1", csv: "a,b\n1,2\n" });
+    assert.deepEqual(
+      Object.fromEntries(
+        (await rows(h, "figure")).figures.map(({ id, unnamed }) => [id, unnamed ?? false]),
+      ),
+      {
+        "R-11111111": false,
+        "R-22222222": true,
+        "R-33333333": true,
+        "R-44444444": false,
+      },
+    );
+    assert.deepEqual(
+      (await rows(h, "table")).tables.map(({ unnamed }) => unnamed),
+      [true],
+    );
+  }));

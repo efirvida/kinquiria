@@ -34985,6 +34985,10 @@ msgstr ""
 msgid "What the columns are"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/references.ts
+msgid "What the figure shows"
+msgstr ""
+
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "What the graph shows"
 msgstr ""
@@ -34999,6 +35003,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 msgid "What the reviewers wrote"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "What the table shows"
 msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx

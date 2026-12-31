@@ -312,3 +312,35 @@ describe("several put in at once", () => {
     assert.equal(together("figure", []), undefined);
   });
 });
+
+describe("a figure or a table with no name of its own", () => {
+  const row = (type: "figure" | "table", unnamed?: true) => {
+    const one = {
+      id: "R-3f9a1c72",
+      title: "life-cell-2-output-1",
+      artifact: "artifacts/a.png",
+      format: "png",
+      state: "kept" as const,
+      insertable: true,
+      ...(unnamed === undefined ? {} : { unnamed }),
+    };
+    const all =
+      type === "figure"
+        ? { type, figures: [one] }
+        : { type, tables: [{ ...one, rows: 1, columns: 1 }] };
+    return choicesOf(all as Parameters<typeof choicesOf>[0])[0];
+  };
+  it("goes in with a caption to be written over", () => {
+    for (const type of ["figure", "table"] as const) {
+      const { insertion = "", toWrite = "" } = row(type, true) ?? {};
+      assert.notEqual(toWrite, "");
+      assert.ok(insertion.includes(`\\caption{${toWrite}}`), insertion);
+      assert.ok(!insertion.includes("kqcaption"));
+    }
+  });
+  it("and one with a name takes it as its caption", () => {
+    const { insertion = "", toWrite } = row("figure") ?? {};
+    assert.equal(toWrite, undefined);
+    assert.ok(insertion.includes("\\caption{\\kqcaption{R-3f9a1c72}}"), insertion);
+  });
+});

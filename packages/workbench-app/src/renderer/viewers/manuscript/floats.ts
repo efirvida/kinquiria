@@ -1,4 +1,4 @@
-import { NO_NAMES, piecesOf } from "@kinquiria/formats";
+import { NO_NAMES, piecesOf, texEscape } from "@kinquiria/formats";
 import { baseName, dirName } from "../../ui/paths.ts";
 import type { KeptChoice } from "./references.ts";
 import type { Structure } from "./useManuscript.ts";
@@ -47,6 +47,9 @@ export function floatsOf(
   const drawnBy = (written: string) =>
     [...all.values()].filter((one) => isAt(written, one.file) || isAt(written, one.artifact));
 
+  /** A caption that takes the title the project keeps says that title. */
+  const captionOf = (tex: string): string =>
+    tex.replace(/\\kqcaption\{([^}]*)\}/g, (_, id: string) => texEscape(all.get(id)?.title ?? ""));
   const rowOf = (
     float: Pick<Structure["floats"][number], "kind" | "file" | "line" | "kept" | "pictures"> & {
       readonly number?: string;
@@ -61,7 +64,7 @@ export function floatsOf(
       kind: float.kind,
       number: float.number,
       title:
-        plain(float.caption ?? "") ||
+        plain(captionOf(float.caption ?? "")) ||
         kept[0]?.title ||
         (float.pictures[0] === undefined ? "" : baseName(float.pictures[0])),
       file: float.file,

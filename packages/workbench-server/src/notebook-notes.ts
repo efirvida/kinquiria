@@ -254,6 +254,10 @@ export function intact(projectDir: string, record: ArtifactRecord): boolean {
   }
 }
 
+/** A name that `stemFor` makes, and not words of a person: it says which cell, and nothing of what is seen. */
+export const isMadeName = (name: string): boolean =>
+  /-(?:cell-\d+-output-\d+|plot)(?:-\d+)?$/.test(name);
+
 /** The stem a kept output gets: the person's name, or the notebook, cell and output it came from. */
 export function stemFor(name: string | undefined, source: Provenance): string {
   const of = (path: string) => path.replace(/^.*\//, "").replace(/\.\w+$/, "");

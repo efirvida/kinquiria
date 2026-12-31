@@ -431,10 +431,17 @@ export const shownBeside = (
 
 /** What a picker inserts at the cursor, by the kind of reference. */
 export type Insertion =
-  | { readonly kind: "figure"; readonly id: string; readonly width?: string }
+  | {
+      readonly kind: "figure";
+      readonly id: string;
+      readonly width?: string;
+      /** The words of the caption, in the place of the title that the project keeps. */
+      readonly caption?: string;
+    }
   | {
       readonly kind: "table";
       readonly id: string;
+      readonly caption?: string;
       /** TeX after the caption: whose numbers these are, when they were read from a figure (ADR-0082). */
       readonly credit?: string;
     }
@@ -460,14 +467,14 @@ export function writeInsertion(what: Insertion): string {
         "\\begin{figure}[t]",
         "  \\centering",
         `  ${writeMacro("kqfigure", what.id, what.width ?? FIGURE_WIDTH)}`,
-        `  \\caption{${writeMacro("kqcaption", what.id)}}\\label{fig:${what.id}}`,
+        `  \\caption{${what.caption ?? writeMacro("kqcaption", what.id)}}\\label{fig:${what.id}}`,
         "\\end{figure}",
       ].join("\n");
     case "table":
       return [
         "\\begin{table}[t]",
         "  \\centering",
-        `  \\caption{${writeMacro("kqcaption", what.id)}${what.credit === undefined ? "" : `, ${what.credit}`}}\\label{tab:${what.id}}`,
+        `  \\caption{${what.caption ?? writeMacro("kqcaption", what.id)}${what.credit === undefined ? "" : `, ${what.credit}`}}\\label{tab:${what.id}}`,
         `  ${writeMacro("kqtable", what.id)}`,
         "\\end{table}",
       ].join("\n");

@@ -34985,6 +34985,10 @@ msgstr "What the chart says and the number of rows are always written in the fil
 msgid "What the columns are"
 msgstr "What the columns are"
 
+#: src/renderer/viewers/manuscript/references.ts
+msgid "What the figure shows"
+msgstr "What the figure shows"
+
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "What the graph shows"
 msgstr "What the graph shows"
@@ -35000,6 +35004,10 @@ msgstr "What the records of this project show was done. How the data were measur
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 msgid "What the reviewers wrote"
 msgstr "What the reviewers wrote"
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "What the table shows"
+msgstr "What the table shows"
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "What they did"

@@ -19,7 +19,7 @@ import { noteBody, wordsPrinted } from "./kq-notes.js";
 import { checkTable } from "./kq-tables.js";
 import { listValues } from "./kq-values.js";
 import type { Methods } from "./methods.js";
-import { listArtifacts } from "./notebook-notes.js";
+import { isMadeName, listArtifacts } from "./notebook-notes.js";
 import { figureOf, type KeptResults, newerResult, oldData } from "./own-results.js";
 import { saidOf, sinceThen } from "./own-values.js";
 import { listReferences } from "./reference-index.js";
@@ -33,6 +33,8 @@ export interface FigureChoice {
   readonly format: string;
   readonly state: ArtifactState;
   readonly insertable: boolean;
+  /** Nobody gave it a name: its title says which cell it is of, and is no caption. */
+  readonly unnamed?: true;
   readonly notebook?: string;
   readonly cell?: string;
   /** The place of the cell in its notebook when it was kept, from 1: a cell's id says nothing to a person. */
@@ -145,6 +147,12 @@ const sinceOf = (projectDir: string, artifact: string, kept: KeptResults) => {
   };
 };
 
+/** What it is called, and whether nobody called it so: a cell's output that was kept with the name it was offered. */
+const titleOf = ({ title, anchor }: Reference & { type: "figure" | "table" }) => ({
+  title: title ?? basename(anchor.artifact),
+  ...(title === undefined || isMadeName(title) ? { unnamed: true as const } : {}),
+});
+
 const format = (artifact: string) => extname(artifact).slice(1).toLowerCase();
 
 export async function figureChoices(projectDir: string): Promise<FigureChoice[]> {
@@ -155,7 +163,7 @@ export async function figureChoices(projectDir: string): Promise<FigureChoice[]>
     const checked = await checkFigure(projectDir, reference.anchor);
     out.push({
       id: reference.id,
-      title: reference.title ?? basename(reference.anchor.artifact),
+      ...titleOf(reference),
       artifact: reference.anchor.artifact,
       format: format(reference.anchor.artifact),
       state: checked.ok ? "kept" : checked.code,
@@ -183,7 +191,7 @@ export async function tableChoices(projectDir: string, citable?: Citable): Promi
           ? { printed: read }
           : { estimate: { chart, ...read } }),
       id: reference.id,
-      title: reference.title ?? basename(reference.anchor.artifact),
+      ...titleOf(reference),
       artifact: reference.anchor.artifact,
       format: format(reference.anchor.artifact),
       state: checked.ok ? "kept" : checked.code,

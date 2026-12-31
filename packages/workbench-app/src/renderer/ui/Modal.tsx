@@ -7,7 +7,7 @@ const FOCUSABLE =
 
 /**
  * An in-app dialog. Focus moves in and is trapped, a corner Close button cancels (Escape does not, identity.md Modals), and focus goes back to
- * whatever opened it. Use `alert` for a confirmation that changes existing data.
+ * whatever opened it, unless what was done took it elsewhere. Use `alert` for a confirmation that changes existing data.
  */
 export function Modal({
   title,
@@ -56,7 +56,11 @@ export function Modal({
       box.current?.querySelector<HTMLElement>("[data-autofocus]") ??
       box.current?.querySelector<HTMLElement>(FOCUSABLE);
     first?.focus();
-    return () => opener?.focus();
+    return () => {
+      // What was done in it may have taken the focus to its place already: it stays there.
+      if (document.activeElement === null || document.activeElement === document.body)
+        opener?.focus();
+    };
   }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

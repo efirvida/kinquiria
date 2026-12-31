@@ -131,3 +131,16 @@ test("the figures and tables of the paper are in one place: one is gone to, and 
   await expect(drawn.getByRole("button")).toHaveCount(2);
   await expect(left).toBeHidden();
 });
+
+test("a figure that nobody named goes in with its caption selected, to be written over", async ({ page, app }) => {
+  const h = { fixture: app.fixture } as unknown as Parameters<typeof keepFigure>[0];
+  keepFigure(h, { id: "R-11111111", title: "life-cell-2-output-1" });
+  await openApp(page, app, "#/files");
+  await openFiles(page, MAIN);
+  await page.getByRole("list", { name: "Kept and not in the text" }).getByRole("button", { name: "life-cell-2-output-1" }).click();
+  await window(page, "Insert a figure").getByRole("button", { name: "Insert", exact: true }).click();
+  await expect(window(page, "Insert a figure")).toBeHidden();
+  await page.keyboard.type("Life of each coupon.");
+  await page.keyboard.press("Control+s");
+  await expect.poll(() => paper(app)).toContain("\\caption{Life of each coupon.}\\label{fig:R-11111111}");
+});

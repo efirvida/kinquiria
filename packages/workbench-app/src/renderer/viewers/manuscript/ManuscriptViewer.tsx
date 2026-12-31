@@ -321,14 +321,21 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       ? undefined
       : definitionsPlace(text);
   /** Writes at the caret, and the line of the preamble in the same edit the first time something needs it. */
-  const write = (added: string, block: boolean, needs: boolean, over = 0, cites = false) => {
+  const write = (
+    added: string,
+    block: boolean,
+    needs: boolean,
+    over = 0,
+    cites = false,
+    toWrite?: string,
+  ) => {
     const place = needs ? preamble() : undefined;
     const list = cites ? bibliographyPlace(text) : undefined;
     const also = [
       ...(place === undefined ? [] : [{ offset: place.offset, text: `\n${DEFINITIONS_INPUT}` }]),
       ...(list === undefined ? [] : [list]),
     ];
-    editor.current?.insert(added, { block, over, also });
+    editor.current?.insert(added, { block, over, also, toWrite });
     if (place !== undefined) setFirstUse(place.line);
   };
   /** Loads packages in the preamble, each on its line, with hyperref before the one that has to come after it. */
@@ -372,6 +379,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         typed?.length,
         // A table and a number read from a figure cite the work it is in.
         kind === "passage" || /\\cite\{/.test(row.insertion ?? ""),
+        row.toWrite,
       );
     else if (kind === "citation") editor.current?.replaceRange(over.to, over.to, `,${row.name}`);
     else if (kind === "figure") renameFigure(over, row.name);

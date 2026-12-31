@@ -359,6 +359,8 @@ export interface TextEditorHandle {
       block?: boolean;
       over?: number;
       also?: readonly EditElsewhere[];
+      /** The words of `text` that are selected after, for the person to write over. */
+      toWrite?: string | undefined;
     },
   ): void;
   /**
@@ -1224,6 +1226,12 @@ export function TextEditor(props: TextEditorProps) {
               { range: selection, text: written, forceMoveMarkers: true },
             ]);
             made.pushUndoStop();
+            const caret = made.getPosition();
+            const words = options?.toWrite;
+            if (caret && words !== undefined && written.includes(words)) {
+              const found = model.findPreviousMatch(words, caret, false, true, null, false);
+              if (found) made.setSelection(found.range);
+            }
             made.focus();
           },
         };

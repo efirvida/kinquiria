@@ -84,6 +84,8 @@ const artifactChoiceFields = {
 } as const;
 
 const artifactChoiceOptional = {
+  /** Nobody gave it a name: its title says which cell it is of, and is no caption. */
+  unnamed: lit(true),
   notebook: nonEmpty(),
   cell: nonEmpty(),
   cellNumber: int(),

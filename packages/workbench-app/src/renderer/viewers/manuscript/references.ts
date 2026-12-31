@@ -40,6 +40,8 @@ export interface RowView {
   readonly value?: string;
   /** The exact text choosing the row writes; absent for a row that cannot go in, which has a `reason`. */
   readonly insertion?: string;
+  /** The words of the insertion that the person writes over: they are selected. */
+  readonly toWrite?: string;
   /** A table one number is taken from: there is nothing to write until it is chosen. */
   readonly cells?: KeptChoice;
   /** What takes the place of the name alone, when another one is chosen for it. */
@@ -193,8 +195,18 @@ function keptRow(kind: "figure" | "table", row: Kept): RowView {
       ? i18n._(msg`An SVG file: the build makes an image of it at 300 ppi`)
       : undefined;
   const credit = paperOf(row)?.credit;
-  const insertion: Insertion =
-    kind === "table" && credit !== undefined ? { kind, id: row.id, credit } : { kind, id: row.id };
+  const toWrite =
+    row.unnamed === undefined
+      ? undefined
+      : kind === "figure"
+        ? i18n._(msg`What the figure shows`)
+        : i18n._(msg`What the table shows`);
+  const insertion: Insertion = {
+    kind,
+    id: row.id,
+    ...(kind === "table" && credit !== undefined ? { credit } : {}),
+    ...(toWrite === undefined ? {} : { caption: toWrite }),
+  };
   return {
     key: row.id,
     name: row.id,
@@ -202,7 +214,7 @@ function keptRow(kind: "figure" | "table", row: Kept): RowView {
     title: row.title === "" ? row.id : row.title,
     meta: [madeBy(row), size, svg].filter(Boolean).join(". "),
     ...(row.insertable
-      ? { insertion: writeInsertion(insertion) }
+      ? { insertion: writeInsertion(insertion), ...(toWrite === undefined ? {} : { toWrite }) }
       : { reason: sentence(reason ?? row.reason ?? "") }),
   };
 }
