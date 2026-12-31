@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { desktop, isDesktop } from "../../bridge/native";
 import { Failure } from "../../ui/Failure";
+import { useShortPath } from "../../ui/useShortPath";
 
 /**
  * A folder of the person, or a file: its path and the button that opens the system's dialog. A browser has no such dialog, so there
@@ -36,6 +37,7 @@ export function FolderField({
 }) {
   const { t } = useLingui();
   const bridge = useBridge();
+  const short = useShortPath();
   const [error, setError] = useState<string>();
   const [typed, setTyped] = useState(value);
   const choose = async () => {
@@ -79,7 +81,7 @@ export function FolderField({
     <>
       <span className="lb-folder">
         <span className="trunc" id={id} title={value}>
-          {value === "" ? empty : value}
+          {value === "" ? empty : short(value)}
         </span>
         <button
           className="btn btn-sm"

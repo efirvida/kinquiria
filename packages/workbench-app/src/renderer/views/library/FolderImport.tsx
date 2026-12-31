@@ -9,6 +9,7 @@ import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { rowTo } from "../../ui/roving";
 import { StatusLabel } from "../../ui/StatusLabel";
+import { useShortPath } from "../../ui/useShortPath";
 import { libraryNameIn } from "./AddToLibrary";
 import { FolderField } from "./FolderField";
 import {
@@ -359,6 +360,7 @@ export function ImportDetails({
   path: readonly Location[];
 }) {
   const { t } = useLingui();
+  const short = useShortPath();
   const row = state.selected;
   if (row === undefined || state.task === undefined)
     return (
@@ -378,7 +380,7 @@ export function ImportDetails({
           </span>
         </div>
         <h2 className="ref-title lb-wrap">{fileName(file.path)}</h2>
-        <p className="ref-line lb-wrap">{`${folderOf(state.task)}${file.path}`}</p>
+        <p className="ref-line lb-wrap">{short(`${folderOf(state.task)}${file.path}`)}</p>
         <FileState
           key={file.path}
           row={row}

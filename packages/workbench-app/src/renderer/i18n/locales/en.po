@@ -3243,10 +3243,9 @@ msgstr "{name} in 3D. The arrow keys turn it, + and − bring it near and far."
 msgid "{name} is another."
 msgstr "{name} is another."
 
-#. placeholder {0}: made.path
 #: src/renderer/views/library/useLibraryManager.ts
-msgid "{name} is in {0}, {weight}."
-msgstr "{name} is in {0}, {weight}."
+msgid "{name} is in {file}, {weight}."
+msgstr "{name} is in {file}, {weight}."
 
 #: src/renderer/views/library/useLibraryManager.ts
 msgid "{name} is in this project."

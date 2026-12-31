@@ -9,6 +9,7 @@ import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuRow } from "../../ui/Menu";
 import { goToRow } from "../../ui/roving";
 import { StatusLabel } from "../../ui/StatusLabel";
+import { useShortPath } from "../../ui/useShortPath";
 import { DockScroll } from "./LibraryDock";
 import { ActNotice } from "./RemoveReference";
 import { isReadOnly, type Location, nameOf, type Share } from "./types";
@@ -92,6 +93,7 @@ export function useLibraryRows(manager: LibraryManagerState, beside = false) {
 /** The libraries of the project in the order they are read (library-manager.html), and the ones it does not read. */
 export function LibraryManager({ manager }: { manager: LibraryManagerState }) {
   const { t } = useLingui();
+  const short = useShortPath();
   const count = useCount();
   const rowsOf = useLibraryRows(manager);
   const list = useRef<HTMLOListElement>(null);
@@ -207,7 +209,7 @@ export function LibraryManager({ manager }: { manager: LibraryManagerState }) {
                 <span className="path-name">
                   <b>{nameOf(location)}</b>
                   <span className="meta" title={location.root}>
-                    {location.root}
+                    {short(location.root)}
                   </span>
                 </span>
                 <span className="meta tnum">
@@ -275,7 +277,7 @@ export function LibraryManager({ manager }: { manager: LibraryManagerState }) {
                     <span className="path-name">
                       <b>{name}</b>
                       <span className="meta">
-                        {[location.root, count(location)].filter(Boolean).join(" · ")}
+                        {[short(location.root), count(location)].filter(Boolean).join(" · ")}
                       </span>
                     </span>
                     <button
@@ -327,6 +329,7 @@ export function LibraryDetails({
   onOpen(libraryId: string): void;
 }) {
   const { t } = useLingui();
+  const short = useShortPath();
   const count = useCount();
   const shares = useShareLabels();
   const rowsOf = useLibraryRows(manager);
@@ -420,7 +423,7 @@ export function LibraryDetails({
         )}
         <dl className="ref-dl">
           <dt>{t`Folder`}</dt>
-          <dd className="lb-wrap">{location.root}</dd>
+          <dd className="lb-wrap">{short(location.root)}</dd>
           <dt>{t`Shared with`}</dt>
           <dd>{shares[location.policy?.share ?? "never"]}</dd>
         </dl>

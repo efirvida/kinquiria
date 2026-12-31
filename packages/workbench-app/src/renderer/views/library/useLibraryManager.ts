@@ -3,6 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { size } from "../../ui/file-size";
+import { useShortPath } from "../../ui/useShortPath";
 import { type Libraries, type Location, nameOf, type Share } from "./types";
 
 /** The dialogs of the page; the ones about one library are about the selected one. */
@@ -52,6 +53,7 @@ export function useLibraryManager(
   reload: () => void,
 ): LibraryManagerState {
   const { t } = useLingui();
+  const short = useShortPath();
   const bridge = useBridge();
   const [selectedId, setSelectedId] = useState<string>();
   const [dialog, setDialog] = useState<ManagerDialog>();
@@ -195,7 +197,8 @@ export function useLibraryManager(
       });
       const name = nameOf(location);
       const weight = size(made.bytes);
-      setSaid({ text: t`${name} is in ${made.path}, ${weight}.`, file: made.path });
+      const file = short(made.path);
+      setSaid({ text: t`${name} is in ${file}, ${weight}.`, file: made.path });
     },
     openFile: async (file) => {
       const made = await bridge.request("library.file.open", { file });

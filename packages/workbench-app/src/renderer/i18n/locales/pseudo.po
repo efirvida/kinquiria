@@ -3243,9 +3243,8 @@ msgstr ""
 msgid "{name} is another."
 msgstr ""
 
-#. placeholder {0}: made.path
 #: src/renderer/views/library/useLibraryManager.ts
-msgid "{name} is in {0}, {weight}."
+msgid "{name} is in {file}, {weight}."
 msgstr ""
 
 #: src/renderer/views/library/useLibraryManager.ts
