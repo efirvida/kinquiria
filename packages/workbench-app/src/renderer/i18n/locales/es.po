@@ -5320,11 +5320,11 @@ msgstr "Un archivo cambió desde que se te preguntó. Así está ahora."
 
 #: src/renderer/views/agent/Attach.tsx
 msgid "A file from this computer"
-msgstr "Un archivo de este equipo"
+msgstr "Un archivo de este ordenador"
 
 #: src/renderer/views/agent/Attach.tsx
 msgid "A file from this computer…"
-msgstr "Un archivo de este equipo…"
+msgstr "Un archivo de este ordenador…"
 
 #: src/renderer/views/files/newEntry.ts
 msgid "A file name cannot contain /. Create the folder first."
@@ -5373,7 +5373,7 @@ msgstr "Una carpeta no se puede mover dentro de sí misma"
 #: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/analysis/far/PlaceButton.tsx
 msgid "A folder of another computer…"
-msgstr "Una carpeta de otro equipo…"
+msgstr "Una carpeta de otro ordenador…"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "A folder of PDFs…"
@@ -5601,7 +5601,7 @@ msgstr "Un PDF no puede ser un panel. Guárdalo como SVG o PNG y añade eso."
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "A PDF needs LaTeX, and none is set up on this computer."
-msgstr "Un PDF necesita LaTeX, y no hay ninguno configurado en este equipo."
+msgstr "Un PDF necesita LaTeX, y no hay ninguno configurado en este ordenador."
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "A PDF, for anybody"
@@ -5613,7 +5613,7 @@ msgstr "un plan necesita su pregunta"
 
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "A plugin adds services that are not in <0>Connect a provider</0>. It is a program made by others: it runs on this computer and sees the keys you give it. Add only those you trust."
-msgstr "Un complemento añade servicios que no están en <0>Conectar un proveedor</0>. Es un programa hecho por otros: se ejecuta en este equipo y ve las claves que le das. Añade solo los que te den confianza."
+msgstr "Un complemento añade servicios que no están en <0>Conectar un proveedor</0>. Es un programa hecho por otros: se ejecuta en este ordenador y ve las claves que le das. Añade solo los que te den confianza."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "A port is a number from 1 to 65535."
@@ -5661,7 +5661,7 @@ msgstr "Un proyecto puede tener su propio valor."
 
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "A project is a folder on this computer. Your files stay in it."
-msgstr "Un proyecto es una carpeta de este equipo. Tus archivos se quedan en ella."
+msgstr "Un proyecto es una carpeta de este ordenador. Tus archivos se quedan en ella."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "a project needs a title"
@@ -8374,7 +8374,7 @@ msgstr "Generar el PDF cuando dejas de escribir"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "Building a PDF needs LaTeX, and none was found on this computer."
-msgstr "Para hacer un PDF hace falta LaTeX, y no se encontró en este equipo."
+msgstr "Para hacer un PDF hace falta LaTeX, y no se encontró en este ordenador."
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "Building…"
@@ -13447,7 +13447,7 @@ msgstr "Hallada por el camino"
 
 #: src/renderer/views/settings/Providers.tsx
 msgid "Found on this computer"
-msgstr "Encontrado en este equipo"
+msgstr "Encontrado en este ordenador"
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "found, subfolders included."
@@ -13632,7 +13632,7 @@ msgstr "de cómo se escriben"
 
 #: src/renderer/views/agent/Attach.tsx
 msgid "From this computer"
-msgstr "De este equipo"
+msgstr "De este ordenador"
 
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
@@ -13937,7 +13937,7 @@ msgstr "Google te da una máquina para esta carpeta. Empieza vacía y sus archiv
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Google knows you, but the keyring of this computer did not keep it. Unlock the keyring, and sign in again."
-msgstr "Google te reconoció, pero el llavero de este equipo no lo guardó. Desbloquea el llavero e inicia sesión otra vez."
+msgstr "Google te reconoció, pero el llavero de este ordenador no lo guardó. Desbloquea el llavero e inicia sesión otra vez."
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "GPL 3.0: what is made with it stays open"
@@ -14422,7 +14422,7 @@ msgstr "Cómo lo comprobó el agente"
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "How the application looks, on this computer."
-msgstr "Cómo se ve la aplicación en este equipo."
+msgstr "Cómo se ve la aplicación en este ordenador."
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "How the charts count"
@@ -16176,7 +16176,7 @@ msgstr "No se instaló: no queda espacio en el disco."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "It was not installed: this computer does not let the application write in its own folder."
-msgstr "No se instaló: este equipo no deja que la aplicación escriba en su propia carpeta."
+msgstr "No se instaló: este ordenador no deja que la aplicación escriba en su propia carpeta."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "It was not opened: it was stopped."
@@ -17906,7 +17906,7 @@ msgstr "Mirando la biblioteca…"
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Looking at this computer…"
-msgstr "Mirando este equipo…"
+msgstr "Mirando este ordenador…"
 
 #: src/renderer/shell/useForYou.ts
 msgid "Looking for DOIs"
@@ -17972,7 +17972,7 @@ msgstr "Color más débil {0}:1"
 
 #: src/renderer/setup/setup-items.ts
 msgid "LTeX+ checks grammar and spelling on this computer. None of your text is sent anywhere. The download includes the Java it needs."
-msgstr "LTeX+ revisa la gramática y la ortografía en este equipo. Tu texto no se envía a ningún sitio. La descarga incluye el Java que necesita."
+msgstr "LTeX+ revisa la gramática y la ortografía en este ordenador. Tu texto no se envía a ningún sitio. La descarga incluye el Java que necesita."
 
 #: src/renderer/setup/setup-items.ts
 msgid "LTeX+ checks your manuscripts as you write. It works without the network."
@@ -18189,7 +18189,7 @@ msgstr "Crea los PDF"
 
 #: src/renderer/views/settings/About.tsx
 msgid "Makes PDFs, for a computer without LaTeX"
-msgstr "Crea los PDF en un equipo sin LaTeX"
+msgstr "Crea los PDF en un ordenador sin LaTeX"
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "Makes the bibliography"
@@ -19712,7 +19712,7 @@ msgstr "Ningún componente tiene esas palabras."
 
 #: src/renderer/views/analysis/far/ChooseFolder.tsx
 msgid "No computer is added yet. Add one first, by its server and your user."
-msgstr "Todavía no hay ningún equipo añadido. Añade uno primero, con su servidor y tu usuario."
+msgstr "Todavía no hay ningún ordenador añadido. Añade uno primero, con su servidor y tu usuario."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "No concern is open."
@@ -19800,7 +19800,7 @@ msgstr "sin kernel"
 
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "No key is needed. Nothing leaves this computer."
-msgstr "No necesita clave. Nada sale de este equipo."
+msgstr "No necesita clave. Nada sale de este ordenador."
 
 #: src/renderer/views/settings/Library.tsx
 msgid "no key needed"
@@ -21849,7 +21849,7 @@ msgstr "en la web"
 #: src/renderer/views/settings/ProviderDialog.tsx
 #: src/renderer/views/settings/Providers.tsx
 msgid "on this computer"
-msgstr "en este equipo"
+msgstr "en este ordenador"
 
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "once a minute, while a job runs"
@@ -23298,7 +23298,7 @@ msgstr "pixi respondió a una búsqueda de una forma que esta aplicación no sab
 
 #: src/renderer/views/environments/making.tsx
 msgid "pixi is not on this computer"
-msgstr "pixi no está en este equipo"
+msgstr "pixi no está en este ordenador"
 
 #: src/renderer/setup/setup-items.ts
 msgid "pixi makes the environments your notebooks and scripts run in: Python or R, with the packages you choose."
@@ -26847,7 +26847,7 @@ msgstr "Configurar LaTeX…"
 
 #: src/renderer/setup/SetupGuide.tsx
 msgid "Set up this computer"
-msgstr "Prepara este equipo"
+msgstr "Prepara este ordenador"
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Set up what you need, now or later. You can already open a project."
@@ -29540,7 +29540,7 @@ msgstr "El ordenador se reinició a los {took}. Envíalo otra vez."
 
 #: src/renderer/views/computers/words.ts
 msgid "The computer where it ran went down or was restarted."
-msgstr "El equipo donde se ejecutaba se cayó o se reinició."
+msgstr "El ordenador donde se ejecutaba se cayó o se reinició."
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "The concern stands"
@@ -30247,7 +30247,7 @@ msgstr "El último intento falló, así que esta es la respuesta anterior: {why}
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "The LaTeX of this computer does not have {file}"
-msgstr "El LaTeX de este equipo no tiene {file}"
+msgstr "El LaTeX de este ordenador no tiene {file}"
 
 #: src/renderer/viewers/manuscript/LacksNotice.tsx
 msgid "The LaTeX of this computer does not have <0/>, which this document loads. Without it the build stops."
@@ -30315,7 +30315,7 @@ msgstr "No se pudo leer la biblioteca que la tiene."
 
 #: src/renderer/setup/setup-items.ts
 msgid "The lightest and the fastest. For an older computer or a very large library."
-msgstr "El más ligero y el más rápido. Para un equipo antiguo o una biblioteca muy grande."
+msgstr "El más ligero y el más rápido. Para un ordenador antiguo o una biblioteca muy grande."
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "The line goes back on itself, so it is not a function: it has two heights at one place."
@@ -30431,7 +30431,7 @@ msgstr "El modelo no terminó su respuesta."
 
 #: src/renderer/setup/setup-items.ts
 msgid "The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it. Your library is prepared while you work."
-msgstr "El modelo encuentra pasajes que dicen lo mismo con otras palabras y en otros idiomas. Funciona en este equipo; ningún texto sale de él. Tu biblioteca se prepara mientras trabajas."
+msgstr "El modelo encuentra pasajes que dicen lo mismo con otras palabras y en otros idiomas. Funciona en este ordenador; ningún texto sale de él. Tu biblioteca se prepara mientras trabajas."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the model is not a Word document (.docx)"
@@ -30821,7 +30821,7 @@ msgstr "Las imágenes de la figura ocupan más de {most} MB entre todas."
 
 #: src/renderer/views/settings/Disk.tsx
 msgid "The pixi of this computer keeps its own downloads in another folder. They are not counted here."
-msgstr "El pixi de este equipo guarda sus propias descargas en otra carpeta. Aquí no se cuentan."
+msgstr "El pixi de este ordenador guarda sus propias descargas en otra carpeta. Aquí no se cuentan."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The place is in the source."
@@ -31998,7 +31998,7 @@ msgstr "no hay código que ejecutar"
 
 #: src/renderer/setup/SetupItem.tsx
 msgid "There is no download for this computer"
-msgstr "No hay descarga para este equipo"
+msgstr "No hay descarga para este ordenador"
 
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "There is no environment they can run in."
@@ -32355,7 +32355,7 @@ msgstr "Nunca se consultaron. En la Biblioteca, «Completar esta biblioteca» la
 
 #: src/renderer/setup/SetupGuide.tsx
 msgid "They work on this computer, without the network. You can also add them later."
-msgstr "Funcionan en este equipo, sin red. También puedes añadirlos más tarde."
+msgstr "Funcionan en este ordenador, sin red. También puedes añadirlos más tarde."
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "They write notes on it with their own reader. The notes come back as comments"
@@ -32523,7 +32523,7 @@ msgstr "Este ordenador"
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "This computer could not be looked at: {error}"
-msgstr "No se pudo mirar este equipo: {error}"
+msgstr "No se pudo mirar este ordenador: {error}"
 
 #: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "This computer has another {name}"
@@ -32567,7 +32567,7 @@ msgstr "Este documento no tiene ningún PDF adjunto"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "This document makes its bibliography with {program}, and it is not on this computer"
-msgstr "Este documento hace su bibliografía con {program}, y no está en este equipo"
+msgstr "Este documento hace su bibliografía con {program}, y no está en este ordenador"
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "This document makes its bibliography with Biber, which Tectonic does not bring"
@@ -35629,7 +35629,7 @@ msgstr "Trabajar desde otro programa"
 
 #: src/renderer/views/analysis/far/ChooseFolder.tsx
 msgid "Work in a folder of another computer"
-msgstr "Trabajar en una carpeta de otro equipo"
+msgstr "Trabajar en una carpeta de otro ordenador"
 
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "Work in a folder there…"
