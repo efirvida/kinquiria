@@ -98,6 +98,14 @@ describe("reading a landing page by published conventions (ADR-0028)", () => {
     assert.equal(page.blocked, undefined);
   });
 
+  it("reads an address whose signs are written by their name or their number", () => {
+    const page = readLandingPage(
+      `<meta name="citation_pdf_url" content="/r&#233;sum&#xE9;.pdf?a=1&#38;b=2">`,
+      BASE,
+    );
+    assert.deepEqual(page.pdf, [new URL("/résumé.pdf?a=1&b=2", BASE).href]);
+  });
+
   it("ignores non-http addresses and malformed JSON-LD", () => {
     const page = readLandingPage(
       `<meta name="citation_pdf_url" content="javascript:alert(1)"><script type="application/ld+json">{oops</script>`,

@@ -5,6 +5,7 @@
  */
 import { parseCsv } from "./csv.js";
 import { sniffDelimiter } from "./csv-document.js";
+import { decodeEntities } from "./entities.js";
 
 export interface VocabularySubject {
   /** Its code in the vocabulary ("74R20"), when it has one. */
@@ -89,24 +90,6 @@ function collect(read: (emit: Emit) => void): VocabularyFile {
   return { ...(title === undefined ? {} : { title: clean(title) }), subjects };
 }
 
-const ENTITY: Readonly<Record<string, string>> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-};
-const character = (code: number): string =>
-  code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
-const unescapeXml = (text: string): string =>
-  text.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (whole, hex, dec, name) =>
-    hex !== undefined
-      ? character(Number.parseInt(hex, 16))
-      : dec !== undefined
-        ? character(Number(dec))
-        : (ENTITY[name] ?? whole),
-  );
-
 /** The statements of RDF/XML as vocabularies are published: a node element for each subject, a property element in it. */
 function readXml(text: string, emit: Emit): void {
   interface Open {
@@ -128,7 +111,7 @@ function readXml(text: string, emit: Emit): void {
     const [, cdata, closing, name = "", written = "", empty, chars] = match;
     const at = open.at(-1);
     if (cdata !== undefined || chars !== undefined) {
-      if (at !== undefined) at.text += cdata ?? unescapeXml(chars ?? "");
+      if (at !== undefined) at.text += cdata ?? decodeEntities(chars ?? "");
       continue;
     }
     if (name === "") continue;
@@ -146,7 +129,7 @@ function readXml(text: string, emit: Emit): void {
     }
     const attributes = new Map(
       [...written.matchAll(/([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(
-        ([, key = "", double, single]) => [key, unescapeXml(double ?? single ?? "")] as const,
+        ([, key = "", double, single]) => [key, decodeEntities(double ?? single ?? "")] as const,
       ),
     );
     const names = new Map(at?.names);
@@ -192,6 +175,8 @@ function readXml(text: string, emit: Emit): void {
 const TURTLE =
   /#[^\n]*|<([^<>\s]*)>|"""((?:[^"\\]|\\[\s\S]|"(?!""))*)"""|'''((?:[^'\\]|\\[\s\S]|'(?!''))*)'''|"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|@([A-Za-z]+(?:-[A-Za-z0-9]+)*)|\^\^|([;,.[\]()])(?!\d)|([^\s;,<>"'[\]()]+)/g;
 const ESCAPE: Readonly<Record<string, string>> = { t: "\t", n: "\n", r: "\r", b: "\b", f: "\f" };
+const character = (code: number): string =>
+  code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
 const unescapeTurtle = (text: string): string =>
   text.replace(/\\(?:u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8})|(.))/g, (_, short, long, one) =>
     one === undefined ? character(Number.parseInt(short ?? long, 16)) : (ESCAPE[one] ?? one),

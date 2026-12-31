@@ -7,6 +7,8 @@
  * anti-bot checks, and returns absolute addresses. It fetches nothing.
  */
 
+import { decodeEntities } from "@kinquiria/library";
+
 export interface LandingPage {
   /** PDF addresses, best first. */
   readonly pdf: readonly string[];
@@ -35,20 +37,10 @@ function tags(html: string, name: string): Record<string, string>[] {
     const attributes: Record<string, string> = {};
     const attr = /([a-zA-Z_:.-]+)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
     for (const a of (match[1] ?? "").matchAll(attr))
-      attributes[(a[1] ?? "").toLowerCase()] = decode(a[3] ?? a[4] ?? a[5] ?? "");
+      attributes[(a[1] ?? "").toLowerCase()] = decodeEntities(a[3] ?? a[4] ?? a[5] ?? "").trim();
     out.push(attributes);
   }
   return out;
-}
-
-function decode(value: string): string {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&#x2F;/gi, "/")
-    .replace(/&#47;/g, "/")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .trim();
 }
 
 function absolute(url: string, base: string): string | undefined {

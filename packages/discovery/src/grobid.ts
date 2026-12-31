@@ -1,3 +1,4 @@
+import { decodeEntities } from "@kinquiria/library";
 import type { DepositedReference } from "./lookup.js";
 
 interface XmlNode {
@@ -5,25 +6,6 @@ interface XmlNode {
   attributes: Record<string, string>;
   children: XmlNode[];
   content: string;
-}
-
-function decodeXml(value: string): string {
-  const entities: Record<string, string> = {
-    amp: "&",
-    lt: "<",
-    gt: ">",
-    quot: '"',
-    apos: "'",
-  };
-  return value.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (entity, key: string) => {
-    if (!key.startsWith("#")) return entities[key] ?? entity;
-    const code = key.startsWith("#x")
-      ? Number.parseInt(key.slice(2), 16)
-      : Number.parseInt(key.slice(1), 10);
-    return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
-      ? String.fromCodePoint(code)
-      : entity;
-  });
 }
 
 const clean = (value: string): string => value.replace(/\s+/g, " ").trim();
@@ -53,13 +35,13 @@ function readTei(xml: string): XmlNode | undefined {
       if (!opening) return undefined;
       const attributes: Record<string, string> = {};
       for (const attr of (opening[2] ?? "").matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
-        attributes[attr[1] ?? ""] = decodeXml(attr[2] ?? attr[3] ?? "");
+        attributes[attr[1] ?? ""] = decodeEntities(attr[2] ?? attr[3] ?? "");
       }
       const node: XmlNode = { name: opening[1] ?? "", attributes, children: [], content: "" };
       parent.children.push(node);
       if (!token.endsWith("/>")) stack.push(node);
     } else {
-      parent.content += decodeXml(token);
+      parent.content += decodeEntities(token);
     }
   }
   const root = document.children[0];

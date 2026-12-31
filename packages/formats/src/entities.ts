@@ -26,7 +26,8 @@ export function decodeEntities(raw: string): string {
     if (body.startsWith("#")) {
       const code =
         body[1]?.toLowerCase() === "x" ? Number.parseInt(body.slice(2), 16) : Number(body.slice(1));
-      return Number.isInteger(code) && code > 0 && code <= 0x10ffff
+      const half = code >= 0xd800 && code <= 0xdfff;
+      return Number.isInteger(code) && code > 0 && code <= 0x10ffff && !half
         ? String.fromCodePoint(code)
         : whole;
     }

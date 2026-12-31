@@ -4,6 +4,7 @@
  * that is not declared is a problem. A format says what shape a message has; that an id it names exists is asked of the records.
  */
 import type { ValidationProblem } from "./events.js";
+import { isPlainObject } from "./guards.js";
 
 /** The part of JSON Schema that is used, and all of it is checked. */
 export interface MessageSchema {
@@ -111,9 +112,6 @@ export const oneKindOf = <const V extends Readonly<Record<string, Formats>>>(
   },
 });
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 const NAMES = {
   object: "an object",
   array: "a list",
@@ -125,7 +123,7 @@ const NAMES = {
 
 const isOf = (type: keyof typeof NAMES, value: unknown): boolean =>
   type === "object"
-    ? isObject(value)
+    ? isPlainObject(value)
     : type === "array"
       ? Array.isArray(value)
       : type === "integer"
@@ -143,7 +141,7 @@ export function messageProblems(
   const wrong = (message: string): ValidationProblem[] => [{ path, message }];
   if (schema.anyOf !== undefined) {
     // Only the kind it says it is has something to say about its fields.
-    const kind = isObject(value) ? value.kind : undefined;
+    const kind = isPlainObject(value) ? value.kind : undefined;
     const kinds = schema.anyOf.map((one) => one.properties?.kind?.enum?.[0]);
     const mine = schema.anyOf[kinds.indexOf(kind as string)];
     if (mine !== undefined) return messageProblems(mine, value, path);
@@ -180,7 +178,7 @@ export function messageProblems(
       for (const [at, item] of value.entries())
         problems.push(...messageProblems(items, item, `${path}[${at}]`));
   }
-  if (isObject(value) && schema.properties !== undefined) {
+  if (isPlainObject(value) && schema.properties !== undefined) {
     for (const name of schema.required ?? [])
       if (value[name] === undefined)
         problems.push({ path: `${path}.${name}`, message: "is required" });

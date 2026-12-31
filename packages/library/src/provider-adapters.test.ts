@@ -59,6 +59,13 @@ describe("arXiv Atom", () => {
     assert.equal(second?.abstract, undefined);
   });
 
+  it("is not stopped by a number that is no character, and leaves it as it was written", () => {
+    const odd = ingestProviderAtom(ARXIV.replaceAll("</title>", " &#x110000;</title>"), {
+      provider: PROVIDER.arxiv,
+    });
+    assert.match(String(odd.entries[0]?.fields.title), /error &#x110000;$/);
+  });
+
   it("reports a payload that is not an Atom feed instead of reading it as empty", () => {
     const bad = ingestProviderAtom("<html>rate limited</html>", { provider: PROVIDER.arxiv });
     assert.equal(bad.entries.length, 0);

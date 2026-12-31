@@ -4,6 +4,7 @@
  * the UI context the driver supplies and returns whatever that context returns; so a tool that wants the
  * person's remember choice passes `remember` in the options and reads the richer answer back.
  */
+import { isPlainObject } from "@kinquiria/core/guards";
 import type {
   ConfirmDecision,
   DialogAnswer,
@@ -14,11 +15,8 @@ import type {
 
 const SCOPES: readonly string[] = ["notebook", "project", "everywhere"];
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 function scriptLines(value: unknown): RememberOffer["script"] {
-  if (!isRecord(value) || typeof value.lines !== "number") return undefined;
+  if (!isPlainObject(value) || typeof value.lines !== "number") return undefined;
   const { lines, from, to, fresh } = value;
   return {
     lines,
@@ -29,8 +27,8 @@ function scriptLines(value: unknown): RememberOffer["script"] {
 
 /** The offer a tool put in the confirm options, or `undefined` when there is none or it is malformed. */
 export function rememberOffer(options: unknown): RememberOffer | undefined {
-  const offer = isRecord(options) ? options.remember : undefined;
-  if (!isRecord(offer)) return undefined;
+  const offer = isPlainObject(options) ? options.remember : undefined;
+  if (!isPlainObject(offer)) return undefined;
   const { kind, notebook, cell, before, after, script, leftOut, moved, there } = offer;
   if (kind !== "run" && kind !== "edit") return undefined;
   if (typeof notebook !== "string" || typeof cell !== "string" || typeof after !== "string")
@@ -38,7 +36,7 @@ export function rememberOffer(options: unknown): RememberOffer | undefined {
   if (before !== undefined && typeof before !== "string") return undefined;
   const lines = scriptLines(script);
   if (script !== undefined && lines === undefined) return undefined;
-  const { folder, computer, path } = isRecord(there) ? there : {};
+  const { folder, computer, path } = isPlainObject(there) ? there : {};
   const isThere =
     typeof folder === "string" && typeof computer === "string" && typeof path === "string";
   if (there !== undefined && !isThere) return undefined;
@@ -59,7 +57,7 @@ const strings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((one) => typeof one === "string");
 
 function environmentOffer(value: unknown) {
-  if (!isRecord(value) || typeof value.name !== "string" || typeof value.lock !== "string")
+  if (!isPlainObject(value) || typeof value.name !== "string" || typeof value.lock !== "string")
     return undefined;
   const { name, lock, bytes } = value;
   return { name, lock, ...(typeof bytes === "number" ? { bytes } : {}) };
@@ -87,7 +85,7 @@ function jobOffer(offer: Record<string, unknown>): PermissionOffer | undefined {
   )
     return undefined;
   const sent = files.flatMap((file: unknown) =>
-    isRecord(file) && typeof file.path === "string" && typeof file.bytes === "number"
+    isPlainObject(file) && typeof file.path === "string" && typeof file.bytes === "number"
       ? [{ path: file.path, bytes: file.bytes }]
       : [],
   );
@@ -171,8 +169,8 @@ function connectorOffer(offer: Record<string, unknown>): PermissionOffer | undef
 
 /** What a tool said its permission is about, or `undefined` when it said nothing or it is malformed. */
 export function permissionOffer(options: unknown): PermissionOffer | undefined {
-  const offer = isRecord(options) ? options.permission : undefined;
-  if (!isRecord(offer)) return undefined;
+  const offer = isPlainObject(options) ? options.permission : undefined;
+  if (!isPlainObject(offer)) return undefined;
   if (offer.kind === "site")
     return typeof offer.site === "string" ? { kind: "site", site: offer.site } : undefined;
   if (offer.kind === "analyses")
@@ -191,8 +189,8 @@ export function permissionOffer(options: unknown): PermissionOffer | undefined {
 /** What the person decided. Anything but an explicit approval is a refusal; an unknown scope is dropped. */
 export function confirmDecision(answer: DialogAnswer): ConfirmDecision {
   if (answer === true) return { approved: true };
-  if (!isRecord(answer) || answer.approved !== true) return { approved: false };
-  const scope = isRecord(answer.remember) ? answer.remember.scope : undefined;
+  if (!isPlainObject(answer) || answer.approved !== true) return { approved: false };
+  const scope = isPlainObject(answer.remember) ? answer.remember.scope : undefined;
   return typeof scope === "string" && SCOPES.includes(scope)
     ? { approved: true, remember: { scope: scope as RememberScope } }
     : { approved: true };
@@ -200,7 +198,7 @@ export function confirmDecision(answer: DialogAnswer): ConfirmDecision {
 
 /** Whether two answers are the same, a decision being compared by what it says and not by identity. */
 export function sameAnswer(a: DialogAnswer, b: DialogAnswer): boolean {
-  if (isRecord(a) && isRecord(b))
+  if (isPlainObject(a) && isPlainObject(b))
     return JSON.stringify(confirmDecision(a)) === JSON.stringify(confirmDecision(b));
   return a === b;
 }

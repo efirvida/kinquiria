@@ -8,6 +8,7 @@
  * PubMed and Scopus. IEEE and Web of Science remain unverified documented shapes.
  */
 
+import { decodeEntities } from "@kinquiria/formats";
 import { compactFields, hashText, type IngestedEntry } from "./ingest.js";
 
 type Obj = Record<string, unknown>;
@@ -244,33 +245,21 @@ export function jsonProviderEntries(
   return { entries: real.map((item, index) => reader.map(item, index)) };
 }
 
-function decode(text: string): string {
-  return text
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
-      String.fromCodePoint(Number.parseInt(hex, 16)),
-    )
-    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&amp;/g, "&");
-}
-
 function tag(block: string, name: string): string | undefined {
   const match = new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`).exec(block);
-  const value = match?.[1] === undefined ? undefined : decode(match[1]).replace(/\s+/g, " ").trim();
+  const value =
+    match?.[1] === undefined ? undefined : decodeEntities(match[1]).replace(/\s+/g, " ").trim();
   return value === "" ? undefined : value;
 }
 
 function attribute(block: string, name: string): string | undefined {
   const match = new RegExp(`\\s${name}\\s*=\\s*(["'])([\\s\\S]*?)\\1`).exec(block);
-  return match?.[2] === undefined ? undefined : str(decode(match[2]));
+  return match?.[2] === undefined ? undefined : str(decodeEntities(match[2]));
 }
 
 function tags(block: string, name: string): string[] {
   return [...block.matchAll(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, "g"))]
-    .map((match) => str(decode((match[1] as string).replace(/<[^>]+>/g, ""))))
+    .map((match) => str(decodeEntities((match[1] as string).replace(/<[^>]+>/g, ""))))
     .filter((value): value is string => value !== undefined);
 }
 
@@ -335,14 +324,14 @@ export function pubmedXmlEntries(text: string): { entries: IngestedEntry[] } | {
       ...block.matchAll(/<AbstractText(?:\s+Label="([^"]*)")?[^>]*>([\s\S]*?)<\/AbstractText>/g),
     ]
       .map((m) => {
-        const body = decode((m[2] as string).replace(/<[^>]+>/g, ""))
+        const body = decodeEntities((m[2] as string).replace(/<[^>]+>/g, ""))
           .replace(/\s+/g, " ")
           .trim();
         return m[1] ? `${m[1]}: ${body}` : body;
       })
       .filter((part) => part !== "");
     const keywords = [...block.matchAll(/<Keyword(?:\s[^>]*)?>([\s\S]*?)<\/Keyword>/g)]
-      .map((m) => decode((m[1] as string).replace(/<[^>]+>/g, "")).trim())
+      .map((m) => decodeEntities((m[1] as string).replace(/<[^>]+>/g, "")).trim())
       .filter((word) => word !== "");
     const doi =
       /<ELocationID[^>]*EIdType="doi"[^>]*>([^<]+)<\/ELocationID>/.exec(block)?.[1] ??
@@ -353,7 +342,7 @@ export function pubmedXmlEntries(text: string): { entries: IngestedEntry[] } | {
       title:
         title === undefined
           ? undefined
-          : decode(title.replace(/<[^>]+>/g, ""))
+          : decodeEntities(title.replace(/<[^>]+>/g, ""))
               .replace(/\s+/g, " ")
               .trim(),
       authors: authors.length > 0 ? authors : undefined,

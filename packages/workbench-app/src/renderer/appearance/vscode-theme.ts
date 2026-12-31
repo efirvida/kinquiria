@@ -1,3 +1,4 @@
+import { isPlainObject } from "@kinquiria/core/guards";
 import { mix, type Scheme } from "./schemes.ts";
 
 /**
@@ -65,9 +66,6 @@ function colourOf(rules: readonly Rule[], scope: string, bg: string): string | u
   return best?.colour;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 /** `file`: its name, for a theme that does not say its own. */
 export function readTheme(text: string, file: string): ReadTheme {
   let theme: unknown;
@@ -76,9 +74,9 @@ export function readTheme(text: string, file: string): ReadTheme {
   } catch {
     return { problem: "unreadable" };
   }
-  if (!isRecord(theme)) return { problem: "unreadable" };
-  const colors = isRecord(theme.colors) ? theme.colors : {};
-  const rules = (Array.isArray(theme.tokenColors) ? theme.tokenColors : []).filter(isRecord);
+  if (!isPlainObject(theme)) return { problem: "unreadable" };
+  const colors = isPlainObject(theme.colors) ? theme.colors : {};
+  const rules = (Array.isArray(theme.tokenColors) ? theme.tokenColors : []).filter(isPlainObject);
   // One that only names another file, or that colours the window and not the text.
   if (rules.length === 0) return { problem: "no-colours" };
   const said = typeof theme.type === "string" ? theme.type : undefined;
