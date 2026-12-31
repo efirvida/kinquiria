@@ -145,7 +145,7 @@ export function EnvironmentForm({
         </div>
         <div className="dialog-field">
           <span className="field-label" id={`${id}-language`}>
-            <Trans>Language</Trans>
+            <Trans context="of code">Language</Trans>
           </span>
           <div className="seg" role="group" aria-labelledby={`${id}-language`}>
             {(["python", "r"] as const).map((one) => (

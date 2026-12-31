@@ -150,7 +150,7 @@ export function useTextTools({
     { label: t`Go to line…`, keys: "Ctrl+G", run: () => editor.current?.run("goToLine") },
     "-",
     {
-      label: t`Language`,
+      label: t({ message: "Language", context: "of code" }),
       sub: LANGUAGES.map((one) => ({
         label: nameOf(one),
         radio: true,

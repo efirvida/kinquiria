@@ -16968,10 +16968,14 @@ msgstr "Label"
 msgid "Label…"
 msgstr "Label…"
 
-#: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/discover/WorkDetails.tsx
-#: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/settings/Appearance.tsx
+msgid "Language"
+msgstr "Language"
+
+#: src/renderer/viewers/shared/text/useTextTools.tsx
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgctxt "of code"
 msgid "Language"
 msgstr "Language"
 
