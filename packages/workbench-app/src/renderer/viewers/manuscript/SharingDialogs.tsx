@@ -105,6 +105,14 @@ export function FlattenDialog({
           {holds?.pdf === false && <Trans>This manuscript has no PDF yet. Make it first.</Trans>}
         </Choice>
       </div>
+      {pdf && holds?.pdfOld && (
+        <p className="dialog-note" role="note">
+          <Trans>
+            The text changed after its PDF was made. Build it again first, so that both say the
+            same.
+          </Trans>
+        </p>
+      )}
       {open > 0 && (
         <p className="dialog-note">
           {plural(open, {
@@ -276,6 +284,14 @@ export function SendDialog({
           )}
         </Choice>
       </div>
+      {holds?.pdfOld && (
+        <p className="dialog-note" role="note">
+          <Trans>
+            The text changed after its PDF was made. Build it again first, so that both say the
+            same.
+          </Trans>
+        </p>
+      )}
       {!pdf && (
         <label className="field">
           <Trans>What you ask of them</Trans>

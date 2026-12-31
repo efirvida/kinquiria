@@ -31545,6 +31545,10 @@ msgstr ""
 msgid "The text becomes what it was then. The text of now stays in the list as one more version, so you can return to it."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/SharingDialogs.tsx
+msgid "The text changed after its PDF was made. Build it again first, so that both say the same."
+msgstr ""
+
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "The text changed after this check. The lines may not be the same."
 msgstr ""

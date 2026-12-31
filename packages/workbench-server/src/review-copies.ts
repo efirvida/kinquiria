@@ -201,12 +201,17 @@ export function createReviewCopies(options: {
     },
     prepare: ({ path }: Params<"review.prepare">): Promise<Result<"review.prepare">> =>
       domainAsync(async () => {
-        const { texts, bibliographies, figures, pdf } = await parts(path);
+        const { main, texts, bibliographies, figures, pdf } = await parts(path);
+        const changed = async (one: string) =>
+          (await stat(at(one)).catch(() => undefined))?.mtimeMs ?? 0;
+        const made = pdf === undefined ? Number.POSITIVE_INFINITY : await changed(pdf);
+        const written = await Promise.all([main, ...texts, ...bibliographies].map(changed));
         return {
           texts: texts.length,
           bibliographies: bibliographies.length,
           figures: figures.length,
           pdf: pdf !== undefined,
+          ...(written.some((when) => when > made) && { pdfOld: true as const }),
           comments: options.comments.open(texts).length,
           suggestions: options.suggestions
             .rows((one) => texts.includes(one))

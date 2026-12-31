@@ -7,7 +7,15 @@ import {
 } from "@kinquiria/workbench-server/protocol";
 import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { desktop, isDesktop } from "../../bridge/native";
 import { listOf } from "../../i18n/list";
@@ -346,15 +354,20 @@ function Licence<T extends keyof typeof LICENCES>({
   );
 }
 
+type Finish = RefObject<(() => Promise<boolean>) | undefined>;
+
 const NOBODY: Person = { name: "", orcid: "", roles: [] };
 
 /** Somebody and what they did, while it is written. Without a name there is nobody. */
 function PersonForm({
   person,
+  finish,
   onDone,
 }: {
   person: Person;
-  onDone(person: Person | undefined): void;
+  /** Ends it from outside, as *Done* does. False when it cannot be kept as it is. */
+  finish: Finish;
+  onDone(person: Person | undefined): Promise<void>;
 }) {
   const { t } = useLingui();
   const [now, setNow] = useState(person);
@@ -365,16 +378,26 @@ function PersonForm({
     .trim()
     .replace(/^https?:\/\/orcid\.org\//i, "")
     .toUpperCase();
-  const done = () => {
-    if (orcid !== "" && !isOrcid(orcid)) return setWrong(true);
-    onDone(now.name.trim() === "" ? undefined : { ...now, name: now.name.trim(), orcid });
+  const done = async () => {
+    if (orcid !== "" && !isOrcid(orcid)) {
+      setWrong(true);
+      return false;
+    }
+    await onDone(now.name.trim() === "" ? undefined : { ...now, name: now.name.trim(), orcid });
+    return true;
   };
+  useEffect(() => {
+    finish.current = done;
+    return () => {
+      finish.current = undefined;
+    };
+  });
   return (
     <form
       className="dp-form"
       onSubmit={(event) => {
         event.preventDefault();
-        done();
+        void done();
       }}
     >
       <div>
@@ -435,7 +458,11 @@ function PersonForm({
         ))}
       </fieldset>
       <div className="dp-acts is-wide">
-        <button className="btn btn-sm btn-ghost" type="button" onClick={() => onDone(undefined)}>
+        <button
+          className="btn btn-sm btn-ghost"
+          type="button"
+          onClick={() => void onDone(undefined)}
+        >
           <Trans>Remove</Trans>
         </button>
         <button className="btn btn-sm" type="submit">
@@ -449,14 +476,16 @@ function PersonForm({
 function People({
   people,
   at,
+  finish,
   onAt: setAt,
   onSave,
 }: {
   people: readonly Person[];
   /** The one that is being written; one after the last is new. */
   at: number | undefined;
+  finish: Finish;
   onAt(at: number | undefined): void;
-  onSave(change: Save): void;
+  onSave(change: Save): Promise<void>;
 }) {
   const { t } = useLingui();
   const shown = at === people.length ? [...people, NOBODY] : people;
@@ -473,11 +502,12 @@ function People({
             {at === index ? (
               <PersonForm
                 person={person}
+                finish={finish}
                 onDone={(next) => {
                   setAt(undefined);
                   const all = people.slice();
                   all.splice(index, 1, ...(next === undefined ? [] : [next]));
-                  onSave({ people: all });
+                  return onSave({ people: all });
                 }}
               />
             ) : (
@@ -637,8 +667,15 @@ function Page({ read: kept, onAsked }: { read: Read; onAsked(): void }) {
     waiting.current = {};
     if (Object.keys(change).length > 0) await save(change);
   }, [save]);
+  const finish: Finish = useRef(undefined);
   // Leaving the page keeps what was typed last.
-  useEffect(() => () => void flush(), [flush]);
+  useEffect(
+    () => () => {
+      void finish.current?.();
+      void flush();
+    },
+    [flush],
+  );
   const type = (change: Typed) => {
     setTyped((before) => ({ ...before, ...change }));
     waiting.current = { ...waiting.current, ...change };
@@ -648,6 +685,8 @@ function Page({ read: kept, onAsked }: { read: Read; onAsked(): void }) {
   const ask = async (method: "deposit.make" | "deposit.stop") => {
     setProblem(undefined);
     try {
+      // Somebody who is being written goes in too: *Done* is not asked for.
+      if (method === "deposit.make" && (await finish.current?.()) === false) return;
       await flush();
       await bridge.request(method, {});
       onAsked();
@@ -843,12 +882,7 @@ function Page({ read: kept, onAsked }: { read: Read; onAsked(): void }) {
             />
           </div>
         </section>
-        <People
-          people={people}
-          at={writing}
-          onAt={setWriting}
-          onSave={(change) => void save(change)}
-        />
+        <People people={people} at={writing} finish={finish} onAt={setWriting} onSave={save} />
         <section aria-label={t`What the manuscript says`}>
           <h2>
             <Trans>What the manuscript says</Trans>

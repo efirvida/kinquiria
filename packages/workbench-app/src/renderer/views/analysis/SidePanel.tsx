@@ -221,39 +221,37 @@ export function SidePanel({
             </li>
           </ul>
         </div>
-        {(page !== undefined || (scripts?.length ?? 0) + (notebooks?.length ?? 0) > 0) && (
-          <div className="panel-section">
-            <div className="section-label">
-              <Trans>Reproduce and share</Trans>
-            </div>
-            <ul className="tree" aria-label={t`Reproduce and share`}>
-              <li>
-                <a
-                  className="tree-row"
-                  href={HREF["kept-results"]}
-                  aria-current={page === "kept-results" ? "page" : undefined}
-                >
-                  <Icon name="refresh" />
-                  <span className="label">
-                    <Trans>Kept results</Trans>
-                  </span>
-                </a>
-              </li>
-              <li>
-                <a
-                  className="tree-row"
-                  href={HREF.deposit}
-                  aria-current={page === "deposit" ? "page" : undefined}
-                >
-                  <Icon name="folder-open" />
-                  <span className="label">
-                    <Trans>Package to deposit</Trans>
-                  </span>
-                </a>
-              </li>
-            </ul>
+        <div className="panel-section">
+          <div className="section-label">
+            <Trans>Reproduce and share</Trans>
           </div>
-        )}
+          <ul className="tree" aria-label={t`Reproduce and share`}>
+            <li>
+              <a
+                className="tree-row"
+                href={HREF["kept-results"]}
+                aria-current={page === "kept-results" ? "page" : undefined}
+              >
+                <Icon name="refresh" />
+                <span className="label">
+                  <Trans>Kept results</Trans>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a
+                className="tree-row"
+                href={HREF.deposit}
+                aria-current={page === "deposit" ? "page" : undefined}
+              >
+                <Icon name="folder-open" />
+                <span className="label">
+                  <Trans>Package to deposit</Trans>
+                </span>
+              </a>
+            </li>
+          </ul>
+        </div>
       </div>
       {menu !== undefined && (
         <Menu

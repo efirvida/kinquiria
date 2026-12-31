@@ -166,7 +166,10 @@ test("a refresh walks the library DOIs with the key, ranks by shared citations a
       );
       assert.ok(first.capped > 0, "the cap states what it left out");
       assert.equal(first.providers.find((p) => p.id === "openalex")?.status, "read");
-      assert.ok(first.providers.find((p) => p.id === "crossref")?.detail);
+      assert.deepEqual(
+        first.providers.map((p) => p.id),
+        ["openalex"],
+      );
       const changed = events.filter((e) => String(e.event) === "discover.citations.changed");
       assert.ok(changed.length > 0);
       for (const event of changed)

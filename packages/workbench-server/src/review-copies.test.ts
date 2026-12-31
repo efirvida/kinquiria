@@ -6,6 +6,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -115,6 +116,11 @@ test("a manuscript goes out in a file, is reviewed elsewhere, and what comes bac
       });
       const before = await h.call("review.prepare", { path });
       assert.deepEqual([before.comments, before.pdf], [1, true]);
+      const pdf = join(root, path.replace(/\.tex$/, ".pdf"));
+      utimesSync(pdf, new Date(), new Date(Date.now() + 60_000));
+      assert.equal((await h.call("review.prepare", { path })).pdfOld, undefined);
+      utimesSync(pdf, new Date(), new Date(0));
+      assert.equal((await h.call("review.prepare", { path })).pdfOld, true);
       const { file } = await send(h, dir, "Please look at the results first.");
       assert.doesNotMatch(gunzipSync(readFileSync(file)).toString(), /private\.txt/);
       const { named } = await h.call("history.list", { path });

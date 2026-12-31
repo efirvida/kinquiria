@@ -70,12 +70,22 @@ test("the package is made from the project, with who did what, and its statement
   await who.getByRole("button", { name: "Done" }).click();
   await expect(who).toContainText("Ana Marín 0000-0002-1825-0097");
 
+  // Somebody who is still being written goes in too, and is not lost.
+  await who.getByRole("button", { name: "Add somebody" }).click();
+  await who.getByRole("textbox", { name: "Name" }).fill("Luis Peña");
+  await who.getByRole("textbox", { name: "ORCID, if they have one" }).fill("1");
   await main.getByRole("button", { name: "Make the package" }).click();
+  await expect(who.getByRole("alert")).toContainText("This is not an ORCID.");
+  await who.getByRole("textbox", { name: "ORCID, if they have one" }).fill("");
+  await main.getByRole("button", { name: "Make the package" }).click();
+  await expect(who).toContainText("Luis Peña");
+  await expect(who.getByRole("textbox")).toHaveCount(0);
   await expect(main.getByText(/^Made .*: \d+ files/)).toBeVisible();
   const folder = join(projectDir, ".kinquiria/deposit", (await main.getByRole("textbox", { name: "Title" }).inputValue()).toLowerCase().replaceAll(" ", "-"));
   expect(existsSync(`${folder}.zip`)).toBe(true);
   expect(existsSync(join(folder, "data/people.csv"))).toBe(false);
   expect(await readFile(join(folder, "README.md"), "utf8")).toContain("Tests of joints.");
+  expect(await readFile(join(folder, "ro-crate-metadata.json"), "utf8")).toContain("Luis Peña");
   const crate = JSON.parse(await readFile(join(folder, "ro-crate-metadata.json"), "utf8")) as { "@graph": { "@type": unknown; result?: unknown }[] };
   expect(crate["@graph"].find((one) => one["@type"] === "CreateAction")?.result).toEqual({ "@id": "results/fit.csv" });
 

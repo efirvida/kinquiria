@@ -60,7 +60,7 @@ import { ownTag, tagsOf } from "../notes/note-tags";
 import { type NoteSubject, useNoteActions } from "../notes/useNoteActions";
 import { useTagSuggestions } from "../notes/useTagSuggestions";
 import type { Under } from "./Beside";
-import { EvidenceCard } from "./EvidenceCard";
+import { EvidenceCard, inHand } from "./EvidenceCard";
 import { FigureBar } from "./FigureBar";
 import { FigurePicture } from "./FigurePicture";
 import { findEvidence } from "./find-evidence";
@@ -528,6 +528,7 @@ export function Reader({
     setClaiming({ words: made.words, note: marking(made) });
   };
   const showClaim = (id: string) => {
+    inHand.set("claim", id);
     closeCard();
     setClaim(id);
     side.show("reference");

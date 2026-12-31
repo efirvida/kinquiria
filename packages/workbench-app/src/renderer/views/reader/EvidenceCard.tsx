@@ -2,10 +2,14 @@ import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { excerpt } from "../../pdf/anchor";
+import { ofProject } from "../../ui/of-project";
 import type { Under } from "./Beside";
 import { Card } from "./NoteCard";
 
 /** That passage for or against a claim (reader.html #evidence). */
+/** The claim that got evidence last, while the project is open. */
+export const inHand = ofProject(new Map<"claim", string>());
+
 export function EvidenceCard({
   note,
   quote,
@@ -34,7 +38,9 @@ export function EvidenceCard({
   const claims = useRequest("ledger.claims", {});
   const rows = claims.data?.claims ?? [];
   const [chosen, setChosen] = useState<string>();
-  const claim = chosen ?? rows[0]?.id;
+  // The claim one is on: the last that got evidence here, or else the newest. The rest of the list is one press away.
+  const last = rows.find(({ id }) => id === inHand.get("claim")) ?? rows.at(-1);
+  const claim = chosen ?? last?.id;
   const [relation, setRelation] = useState<"supports" | "refutes" | "mentions">();
   const bears = useRef<HTMLFieldSetElement>(null);
   const [busy, setBusy] = useState(false);

@@ -7,15 +7,19 @@ export const SHARING_METHODS = {
   /** What a copy would have in it now. */
   "review.prepare": {
     params: object({ path: nonEmpty() }),
-    result: object({
-      texts: int(),
-      bibliographies: int(),
-      figures: int(),
-      pdf: bool(),
-      /** The open ones, of each. */
-      comments: int(),
-      suggestions: int(),
-    }),
+    result: object(
+      {
+        texts: int(),
+        bibliographies: int(),
+        figures: int(),
+        pdf: bool(),
+        /** The open ones, of each. */
+        comments: int(),
+        suggestions: int(),
+      },
+      /** The text was changed after its PDF was made: the last build failed, or there was none. */
+      { pdfOld: lit(true) },
+    ),
   },
   /** Makes the copy and gives it back: nothing is written until `review.sent` says it was saved. */
   "review.make": {

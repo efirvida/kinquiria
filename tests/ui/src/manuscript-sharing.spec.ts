@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { expect, type Page } from "@playwright/test";
@@ -61,6 +61,20 @@ test("one .tex for the journal is made in a folder of its own, without comments 
   expect(tex).toContain("\\section{Results}");
   await button(page, "OK").click();
   await expect(page.getByText("The folder is")).toHaveCount(0);
+});
+
+test("a PDF older than the text is said before it goes to the journal or to a reviewer", async ({ page, app }) => {
+  const pdf = join(app.fixture.projectDir, "main.pdf");
+  writeFileSync(pdf, "%PDF-1.4\n");
+  utimesSync(pdf, new Date(), new Date(0));
+  await open(page, app);
+  const note = dialog(page).getByRole("note").filter({ hasText: "The text changed after its PDF was made." });
+  await button(page, "Submit and share").click();
+  await choose(page, "Export", "One .tex for the journal…");
+  await expect(note).toBeVisible();
+  await shot(page, "old-pdf");
+  await dialog(page).getByRole("checkbox", { name: "Include the PDF" }).uncheck();
+  await expect(note).toHaveCount(0);
 });
 
 test("a Word document is made once its program is here, with the styles of a file when one is given", async ({ page, app }) => {

@@ -177,6 +177,35 @@ test("in the reader a passage makes a claim, and another goes against it", async
   expect(seen.errors).toEqual([]);
 });
 
+test("the evidence goes to the claim one is on: the newest, or the last that got some", async ({ page, app }) => {
+  await openReader(page, app);
+  await tool(page, "Select").click();
+  const bar = page.getByRole("toolbar", { name: "Selected text" });
+  const make = async (words: string, claim: string) => {
+    await select(page, words);
+    await bar.getByRole("button", { name: "More for the selected text" }).click();
+    await page.getByRole("menuitem", { name: "New claim from this passage…" }).click();
+    const made = dialog(page, "New claim from this passage");
+    await made.getByRole("textbox", { name: "What do you claim?" }).fill(claim);
+    await made.getByRole("button", { name: "Make draft" }).click();
+    await expect(dock(page).getByRole("region", { name: "Claim", exact: true })).toContainText(claim);
+  };
+  await make("Adaptive mesh refinement", "The first claim.");
+  await make("Adaptive mesh refinement", "The second claim.");
+  const card = dialog(page, "Use as evidence");
+  const which = card.getByRole("combobox", { name: "Claim" }).locator("option:checked");
+  await select(page, "The adhesive damps the waves");
+  await bar.getByRole("button", { name: "Evidence…" }).click();
+  await expect(which).toContainText("The second claim.");
+  await card.getByRole("combobox", { name: "Claim" }).selectOption({ index: 0 });
+  await card.getByRole("radio", { name: "Supports it" }).check({ force: true });
+  await card.getByRole("button", { name: "Add evidence" }).click();
+  await expect(card).toBeHidden();
+  await select(page, "Adaptive mesh refinement");
+  await bar.getByRole("button", { name: "Evidence…" }).click();
+  await expect(which).toContainText("The first claim.");
+});
+
 test("a PDF that no library has cannot be evidence, and the button says why", async ({ page, app }) => {
   await openApp(page, app, place(app, "papers/okonkwo-2019.pdf"));
   await expect(pageText(page, 1)).toContainText("Fatigue tests", { timeout: 20_000 });

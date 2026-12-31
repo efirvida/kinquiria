@@ -168,18 +168,6 @@ export function createCitationsService(options: CitationsOptions) {
             }
           : { budget: budgetFor(seeds) }),
       },
-      {
-        id: "crossref",
-        name: "Crossref",
-        status: "not_asked",
-        detail: "Crossref does not list the works that cite a DOI",
-      },
-      {
-        id: "semanticscholar",
-        name: "Semantic Scholar",
-        status: "not_asked",
-        detail: "its citations endpoint is not wired yet",
-      },
     ];
   };
 
