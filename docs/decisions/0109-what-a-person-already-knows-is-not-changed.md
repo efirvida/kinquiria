@@ -34,6 +34,7 @@ It had happened in small things. F1 opened the list of commands of the editor, w
 
 7. **A PDF opens with Select:** a drag selects words, as in Zotero, the browsers and every reader of PDF. It opened with Hand, by decision 13 of [ADR-0056](0056-pdf-reader-and-annotations.md): the first drag of the person selected nothing and nothing said why. Escape, and pressing again the tool in use, go back to Select; H takes the hand. A click where there is no word still takes a figure, a table or an equation whole, and a scan, which has no words, opens with Hand.
 8. **A project is found as it was left** (2026-12-30). The tabs of Files and of Analysis are there the next time, each project with its own, without the files that are gone. Ctrl+K offers the last files, notebooks, scripts and references before anything is typed, except the one on screen. This is kept on the computer and not in the project: two people who share a folder do not share their tabs.
+9. **Alt+← goes back and Alt+→ goes on, as in every browser** (2026-12-31), and so do the side buttons of a mouse: from a list to the text of a work, and back to the list as it was. On a Mac they are ⌘[ and ⌘]. A terminal keeps its own Alt+←, and with a dialog open nothing moves behind it.
 
 ## What it costs
 

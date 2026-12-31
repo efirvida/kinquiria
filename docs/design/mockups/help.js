@@ -38,7 +38,7 @@
       ['Scripts', [['New script', 'Ctrl+Alt+N'], ['Run the file', 'F5'], ['Run this block', 'Ctrl+Enter'], ['Run block and go on', 'Shift+Enter'], ['Run selection or line', 'F9']]],
     ],
     everywhere: [
-      ['Everywhere', [['Search everything', 'Ctrl+K'], ['Commands', 'Ctrl+Shift+P'], ['Help', 'F1'], ['Settings', 'Ctrl+,'], ['Show or hide the side panel', 'Ctrl+B'], ['Show or hide the dock', 'Ctrl+J'], ['Everything larger, smaller', 'Ctrl +  Ctrl −'], ['Normal size', 'Ctrl 0']]],
+      ['Everywhere', [['Search everything', 'Ctrl+K'], ['Commands', 'Ctrl+Shift+P'], ['Help', 'F1'], ['Settings', 'Ctrl+,'], ['Back, forward', 'Alt+←  Alt+→'], ['Show or hide the side panel', 'Ctrl+B'], ['Show or hide the dock', 'Ctrl+J'], ['Everything larger, smaller', 'Ctrl +  Ctrl −'], ['Normal size', 'Ctrl 0']]],
     ],
   };
   // The place: its keys, the page of its guide and what the guide teaches.

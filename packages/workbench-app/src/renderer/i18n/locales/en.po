@@ -8061,6 +8061,10 @@ msgstr "Back to the session"
 msgid "Back to the themes"
 msgstr "Back to the themes"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Back, forward"
+msgstr "Back, forward"
+
 #: src/renderer/views/library/HowCited.tsx
 msgid "background"
 msgstr "background"
@@ -13750,6 +13754,7 @@ msgstr "Give the review back"
 msgid "Given by"
 msgstr "Given by"
 
+#: src/renderer/shell/palette-commands.ts
 #: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Go back"
 msgstr "Go back"
@@ -13778,6 +13783,10 @@ msgstr "Go back to the original appearance"
 #: src/renderer/viewers/manuscript/ComparedText.tsx
 msgid "Go back to this version…"
 msgstr "Go back to this version…"
+
+#: src/renderer/shell/palette-commands.ts
+msgid "Go forward"
+msgstr "Go forward"
 
 #: src/renderer/views/agent/review/ReviewPage.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -19529,6 +19538,10 @@ msgstr "Next match"
 msgid "Next page"
 msgstr "Next page"
 
+#: src/renderer/shell/palette-commands.ts
+msgid "next page history"
+msgstr "next page history"
+
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "Next plot"
 msgstr "Next plot"
@@ -23537,6 +23550,10 @@ msgstr "Previous match"
 #: src/renderer/views/reader/Reader.tsx
 msgid "Previous page"
 msgstr "Previous page"
+
+#: src/renderer/shell/palette-commands.ts
+msgid "previous page return history"
+msgstr "previous page return history"
 
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "Previous plot"

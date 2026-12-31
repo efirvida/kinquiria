@@ -229,6 +229,22 @@ export function commandsOfTheApplication(): Command[] {
     ),
     place(t`Settings of LaTeX and writing`, settings, "settings-latex", t`TeX compiler spelling`),
     {
+      key: "back",
+      name: t`Go back`,
+      kind: view,
+      keys: "Alt+←",
+      also: t`previous page return history`,
+      run: () => window.history.back(),
+    },
+    {
+      key: "forward",
+      name: t`Go forward`,
+      kind: view,
+      keys: "Alt+→",
+      also: t`next page history`,
+      run: () => window.history.forward(),
+    },
+    {
       key: "side",
       name: t`Show or hide the side panel`,
       kind: view,

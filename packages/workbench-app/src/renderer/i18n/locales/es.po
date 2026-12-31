@@ -8061,6 +8061,10 @@ msgstr "Volver a la sesión"
 msgid "Back to the themes"
 msgstr "Volver a los temas"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Back, forward"
+msgstr "Atrás, adelante"
+
 #: src/renderer/views/library/HowCited.tsx
 msgid "background"
 msgstr "antecedentes"
@@ -13750,6 +13754,7 @@ msgstr "Devolver la revisión"
 msgid "Given by"
 msgstr "Dada por"
 
+#: src/renderer/shell/palette-commands.ts
 #: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "Go back"
 msgstr "Volver"
@@ -13778,6 +13783,10 @@ msgstr "Volver a la apariencia original"
 #: src/renderer/viewers/manuscript/ComparedText.tsx
 msgid "Go back to this version…"
 msgstr "Volver a esta versión…"
+
+#: src/renderer/shell/palette-commands.ts
+msgid "Go forward"
+msgstr "Ir adelante"
 
 #: src/renderer/views/agent/review/ReviewPage.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -19529,6 +19538,10 @@ msgstr "Coincidencia siguiente"
 msgid "Next page"
 msgstr "Página siguiente"
 
+#: src/renderer/shell/palette-commands.ts
+msgid "next page history"
+msgstr "siguiente página historial"
+
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "Next plot"
 msgstr "Gráfica siguiente"
@@ -23537,6 +23550,10 @@ msgstr "Coincidencia anterior"
 #: src/renderer/views/reader/Reader.tsx
 msgid "Previous page"
 msgstr "Página anterior"
+
+#: src/renderer/shell/palette-commands.ts
+msgid "previous page return history"
+msgstr "volver anterior página historial"
 
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "Previous plot"

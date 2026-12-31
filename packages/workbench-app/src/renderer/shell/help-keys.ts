@@ -12,6 +12,7 @@ const everywhere = (): KeyGroup => [
     [t`Commands`, "Ctrl+Shift+P"],
     [t`Help`, "F1"],
     [t`Settings`, "Ctrl+,"],
+    [t`Back, forward`, "Alt+←  Alt+→"],
     [t`Show or hide the side panel`, "Ctrl+B"],
     [t`Show or hide the dock`, "Ctrl+J"],
     [t`Everything larger, smaller`, "Ctrl +  Ctrl −"],

@@ -212,7 +212,7 @@ test("the full texts, the values, the flow, a new version of the protocol and th
   await expect(page.locator("#rv-stage")).toHaveValue("full");
   await dock(page).getByRole("link", { name: "Open the text" }).click();
   await expect(page).toHaveURL(/#\/reader/);
-  await page.goBack();
+  await page.keyboard.press("Alt+ArrowLeft");
   await expect(page.locator("#rv-stage")).toHaveValue("full");
   await expect(workRow(page, WORKS.sato.t)).toHaveAttribute("aria-selected", "true");
 

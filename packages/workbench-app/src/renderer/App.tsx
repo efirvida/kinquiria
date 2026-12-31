@@ -32,6 +32,7 @@ import { Palette, usePaletteKey } from "./shell/Palette";
 import type { Recent } from "./shell/recent";
 import { Toasts } from "./shell/Toasts";
 import { useForYou } from "./shell/useForYou";
+import { useHistoryKeys } from "./shell/useHistoryKeys";
 import { useNoteRecent } from "./shell/useRecents";
 import { ActivityBar } from "./ui/ActivityBar";
 import { AgentModelProvider } from "./ui/AgentModel";
@@ -244,6 +245,7 @@ function Workbench({
   });
   const panels = usePanels();
   usePanelShortcuts();
+  useHistoryKeys();
   // A new search has the page to itself; building one has the vocabulary beside it (discover-search.html#start).
   const discovering = discoverPlace(useHash())?.page;
   const reading = useReaderTarget();
@@ -382,6 +384,7 @@ function SettingsAlone() {
   const { t } = useLingui();
   const route = useRoute();
   usePanelShortcuts();
+  useHistoryKeys();
   const panels = usePanels();
   return (
     <div className="app">
