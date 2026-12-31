@@ -10130,7 +10130,11 @@ msgstr "Confirm all {0}"
 
 #: src/renderer/views/library/Taxonomy.tsx
 #: src/renderer/views/library/ThemePage.tsx
+msgid "Confirmed"
+msgstr "Confirmed"
+
 #: src/renderer/views/systematic/Extraction.tsx
+msgctxt "a value"
 msgid "Confirmed"
 msgstr "Confirmed"
 
@@ -28020,7 +28024,11 @@ msgid "suggested"
 msgstr "suggested"
 
 #: src/renderer/views/map/nodes.tsx
+msgid "Suggested"
+msgstr "Suggested"
+
 #: src/renderer/views/systematic/Extraction.tsx
+msgctxt "a value"
 msgid "Suggested"
 msgstr "Suggested"
 
@@ -36004,7 +36012,11 @@ msgstr "Written by the agent"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/notes/NoteDetails.tsx
+msgid "Written by you"
+msgstr "Written by you"
+
 #: src/renderer/views/systematic/Extraction.tsx
+msgctxt "a value"
 msgid "Written by you"
 msgstr "Written by you"
 

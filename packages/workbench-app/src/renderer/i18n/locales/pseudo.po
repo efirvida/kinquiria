@@ -10130,7 +10130,11 @@ msgstr ""
 
 #: src/renderer/views/library/Taxonomy.tsx
 #: src/renderer/views/library/ThemePage.tsx
+msgid "Confirmed"
+msgstr ""
+
 #: src/renderer/views/systematic/Extraction.tsx
+msgctxt "a value"
 msgid "Confirmed"
 msgstr ""
 
@@ -28020,7 +28024,11 @@ msgid "suggested"
 msgstr ""
 
 #: src/renderer/views/map/nodes.tsx
+msgid "Suggested"
+msgstr ""
+
 #: src/renderer/views/systematic/Extraction.tsx
+msgctxt "a value"
 msgid "Suggested"
 msgstr ""
 
@@ -36004,7 +36012,11 @@ msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/notes/NoteDetails.tsx
+msgid "Written by you"
+msgstr ""
+
 #: src/renderer/views/systematic/Extraction.tsx
+msgctxt "a value"
 msgid "Written by you"
 msgstr ""
 

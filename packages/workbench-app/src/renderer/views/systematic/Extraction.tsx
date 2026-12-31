@@ -36,9 +36,9 @@ const LOOK: Record<CellShown, string> = {
 function useStates(): Record<CellShown, string> {
   const { t } = useLingui();
   return {
-    proposed: t`Suggested`,
-    confirmed: t`Confirmed`,
-    changed: t`Written by you`,
+    proposed: t({ message: "Suggested", context: "a value" }),
+    confirmed: t({ message: "Confirmed", context: "a value" }),
+    changed: t({ message: "Written by you", context: "a value" }),
     none: t`Not reported`,
     invalid: t`Quote not found`,
   };

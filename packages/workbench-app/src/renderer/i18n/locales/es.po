@@ -326,7 +326,7 @@ msgstr "{0, plural, one {# entrada tiene un problema} other {# entradas tienen u
 #. placeholder {0}: full.exclude
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{0, plural, one {# excluded} other {# excluded}}"
-msgstr "{0, plural, one {# excluido} other {# excluidos}}"
+msgstr "{0, plural, one {# excluida} other {# excluidas}}"
 
 #. placeholder {0}: updates.count
 #. placeholder {1}: fill.doi
@@ -362,12 +362,12 @@ msgstr "{0, plural, one {# archivo} other {# archivos}}"
 #. placeholder {0}: data.twice
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{0, plural, one {# found twice} other {# found twice}}"
-msgstr "{0, plural, one {# encontrado dos veces} other {# encontrados dos veces}}"
+msgstr "{0, plural, one {# encontrada dos veces} other {# encontradas dos veces}}"
 
 #. placeholder {0}: data.found
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{0, plural, one {# found} other {# found}}"
-msgstr "{0, plural, one {# encontrado} other {# encontrados}}"
+msgstr "{0, plural, one {# encontrada} other {# encontradas}}"
 
 #. placeholder {0}: abstract.include
 #: src/renderer/views/systematic/Flow.tsx
@@ -387,7 +387,7 @@ msgstr "{0, plural, one {# hora} other {# horas}}"
 #. placeholder {0}: full.include
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{0, plural, one {# included} other {# included}}"
-msgstr "{0, plural, one {# incluido} other {# incluidos}}"
+msgstr "{0, plural, one {# incluida} other {# incluidas}}"
 
 #. placeholder {0}: preview.alreadyKnown
 #: src/renderer/views/library/FolderImport.tsx
@@ -667,7 +667,7 @@ msgstr "{0, plural, one {# resultado} other {# resultados}}"
 #. placeholder {0}: data.retracted
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{0, plural, one {# retracted, or reported as retracted} other {# retracted, or reported as retracted}}"
-msgstr "{0, plural, one {# retractado, o señalado como retractado} other {# retractados, o señalados como retractados}}"
+msgstr "{0, plural, one {# retractada, o señalada como retractada} other {# retractadas, o señaladas como retractadas}}"
 
 #. placeholder {0}: shape[0] ?? 0
 #: src/renderer/views/analysis/Variables.tsx
@@ -677,7 +677,7 @@ msgstr "{0, plural, one {# fila} other {# filas}}"
 #. placeholder {0}: data.different - abstract.todo
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{0, plural, one {# screened by title and abstract} other {# screened by title and abstract}}"
-msgstr "{0, plural, one {# cribado por título y resumen} other {# cribados por título y resumen}}"
+msgstr "{0, plural, one {# cribada por título y resumen} other {# cribadas por título y resumen}}"
 
 #. placeholder {0}: Math.round(seconds)
 #: src/renderer/views/notebook/words.ts
@@ -739,7 +739,7 @@ msgstr "{0, plural, one {# herramienta} other {# herramientas}}"
 #. placeholder {0}: abstract.unclear
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{0, plural, one {# unclear} other {# unclear}}"
-msgstr "{0, plural, one {# dudoso} other {# dudosos}}"
+msgstr "{0, plural, one {# por aclarar} other {# por aclarar}}"
 
 #. placeholder {0}: row.members.length
 #: src/renderer/views/library/Keywords.tsx
@@ -803,7 +803,7 @@ msgstr "{0, plural, one {¿Añadir # obra a tu biblioteca?} other {¿Añadir # o
 #. placeholder {0}: missing.length
 #: src/renderer/views/systematic/Screening.tsx
 msgid "{0, plural, one {Add it} other {Add them}}"
-msgstr "{0, plural, one {Añádelo} other {Añádelos}}"
+msgstr "{0, plural, one {Añádela} other {Añádelas}}"
 
 #. placeholder {0}: ready.length
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -1701,7 +1701,7 @@ msgstr "{added, plural, one {# entrada añadida a esta lista.} other {# entradas
 
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "{added, plural, one {# is new.} other {# are new.}}"
-msgstr "{added, plural, one {# es nuevo.} other {# son nuevos.}}"
+msgstr "{added, plural, one {# es nueva.} other {# son nuevas.}}"
 
 #: src/renderer/shell/useForYou.ts
 msgid "{added, plural, one {# open problem proposed} other {# open problems proposed}}"
@@ -1747,7 +1747,7 @@ msgstr "{added}: a mano"
 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "{added} of {all} added to {name}. {reasons}"
-msgstr "{added} de {all} añadidos a {name}. {reasons}"
+msgstr "{added} de {all} añadidas a {name}. {reasons}"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "{added} of {total} added to {name}. {reasons}"
@@ -2374,7 +2374,7 @@ msgstr "{done} de {total}"
 
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "{done} of {total} decided"
-msgstr "{done} de {total} decididos"
+msgstr "{done} de {total} decididas"
 
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "{done} of 4"
@@ -2403,7 +2403,7 @@ msgstr "{earlier, plural, one {# más es anterior} other {# más son anteriores}
 
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{elsewhere, plural, one {# added from elsewhere} other {# added from elsewhere}}"
-msgstr "{elsewhere, plural, one {# añadido de otro sitio} other {# añadidos de otros sitios}}"
+msgstr "{elsewhere, plural, one {# añadida de otro sitio} other {# añadidas de otros sitios}}"
 
 #: src/renderer/viewers/chart-data/ReadMap.tsx
 msgid "{empty, plural, one {One place has a colour that is not on the scale: the table leaves it empty.} other {# places have a colour that is not on the scale: the table leaves them empty.}}"
@@ -3983,7 +3983,7 @@ msgstr "{queue} tiene {most} por nodo"
 
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{read, plural, one {# read in full} other {# read in full}}"
-msgstr "{read, plural, one {# leído entero} other {# leídos enteros}}"
+msgstr "{read, plural, one {# leída entera} other {# leídas enteras}}"
 
 #: src/renderer/views/settings/models.tsx
 msgid "{read} in, {written} out"
@@ -10130,9 +10130,13 @@ msgstr "Confirmar las {0}"
 
 #: src/renderer/views/library/Taxonomy.tsx
 #: src/renderer/views/library/ThemePage.tsx
-#: src/renderer/views/systematic/Extraction.tsx
 msgid "Confirmed"
 msgstr "Confirmadas"
+
+#: src/renderer/views/systematic/Extraction.tsx
+msgctxt "a value"
+msgid "Confirmed"
+msgstr "Confirmado"
 
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "confirmed by {by}"
@@ -10837,7 +10841,7 @@ msgstr "decidido por ti"
 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Decided with an earlier version"
-msgstr "Decididos con una versión anterior"
+msgstr "Decididas con una versión anterior"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "deciding a proposal needs the person's confirmation"
@@ -12277,11 +12281,11 @@ msgstr "Excluir…"
 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Excluded"
-msgstr "Excluidos"
+msgstr "Excluidas"
 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Excluded because"
-msgstr "Excluido porque"
+msgstr "Excluida porque"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Excluded from {library}"
@@ -14836,7 +14840,7 @@ msgstr "Incluir, excluir, por aclarar"
 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Included"
-msgstr "Incluidos"
+msgstr "Incluidas"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 #: src/renderer/views/library/Taxonomy.tsx
@@ -20436,7 +20440,7 @@ msgstr "Ninguno tiene eso en el nombre."
 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "None here."
-msgstr "Ninguno aquí."
+msgstr "Ninguna aquí."
 
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/reader/ReaderReference.tsx
@@ -27420,7 +27424,7 @@ msgstr "Alguien del proyecto respondió que no es así."
 
 #: src/renderer/views/systematic/AddWorks.tsx
 msgid "Somebody suggested them"
-msgstr "Alguien los sugirió"
+msgstr "Alguien las sugirió"
 
 #: src/renderer/viewers/shared/askRow.ts
 msgid "Something else…"
@@ -28020,9 +28024,13 @@ msgid "suggested"
 msgstr "sugerida"
 
 #: src/renderer/views/map/nodes.tsx
-#: src/renderer/views/systematic/Extraction.tsx
 msgid "Suggested"
 msgstr "Sugerida"
+
+#: src/renderer/views/systematic/Extraction.tsx
+msgctxt "a value"
+msgid "Suggested"
+msgstr "Sugerido"
 
 #. placeholder {0}: originOf(item)
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -33721,7 +33729,7 @@ msgstr "No disponible"
 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "unclear"
-msgstr "dudoso"
+msgstr "por aclarar"
 
 #: src/renderer/views/discover/marks.tsx
 #: src/renderer/views/library/theme-parts.tsx
@@ -36004,9 +36012,13 @@ msgstr "Escrita por el agente"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/notes/NoteDetails.tsx
-#: src/renderer/views/systematic/Extraction.tsx
 msgid "Written by you"
 msgstr "Escrita por ti"
+
+#: src/renderer/views/systematic/Extraction.tsx
+msgctxt "a value"
+msgid "Written by you"
+msgstr "Escrito por ti"
 
 #: src/renderer/views/settings/Memory.tsx
 msgid "Written by you, {when}"
@@ -36206,7 +36218,7 @@ msgstr "Decide tú"
 
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "You decide alone"
-msgstr "Decides tú solo"
+msgstr "Decides por tu cuenta"
 
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "You decide, and the agent is the second reader"
