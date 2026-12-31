@@ -82,7 +82,7 @@ export function useReviewExport(id: string | undefined): {
           },
           { label: "LaTeX", icon: "file-text", run: () => report("latex") },
           { label: t`Add to a manuscript…`, icon: "pencil", run: () => setChoosing(true) },
-          { note: t`The report says what is not decided yet and what could not be obtained.` },
+          { note: t`The report says what is not decided yet and which works have no full text.` },
         ],
       },
       {

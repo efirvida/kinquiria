@@ -88,6 +88,7 @@ test("committed switch promptly rejects an unfinished old reply and suppresses l
     assert.deepEqual(response.error, {
       code: "project_changed",
       message: "The active project changed",
+      said: { text: "The active project changed" },
     });
   reply({ path: f.a });
   const before = events.length;

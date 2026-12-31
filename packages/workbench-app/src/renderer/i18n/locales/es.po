@@ -273,11 +273,6 @@ msgstr "{0, plural, one {# núcleo} other {# núcleos}}"
 msgid "{0, plural, one {# corner} other {# corners}}"
 msgstr "{0, plural, one {# esquina} other {# esquinas}}"
 
-#. placeholder {0}: data.noText
-#: src/renderer/views/systematic/Flow.tsx
-msgid "{0, plural, one {# could not be obtained} other {# could not be obtained}}"
-msgstr "{0, plural, one {# no se pudo conseguir} other {# no se pudieron conseguir}}"
-
 #. placeholder {0}: Math.floor(hours / 24)
 #. placeholder {0}: seconds / DAY
 #: src/renderer/ui/relativeTime.ts
@@ -766,6 +761,11 @@ msgstr "{0, plural, one {# ya estaba en la revisión.} other {# ya estaban en la
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {# with a correction or a concern} other {# with a correction or a concern}}"
 msgstr "{0, plural, one {# con una corrección o en duda} other {# con una corrección o en duda}}"
+
+#. placeholder {0}: data.noText
+#: src/renderer/views/systematic/Flow.tsx
+msgid "{0, plural, one {# without the full text} other {# without the full text}}"
+msgstr "{0, plural, one {# sin el texto completo} other {# sin el texto completo}}"
 
 #. placeholder {0}: sent.length
 #: src/renderer/views/discover/Builder.tsx
@@ -1258,6 +1258,11 @@ msgstr "Puede que {0} ya tenga esta referencia. Espera tu decisión en Documento
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "{0} more values of {name} have no place here."
 msgstr "Otros {0} valores de {name} no caben aquí."
+
+#. placeholder {0}: found.more
+#: src/renderer/views/library/KeywordSuggest.tsx
+msgid "{0} more. Keep typing to narrow them."
+msgstr "{0} más. Sigue escribiendo para acotarlas."
 
 #. placeholder {0}: theme.label
 #: src/renderer/views/library/Taxonomy.tsx
@@ -2689,10 +2694,6 @@ msgstr "{id} se cambió fuera de la aplicación: resuelve eso primero."
 #: src/renderer/views/systematic/Extraction.tsx
 msgid "{included, plural, one {{shown} of # included work.} other {{shown} of # included works.}}"
 msgstr "{included, plural, one {{shown} de # obra incluida.} other {{shown} de # obras incluidas.}}"
-
-#: src/renderer/views/systematic/Screening.tsx
-msgid "{included, plural, one {{withoutText} of the # work has no full text yet.} other {{withoutText} of the # works have no full text yet.}}"
-msgstr "{included, plural, one {{withoutText} de # obra aún no tiene el texto completo.} other {{withoutText} de las # obras aún no tienen el texto completo.}}"
 
 #: src/renderer/views/settings/Library.tsx
 msgid "{included} included"
@@ -4679,6 +4680,10 @@ msgstr "{without}: no tienen clave"
 #: src/renderer/views/discover/found.ts
 msgid "{withoutDoi} of your works have no DOI and were not asked about."
 msgstr "{withoutDoi} de tus obras no tienen DOI y no se preguntó por ellas."
+
+#: src/renderer/views/systematic/Screening.tsx
+msgid "{withoutText, plural, one {# of the {included} works has no full text yet.} other {# of the {included} works have no full text yet.}}"
+msgstr "{withoutText, plural, one {# de las {included} obras aún no tiene el texto completo.} other {# de las {included} obras aún no tienen el texto completo.}}"
 
 #: src/renderer/views/library/ThemePage.tsx
 msgid "{withText} with full text"
@@ -10254,6 +10259,10 @@ msgstr "Conectarse a {site} {where}"
 msgid "Connect…"
 msgstr "Conectar…"
 
+#: src/renderer/App.tsx
+msgid "Connected · protocol {protocol} · {projectName}"
+msgstr "Conectado · protocolo {protocol} · {projectName}"
+
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Connected because it"
 msgstr "Conectada porque"
@@ -10266,6 +10275,10 @@ msgstr "Conectada con"
 #: src/renderer/views/analysis/far/FarTerminal.tsx
 msgid "Connecting to {0}…"
 msgstr "Conectando con {0}…"
+
+#: src/renderer/App.tsx
+msgid "Connecting…"
+msgstr "Conectando…"
 
 #: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/library/VocabularyMapPanels.tsx
@@ -11332,6 +11345,14 @@ msgstr "Panel derecho"
 #: src/renderer/views/reader/ReaderDock.tsx
 msgid "Dock panels"
 msgstr "Pestañas del panel derecho"
+
+#: src/renderer/ui/Splitter.tsx
+msgid "Dock width. Arrows resize, Enter hides or shows."
+msgstr "Ancho del panel derecho. Las flechas lo cambian; Intro lo oculta o lo muestra."
+
+#: src/renderer/ui/PanelToggles.tsx
+msgid "Dock, collapsed"
+msgstr "Panel derecho, plegado"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Document"
@@ -12720,6 +12741,7 @@ msgstr "Archivo o carpeta del proyecto"
 msgid "file too large"
 msgstr "El archivo es demasiado grande"
 
+#: src/renderer/App.tsx
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "File viewer"
@@ -14262,9 +14284,17 @@ msgstr "Ocultar"
 msgid "Hide column"
 msgstr "Ocultar la columna"
 
+#: src/renderer/ui/PanelToggles.tsx
+msgid "Hide dock"
+msgstr "Ocultar el panel derecho"
+
 #: src/renderer/views/notebook/menus.ts
 msgid "Hide or show"
 msgstr "Ocultar o mostrar"
+
+#: src/renderer/ui/PanelToggles.tsx
+msgid "Hide the dock (Ctrl+J)"
+msgstr "Ocultar el panel derecho (Ctrl+J)"
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "Hide the PDF (Ctrl+Alt+V)"
@@ -16914,6 +16944,10 @@ msgstr "Coaparición de palabras clave"
 msgid "Keyword filters"
 msgstr "Filtros de palabras clave"
 
+#: src/renderer/views/library/keyword-index.ts
+msgid "Keyword loading cancelled."
+msgstr "Se canceló la carga de las palabras clave."
+
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Keyword of a theme"
 msgstr "Palabra clave de un tema"
@@ -16921,6 +16955,22 @@ msgstr "Palabra clave de un tema"
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Keyword records"
 msgstr "Registros de palabras clave"
+
+#: src/renderer/views/library/keyword-index.ts
+msgid "Keyword source pages are incomplete; refresh to try again."
+msgstr "Faltan partes de la lista de palabras clave; actualiza para intentarlo otra vez."
+
+#: src/renderer/views/library/keyword-index.ts
+msgid "Keyword source pages are inconsistent; refresh to try again."
+msgstr "Las partes de la lista de palabras clave no concuerdan; actualiza para intentarlo otra vez."
+
+#: src/renderer/views/library/keyword-index.ts
+msgid "Keyword source response omitted requested keyword labels."
+msgstr "La respuesta no trae las palabras clave que se pidieron."
+
+#: src/renderer/views/library/keyword-index.ts
+msgid "Keyword source set exceeds the 50,000-source view limit."
+msgstr "Hay más de 50 000 obras, el límite de esta vista."
 
 #: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
@@ -16959,6 +17009,10 @@ msgstr "Las palabras clave salen de tus referencias: las que imprimen sus autore
 msgid "Keywords in {scope}"
 msgstr "Palabras clave en {scope}"
 
+#: src/renderer/views/library/KeywordSuggest.tsx
+msgid "Keywords in the library"
+msgstr "Palabras clave de la biblioteca"
+
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Keywords of"
 msgstr "Palabras clave de"
@@ -16974,6 +17028,10 @@ msgstr "Palabras clave de esta obra"
 #: src/renderer/shell/palette-commands.ts
 msgid "keywords tags"
 msgstr "palabras clave etiquetas"
+
+#: src/renderer/views/library/KeywordSuggest.tsx
+msgid "Keywords the reference has"
+msgstr "Palabras clave que tiene la referencia"
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/viewers/csv/ChartSide.tsx
@@ -20798,6 +20856,10 @@ msgstr "Sin comparar, porque no se sabe qué análisis del proyecto lo da: {name
 msgid "Not compared, because the project keeps a newer version: {names}."
 msgstr "Sin comparar, porque el proyecto guarda una versión más nueva: {names}."
 
+#: src/renderer/App.tsx
+msgid "Not connected · {error}"
+msgstr "Sin conexión · {error}"
+
 #: src/renderer/views/files/useSeveral.ts
 #: src/renderer/views/startup/Start.tsx
 msgid "Not copied: {names}. What cannot be read stays out."
@@ -22588,6 +22650,10 @@ msgstr "Abrir la fuente {n} en el pasaje: {title}"
 msgid "Open that reference"
 msgstr "Abrir esa referencia"
 
+#: src/renderer/ui/PanelToggles.tsx
+msgid "Open the {label} panel"
+msgstr "Abrir el panel {label}"
+
 #: src/renderer/shell/palette-commands.ts
 msgid "Open the bibliometrics"
 msgstr "Abrir la bibliometría"
@@ -22745,6 +22811,10 @@ msgstr "Abriendo {name}"
 #: src/renderer/ui/Opening.tsx
 msgid "Opening {name}…"
 msgstr "Abriendo {name}…"
+
+#: src/renderer/App.tsx
+msgid "Opening the manuscript…"
+msgstr "Abriendo el manuscrito…"
 
 #: src/renderer/viewers/manuscript/PdfPane.tsx
 #: src/renderer/views/reader/Reader.tsx
@@ -23086,6 +23156,10 @@ msgstr "Párrafo con título"
 #: src/renderer/i18n/server-sentences.ts
 msgid "Paragraphs have about {words} words."
 msgstr "Los párrafos tienen unas {words} palabras."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Parent folder does not exist or is not a directory"
+msgstr "La carpeta que lo contendría no existe o no es una carpeta"
 
 #: src/renderer/views/library/ThemeEditorModal.tsx
 msgid "Parent theme"
@@ -23727,6 +23801,26 @@ msgstr "El proyecto cambió durante la preparación; prepáralo de nuevo"
 #: src/renderer/views/files/FileTree.tsx
 msgid "Project files"
 msgstr "Archivos del proyecto"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Project folder already exists"
+msgstr "La carpeta del proyecto ya existe"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Project folder does not exist or is not a directory"
+msgstr "La carpeta del proyecto no existe o no es una carpeta"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Project history is invalid"
+msgstr "La lista de proyectos recientes está dañada"
+
+#: src/renderer/views/library/keyword-index.ts
+msgid "Project libraries changed while loading keyword data; refresh to retry."
+msgstr "Las bibliotecas del proyecto cambiaron mientras se cargaban las palabras clave; actualiza para intentarlo otra vez."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Project opening cancelled"
+msgstr "Se canceló la apertura del proyecto"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "project.yaml cannot be read, so it is not changed"
@@ -26841,6 +26935,10 @@ msgstr "Las frases tienen unas {middle} palabras; la mayoría tiene entre {low} 
 msgid "Separate"
 msgstr "Separar"
 
+#: src/renderer/views/library/KeywordSuggest.tsx
+msgid "Separate them with commas or semicolons. The library’s keywords are suggested as you type; a new one stays as typed."
+msgstr "Sepáralas con comas o puntos y comas. Al escribir se sugieren las palabras clave de la biblioteca; una nueva queda como la escribas."
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Separator"
 msgstr "Separador"
@@ -27148,6 +27246,10 @@ msgstr "Mostrar las ya decididas"
 msgid "Show Details"
 msgstr "Mostrar Detalles"
 
+#: src/renderer/ui/PanelToggles.tsx
+msgid "Show dock"
+msgstr "Mostrar el panel derecho"
+
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "Show everything"
 msgstr "Mostrar todo"
@@ -27281,6 +27383,10 @@ msgstr "Mostrar espacios y tabuladores"
 msgid "Show the claim"
 msgstr "Mostrar la afirmación"
 
+#: src/renderer/ui/PanelToggles.tsx
+msgid "Show the dock (Ctrl+J)"
+msgstr "Mostrar el panel derecho (Ctrl+J)"
+
 #: src/renderer/views/reader/Reader.tsx
 msgid "Show the document’s own colours"
 msgstr "Mostrar los colores propios del documento"
@@ -27355,6 +27461,10 @@ msgstr "Se ve como"
 #: src/renderer/views/settings/sections.ts
 msgid "Side bar"
 msgstr "Barra lateral"
+
+#: src/renderer/ui/Splitter.tsx
+msgid "Side panel width. Arrows resize, Enter hides or shows."
+msgstr "Ancho del panel lateral. Las flechas lo cambian; Intro lo oculta o lo muestra."
 
 #: src/renderer/viewers/mesh/MeshViewer.tsx
 msgid "Sides of the cells"
@@ -28962,6 +29072,10 @@ msgid "The abstract says {abstract}, and the methods say {other}."
 msgstr "El resumen dice {abstract}, y los métodos dicen {other}."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "The active project changed"
+msgstr "El proyecto abierto cambió"
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "The address has to begin with https://."
 msgstr "La dirección tiene que empezar por https://."
 
@@ -29870,6 +29984,8 @@ msgid "The file beside"
 msgstr "El archivo de al lado"
 
 #: src/renderer/ui/useSaving.ts
+#: src/renderer/views/files/unsaved.ts
+#: src/renderer/views/notebook/unsaved.ts
 msgid "The file changed on disk after it was opened."
 msgstr "El archivo cambió en el disco después de abrirse."
 
@@ -30045,6 +30161,10 @@ msgstr "No se creó el archivo"
 msgid "The file was not there when the run ended"
 msgstr "El archivo no estaba cuando terminó la ejecución"
 
+#: src/renderer/views/files/unsaved.ts
+msgid "The file was not written."
+msgstr "El archivo no se escribió."
+
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "The file, clean start"
 msgstr "El archivo, desde cero"
@@ -30136,6 +30256,10 @@ msgstr "La primera vez, Tectonic descarga los paquetes de LaTeX que necesita. Pu
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The first year is after the last one."
 msgstr "El primer año es posterior al último."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The folder .kinquiria is there already."
+msgstr "La carpeta .kinquiria ya está ahí."
 
 #: src/renderer/views/files/questions.tsx
 msgid "The folder could not be deleted"
@@ -30496,6 +30620,14 @@ msgid "The method was reviewed"
 msgstr "El método se revisó"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "The migration failed: {reason}. Nothing in the folder was changed."
+msgstr "La migración falló: {reason}. No se cambió nada en la carpeta."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The migration failed: {reason}. The folder could not be put back as it was; open the project again to continue or undo the migration."
+msgstr "La migración falló: {reason}. No se pudo dejar la carpeta como estaba; abre el proyecto otra vez para continuar o deshacer la migración."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "The mirror of Settings could not be reached: check its address and the network connection ({said})"
 msgstr "No se pudo conectar con el espejo de Ajustes: comprueba su dirección y la conexión de red ({said})"
 
@@ -30628,6 +30760,10 @@ msgstr "El cuaderno no tiene código que ejecutar"
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "The notebook says so when it happens. Variables are lost; results stay. From 1 min to 6 h."
 msgstr "El cuaderno lo dice cuando ocurre. Las variables se pierden; los resultados quedan. De 1 min a 6 h."
+
+#: src/renderer/views/notebook/unsaved.ts
+msgid "The notebook was not written."
+msgstr "El cuaderno no se escribió."
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "The notebooks of this project run in this environment"
@@ -31181,8 +31317,8 @@ msgid "The report is in the project: {file}."
 msgstr "El informe está en el proyecto: {file}."
 
 #: src/renderer/views/systematic/useReviewExport.tsx
-msgid "The report says what is not decided yet and what could not be obtained."
-msgstr "El informe dice lo que falta por decidir y lo que no se pudo obtener."
+msgid "The report says what is not decided yet and which works have no full text."
+msgstr "El informe dice lo que aún no está decidido y qué obras no tienen el texto completo."
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "The rest were not:"
@@ -31672,6 +31808,10 @@ msgstr "El título queda como lo escribiste."
 msgid "The trash of this computer did not take it, so nothing was deleted."
 msgstr "La papelera de este ordenador no lo aceptó, así que no se ha borrado nada."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The trash of this computer does not answer, so nothing was deleted. A folder or a disk of another computer that is connected and does not respond can be the cause."
+msgstr "La papelera de este ordenador no responde, así que no se eliminó nada. La causa puede ser una carpeta o un disco de otro ordenador que está conectado y no contesta."
+
 #: src/renderer/ui/ComparedTable.tsx
 msgid "The two tables do not have the same columns or rows, so their values are not compared."
 msgstr "Las dos tablas no tienen las mismas columnas o filas, así que sus valores no se comparan."
@@ -31807,6 +31947,10 @@ msgstr "La palabra que quieres ver en la lista: una de las variantes o una nueva
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "The words of before are back in the text"
 msgstr "Las palabras de antes están otra vez en el texto"
+
+#: src/renderer/views/systematic/Screening.tsx
+msgid "The work has no full text yet."
+msgstr "La obra aún no tiene el texto completo."
 
 #: src/renderer/views/settings/WorkTable.tsx
 msgid "The work it hands over"
@@ -32656,6 +32800,10 @@ msgstr "Esta conversación no puede seguir por otro camino."
 msgid "this copy is not the last one that was made"
 msgstr "Esta copia no es la última que se hizo"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This copy of the application has no example."
+msgstr "Esta copia de la aplicación no trae el ejemplo."
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "This document"
 msgstr "Este documento"
@@ -32822,9 +32970,21 @@ msgstr "Esta carpeta no tiene biblioteca."
 msgid "This folder has PDFs but no library. To bring them in, <0>import the folder</0>."
 msgstr "Esta carpeta tiene PDF pero no biblioteca. Para traerlos, <0>importa la carpeta</0>."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This folder holds more than one work. Choose the folder of the one you want to work on."
+msgstr "Esta carpeta contiene más de un trabajo. Elige la carpeta de aquel en el que quieres trabajar."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This folder is a project already."
+msgstr "Esta carpeta ya es un proyecto."
+
 #: src/renderer/views/analysis/far/FarFolder.tsx
 msgid "This folder is empty."
 msgstr "Esta carpeta está vacía."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This folder is not a project yet. Nothing in it was changed."
+msgstr "Esta carpeta aún no es un proyecto. No se cambió nada en ella."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "This folder is not there."
@@ -33223,6 +33383,10 @@ msgstr "Este proyecto trae su entorno"
 msgid "This project can only read that library, so it cannot put notes in it."
 msgstr "Este proyecto solo puede leer esa biblioteca, así que no puede poner notas en ella."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This project cannot be migrated. {reasons} Nothing in the folder was changed."
+msgstr "Este proyecto no se puede migrar. {reasons} No se cambió nada en la carpeta."
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "This project cannot be updated"
 msgstr "Este proyecto no se puede actualizar"
@@ -33230,6 +33394,10 @@ msgstr "Este proyecto no se puede actualizar"
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "This project could not be opened"
 msgstr "No se pudo abrir este proyecto"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This project does not need to be migrated."
+msgstr "Este proyecto no necesita migrarse."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "This project has a machine already. Give it back first."
@@ -33270,6 +33438,10 @@ msgstr "Este proyecto aún no tiene scripts."
 #: src/renderer/views/settings/Project.tsx
 msgid "This project has not chosen its libraries."
 msgstr "Este proyecto no ha elegido sus bibliotecas."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This project was made by an earlier version and needs to be migrated before it can be opened. Nothing in the folder was changed."
+msgstr "Este proyecto se hizo con una versión anterior y hay que migrarlo antes de abrirlo. No se cambió nada en la carpeta."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "this proposal was already decided"
@@ -33417,7 +33589,7 @@ msgstr "Este tema ya no existe."
 
 #: src/renderer/viewers/shared/versions/VersionsPanel.tsx
 msgid "This version has a name now"
-msgstr "Esta versión ya tiene nombre"
+msgstr "Se puso el nombre a la versión"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "This version has not been run whole in a clean session, so nothing says that it runs."
@@ -33864,6 +34036,10 @@ msgstr "Letra de máquina, para código y nombres de archivo"
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Unavailable"
 msgstr "No disponible"
+
+#: src/renderer/views/library/KeywordSuggest.tsx
+msgid "Unavailable: the library’s keyword list could not be read, so there are no suggestions. Type the keywords, separated by commas."
+msgstr "No disponible: no se pudo leer la lista de palabras clave de la biblioteca, así que no hay sugerencias. Escribe las palabras clave separadas por comas."
 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "unclear"

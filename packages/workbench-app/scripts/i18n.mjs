@@ -74,6 +74,10 @@ function serverSentences() {
       }
     }
   }
+  // What the main process refuses with of its own: the opening, the making and the migration of a project.
+  const lifecycle = readFileSync(join(app, "src/main/project-lifecycle.ts"), "utf8");
+  for (const call of lifecycle.matchAll(/new ProjectError\(\s*"(\w+)",\s*("[A-Z](?:[^"\\\n]|\\.)*")/g))
+    if (call[1] !== "invalid_params") found.add(JSON.parse(call[2]));
   if (problems.length > 0) {
     console.error(problems.join("\n"));
     process.exit(1);

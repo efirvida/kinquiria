@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./Icon";
@@ -19,20 +20,17 @@ function useTarget(selector: string, hasDock: boolean): Element | null {
   return target;
 }
 
-const COPY = { name: "dock", key: "Ctrl+J", icon: "panel-right" } as const;
-
 function Button({ hidden }: { hidden: boolean }) {
-  const { name, key, icon } = COPY;
-  const verb = hidden ? "Show" : "Hide";
+  const { t } = useLingui();
   return (
     <button
       className="btn btn-ghost btn-icon btn-sm panel-toggle"
       type="button"
-      aria-label={`${verb} ${name}`}
-      title={`${verb} the ${name} (${key})`}
+      aria-label={hidden ? t`Show dock` : t`Hide dock`}
+      title={hidden ? t`Show the dock (Ctrl+J)` : t`Hide the dock (Ctrl+J)`}
       onClick={() => togglePanel("dock")}
     >
-      <Icon name={icon} />
+      <Icon name="panel-right" />
     </button>
   );
 }
@@ -53,9 +51,7 @@ function useDockTabs(hasDock: boolean): RailTab[] {
     const root = document.querySelector(".workbench");
     const read = () => {
       const found = [
-        ...document.querySelectorAll<HTMLElement>(
-          '.dock [role="tablist"][aria-label="Dock panels"] [role="tab"]',
-        ),
+        ...document.querySelectorAll<HTMLElement>('.dock [role="tablist"].tabbar [role="tab"]'),
       ].map((element) => ({
         element,
         icon: (element.dataset.icon ?? "panel-right") as IconName,
@@ -82,15 +78,16 @@ function useDockTabs(hasDock: boolean): RailTab[] {
 
 /** The collapsed dock: one icon per tab; pressing one opens the dock on that tab. */
 function Rail({ tabs }: { tabs: RailTab[] }) {
+  const { t } = useLingui();
   return (
-    <aside className="dock-rail panel-rail" aria-label="Dock, collapsed">
-      {tabs.map((tab) => (
+    <aside className="dock-rail panel-rail" aria-label={t`Dock, collapsed`}>
+      {tabs.map(({ label, ...tab }) => (
         <button
-          key={tab.label}
+          key={label}
           className={`rail-btn${tab.agent ? " is-agent" : ""}`}
           type="button"
-          aria-label={`Open the ${tab.label} panel`}
-          title={tab.label}
+          aria-label={t`Open the ${label} panel`}
+          title={label}
           onClick={() => {
             togglePanel("dock");
             tab.element.click();

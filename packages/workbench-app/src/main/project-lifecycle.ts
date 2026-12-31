@@ -20,9 +20,11 @@ const serverRequire = createRequire(import.meta.resolve("@kinquiria/workbench-se
 const {
   layoutPath,
   projectState,
+  sayIt,
 }: {
   layoutPath(root: string, entry: "projectFile" | "applicationFolder"): string;
   projectState(root: string): "project" | "legacy" | "none";
+  sayIt(said: Said): string;
 } = await import(pathToFileURL(serverRequire.resolve("@kinquiria/core")).href);
 const {
   jsonText,
@@ -101,11 +103,18 @@ interface Options {
 }
 /** Preparations of one open that may be repeated because the project changed under them. */
 const MAX_PREPARE_ATTEMPTS = 3;
+/** What a refusal of the server carries, passed on whole. */
+type Refused = Extract<WorkbenchResponse, { ok: false }>["error"];
+type Said = NonNullable<Refused["said"]>;
 class ProjectError extends Error {
   readonly code: string;
-  constructor(code: string, message: string) {
-    super(message);
+  /** The sentence as it is written here, which the page says in the person's language (`scripts/i18n.mjs` lists them). */
+  readonly said: Said;
+  constructor(code: string, text: string, values?: Said["values"]) {
+    const said: Said = values === undefined ? { text } : { text, values };
+    super(sayIt(said));
     this.code = code;
+    this.said = said;
   }
 }
 const cancelled = () => new ProjectError("cancelled", "Project opening cancelled");
@@ -365,12 +374,20 @@ export function createProjectLifecycle(options: Options) {
       if (result.code === "blocked")
         throw new ProjectError(
           "migration_blocked",
-          `This project cannot be migrated. ${result.blockers.map((b) => b.message).join(" ")} Nothing in the folder was changed.`,
+          "This project cannot be migrated. {reasons} Nothing in the folder was changed.",
+          { reasons: result.blockers.map((b) => b.message).join(" ") },
         );
-      throw new ProjectError(
-        "migration_failed",
-        `The migration failed: ${result.message}. ${result.rolledBack ? "Nothing in the folder was changed." : "The folder could not be put back as it was; open the project again to continue or undo the migration."}`,
-      );
+      throw result.rolledBack
+        ? new ProjectError(
+            "migration_failed",
+            "The migration failed: {reason}. Nothing in the folder was changed.",
+            { reason: result.message },
+          )
+        : new ProjectError(
+            "migration_failed",
+            "The migration failed: {reason}. The folder could not be put back as it was; open the project again to continue or undo the migration.",
+            { reason: result.message },
+          );
     }
     return open(canonical, signal);
   }
@@ -759,7 +776,7 @@ export function createProjectLifecycle(options: Options) {
         }
         return { id, ok: true, result };
       } catch (failure) {
-        const e = failure as { code?: string; message?: string; data?: { revision: string } };
+        const e = failure as Partial<Refused>;
         return {
           id,
           ok: false,
@@ -767,6 +784,8 @@ export function createProjectLifecycle(options: Options) {
             code: e.code ?? "project_failed",
             message: e.message ?? String(failure),
             ...(e.data ? { data: e.data } : {}),
+            // The sentence and its values: the page writes it in the person's language.
+            ...(e.said ? { said: e.said } : {}),
           },
         };
       }

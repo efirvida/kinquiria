@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { useEffect } from "react";
 import { Divider } from "./Divider";
 import {
@@ -10,7 +11,6 @@ import {
   usePanels,
 } from "./panels";
 
-const LABEL: Record<PanelId, string> = { side: "Side panel", dock: "Dock" };
 const STEP = 16;
 
 /**
@@ -19,6 +19,7 @@ const STEP = 16;
  * hide and show the side panel and the dock from anywhere.
  */
 export function Splitter({ panel }: { panel: PanelId }) {
+  const { t } = useLingui();
   const sizes = usePanels();
   const { width, hidden } = sizes[panel];
   const { min, max } = LIMITS[panel];
@@ -28,7 +29,11 @@ export function Splitter({ panel }: { panel: PanelId }) {
   return (
     <Divider
       className={`splitter splitter-${panel}${hidden ? " is-collapsed" : ""}`}
-      label={`${LABEL[panel]} width. Arrows resize, Enter hides or shows.`}
+      label={
+        panel === "side"
+          ? t`Side panel width. Arrows resize, Enter hides or shows.`
+          : t`Dock width. Arrows resize, Enter hides or shows.`
+      }
       value={hidden ? min : width}
       now={hidden ? 0 : width}
       min={min}

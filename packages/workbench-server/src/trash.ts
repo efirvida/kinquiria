@@ -9,19 +9,37 @@ import { refusal } from "./errors.js";
 /** Moves an absolute path to the trash; it rejects when the system did not take it. */
 export type Trash = (path: string) => Promise<void>;
 
+/**
+ * How long the trash is waited for. The system looks at every disk before it takes something, and one that is mounted from
+ * another computer and does not answer keeps it waiting with no end.
+ */
+const WAIT_MS = 20_000;
+
 /** Deletes a file, or a folder with what it has: to the trash when there is one, unless the person said for good. */
 export const discardTo =
-  (trash: Trash | undefined) =>
+  (trash: Trash | undefined, waitMs = WAIT_MS) =>
   async (path: string, forGood = false): Promise<void> => {
     if (trash === undefined || forGood) return rm(path, { recursive: true });
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<"late">((resolve) => {
+      timer = setTimeout(resolve, waitMs, "late");
+    });
+    let ended: "late" | undefined;
     try {
-      await trash(path);
+      ended = (await Promise.race([trash(path), late])) ?? undefined;
     } catch {
       throw refusal(
         "no_trash",
         "The trash of this computer did not take it, so nothing was deleted.",
       );
+    } finally {
+      clearTimeout(timer);
     }
+    if (ended === "late")
+      throw refusal(
+        "no_trash",
+        "The trash of this computer does not answer, so nothing was deleted. A folder or a disk of another computer that is connected and does not respond can be the cause.",
+      );
   };
 export type Discard = ReturnType<typeof discardTo>;
 

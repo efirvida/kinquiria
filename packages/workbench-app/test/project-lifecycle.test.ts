@@ -14,6 +14,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
+import { sayIt } from "@kinquiria/core";
 import { layoutPath } from "@kinquiria/workbench-server";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import {
@@ -116,8 +117,11 @@ interface Session {
 }
 
 const failure = (response: unknown, code: string, message: string) => {
-  const { id: _id, ...rest } = response as Record<string, unknown>;
-  assert.deepEqual(rest, { ok: false, error: { code, message } });
+  const { ok, error } = response as { ok: boolean; error?: Record<string, unknown> };
+  // `said` is the same sentence, for the page to write it in the person's language.
+  const { said, ...told } = error ?? {};
+  assert.deepEqual({ ok, error: told }, { ok: false, error: { code, message } });
+  if (said !== undefined) assert.equal(sayIt(said as Parameters<typeof sayIt>[0]), message);
 };
 
 test("first launch has no cwd project; explicit flags/env and isolated history locations remain supported", async (t) => {
@@ -811,4 +815,17 @@ test("a copy to review becomes a project beside its file, once; one that is no c
     "other.kqreview",
     "user",
   ]);
+});
+
+test("what the server refuses reaches the page whole: its data, and its sentence with the values", async (t) => {
+  const f = await fixture(t);
+  await f.ok("project.open", { path: f.folder("Whole") });
+  const refused = {
+    code: "conflict",
+    message: "2 left",
+    data: { revision: "sha256:ab" },
+    said: { text: "{n} left", values: { n: 2 } },
+  };
+  f.respond(() => Promise.reject(refused));
+  assert.deepEqual(await f.call("notes.list"), { id: "2", ok: false, error: refused });
 });

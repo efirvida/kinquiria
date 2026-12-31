@@ -273,11 +273,6 @@ msgstr ""
 msgid "{0, plural, one {# corner} other {# corners}}"
 msgstr ""
 
-#. placeholder {0}: data.noText
-#: src/renderer/views/systematic/Flow.tsx
-msgid "{0, plural, one {# could not be obtained} other {# could not be obtained}}"
-msgstr ""
-
 #. placeholder {0}: Math.floor(hours / 24)
 #. placeholder {0}: seconds / DAY
 #: src/renderer/ui/relativeTime.ts
@@ -765,6 +760,11 @@ msgstr ""
 #. placeholder {0}: checks.noticed
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {# with a correction or a concern} other {# with a correction or a concern}}"
+msgstr ""
+
+#. placeholder {0}: data.noText
+#: src/renderer/views/systematic/Flow.tsx
+msgid "{0, plural, one {# without the full text} other {# without the full text}}"
 msgstr ""
 
 #. placeholder {0}: sent.length
@@ -1257,6 +1257,11 @@ msgstr ""
 #. placeholder {0}: i18n.number(n)
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "{0} more values of {name} have no place here."
+msgstr ""
+
+#. placeholder {0}: found.more
+#: src/renderer/views/library/KeywordSuggest.tsx
+msgid "{0} more. Keep typing to narrow them."
 msgstr ""
 
 #. placeholder {0}: theme.label
@@ -2688,10 +2693,6 @@ msgstr ""
 
 #: src/renderer/views/systematic/Extraction.tsx
 msgid "{included, plural, one {{shown} of # included work.} other {{shown} of # included works.}}"
-msgstr ""
-
-#: src/renderer/views/systematic/Screening.tsx
-msgid "{included, plural, one {{withoutText} of the # work has no full text yet.} other {{withoutText} of the # works have no full text yet.}}"
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
@@ -4678,6 +4679,10 @@ msgstr ""
 
 #: src/renderer/views/discover/found.ts
 msgid "{withoutDoi} of your works have no DOI and were not asked about."
+msgstr ""
+
+#: src/renderer/views/systematic/Screening.tsx
+msgid "{withoutText, plural, one {# of the {included} works has no full text yet.} other {# of the {included} works have no full text yet.}}"
 msgstr ""
 
 #: src/renderer/views/library/ThemePage.tsx
@@ -10254,6 +10259,10 @@ msgstr ""
 msgid "Connect…"
 msgstr ""
 
+#: src/renderer/App.tsx
+msgid "Connected · protocol {protocol} · {projectName}"
+msgstr ""
+
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Connected because it"
 msgstr ""
@@ -10265,6 +10274,10 @@ msgstr ""
 #. placeholder {0}: folder.computer
 #: src/renderer/views/analysis/far/FarTerminal.tsx
 msgid "Connecting to {0}…"
+msgstr ""
+
+#: src/renderer/App.tsx
+msgid "Connecting…"
 msgstr ""
 
 #: src/renderer/views/computers/ComputerPage.tsx
@@ -11331,6 +11344,14 @@ msgstr ""
 #: src/renderer/views/notes/NotesDock.tsx
 #: src/renderer/views/reader/ReaderDock.tsx
 msgid "Dock panels"
+msgstr ""
+
+#: src/renderer/ui/Splitter.tsx
+msgid "Dock width. Arrows resize, Enter hides or shows."
+msgstr ""
+
+#: src/renderer/ui/PanelToggles.tsx
+msgid "Dock, collapsed"
 msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -12720,6 +12741,7 @@ msgstr ""
 msgid "file too large"
 msgstr ""
 
+#: src/renderer/App.tsx
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "File viewer"
@@ -14262,8 +14284,16 @@ msgstr ""
 msgid "Hide column"
 msgstr ""
 
+#: src/renderer/ui/PanelToggles.tsx
+msgid "Hide dock"
+msgstr ""
+
 #: src/renderer/views/notebook/menus.ts
 msgid "Hide or show"
+msgstr ""
+
+#: src/renderer/ui/PanelToggles.tsx
+msgid "Hide the dock (Ctrl+J)"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
@@ -16914,12 +16944,32 @@ msgstr ""
 msgid "Keyword filters"
 msgstr ""
 
+#: src/renderer/views/library/keyword-index.ts
+msgid "Keyword loading cancelled."
+msgstr ""
+
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Keyword of a theme"
 msgstr ""
 
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Keyword records"
+msgstr ""
+
+#: src/renderer/views/library/keyword-index.ts
+msgid "Keyword source pages are incomplete; refresh to try again."
+msgstr ""
+
+#: src/renderer/views/library/keyword-index.ts
+msgid "Keyword source pages are inconsistent; refresh to try again."
+msgstr ""
+
+#: src/renderer/views/library/keyword-index.ts
+msgid "Keyword source response omitted requested keyword labels."
+msgstr ""
+
+#: src/renderer/views/library/keyword-index.ts
+msgid "Keyword source set exceeds the 50,000-source view limit."
 msgstr ""
 
 #: src/renderer/views/discover/WorkDetails.tsx
@@ -16959,6 +17009,10 @@ msgstr ""
 msgid "Keywords in {scope}"
 msgstr ""
 
+#: src/renderer/views/library/KeywordSuggest.tsx
+msgid "Keywords in the library"
+msgstr ""
+
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Keywords of"
 msgstr ""
@@ -16973,6 +17027,10 @@ msgstr ""
 
 #: src/renderer/shell/palette-commands.ts
 msgid "keywords tags"
+msgstr ""
+
+#: src/renderer/views/library/KeywordSuggest.tsx
+msgid "Keywords the reference has"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
@@ -20798,6 +20856,10 @@ msgstr ""
 msgid "Not compared, because the project keeps a newer version: {names}."
 msgstr ""
 
+#: src/renderer/App.tsx
+msgid "Not connected · {error}"
+msgstr ""
+
 #: src/renderer/views/files/useSeveral.ts
 #: src/renderer/views/startup/Start.tsx
 msgid "Not copied: {names}. What cannot be read stays out."
@@ -22588,6 +22650,10 @@ msgstr ""
 msgid "Open that reference"
 msgstr ""
 
+#: src/renderer/ui/PanelToggles.tsx
+msgid "Open the {label} panel"
+msgstr ""
+
 #: src/renderer/shell/palette-commands.ts
 msgid "Open the bibliometrics"
 msgstr ""
@@ -22744,6 +22810,10 @@ msgstr ""
 
 #: src/renderer/ui/Opening.tsx
 msgid "Opening {name}…"
+msgstr ""
+
+#: src/renderer/App.tsx
+msgid "Opening the manuscript…"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/PdfPane.tsx
@@ -23085,6 +23155,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Paragraphs have about {words} words."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Parent folder does not exist or is not a directory"
 msgstr ""
 
 #: src/renderer/views/library/ThemeEditorModal.tsx
@@ -23726,6 +23800,26 @@ msgstr ""
 
 #: src/renderer/views/files/FileTree.tsx
 msgid "Project files"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Project folder already exists"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Project folder does not exist or is not a directory"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Project history is invalid"
+msgstr ""
+
+#: src/renderer/views/library/keyword-index.ts
+msgid "Project libraries changed while loading keyword data; refresh to retry."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Project opening cancelled"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -26841,6 +26935,10 @@ msgstr ""
 msgid "Separate"
 msgstr ""
 
+#: src/renderer/views/library/KeywordSuggest.tsx
+msgid "Separate them with commas or semicolons. The library’s keywords are suggested as you type; a new one stays as typed."
+msgstr ""
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Separator"
 msgstr ""
@@ -27148,6 +27246,10 @@ msgstr ""
 msgid "Show Details"
 msgstr ""
 
+#: src/renderer/ui/PanelToggles.tsx
+msgid "Show dock"
+msgstr ""
+
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "Show everything"
 msgstr ""
@@ -27281,6 +27383,10 @@ msgstr ""
 msgid "Show the claim"
 msgstr ""
 
+#: src/renderer/ui/PanelToggles.tsx
+msgid "Show the dock (Ctrl+J)"
+msgstr ""
+
 #: src/renderer/views/reader/Reader.tsx
 msgid "Show the document’s own colours"
 msgstr ""
@@ -27354,6 +27460,10 @@ msgstr ""
 #: src/renderer/views/settings/Appearance.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Side bar"
+msgstr ""
+
+#: src/renderer/ui/Splitter.tsx
+msgid "Side panel width. Arrows resize, Enter hides or shows."
 msgstr ""
 
 #: src/renderer/viewers/mesh/MeshViewer.tsx
@@ -28962,6 +29072,10 @@ msgid "The abstract says {abstract}, and the methods say {other}."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "The active project changed"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "The address has to begin with https://."
 msgstr ""
 
@@ -29870,6 +29984,8 @@ msgid "The file beside"
 msgstr ""
 
 #: src/renderer/ui/useSaving.ts
+#: src/renderer/views/files/unsaved.ts
+#: src/renderer/views/notebook/unsaved.ts
 msgid "The file changed on disk after it was opened."
 msgstr ""
 
@@ -30045,6 +30161,10 @@ msgstr ""
 msgid "The file was not there when the run ended"
 msgstr ""
 
+#: src/renderer/views/files/unsaved.ts
+msgid "The file was not written."
+msgstr ""
+
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "The file, clean start"
 msgstr ""
@@ -30135,6 +30255,10 @@ msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The first year is after the last one."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The folder .kinquiria is there already."
 msgstr ""
 
 #: src/renderer/views/files/questions.tsx
@@ -30496,6 +30620,14 @@ msgid "The method was reviewed"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "The migration failed: {reason}. Nothing in the folder was changed."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The migration failed: {reason}. The folder could not be put back as it was; open the project again to continue or undo the migration."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "The mirror of Settings could not be reached: check its address and the network connection ({said})"
 msgstr ""
 
@@ -30627,6 +30759,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "The notebook says so when it happens. Variables are lost; results stay. From 1 min to 6 h."
+msgstr ""
+
+#: src/renderer/views/notebook/unsaved.ts
+msgid "The notebook was not written."
 msgstr ""
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
@@ -31181,7 +31317,7 @@ msgid "The report is in the project: {file}."
 msgstr ""
 
 #: src/renderer/views/systematic/useReviewExport.tsx
-msgid "The report says what is not decided yet and what could not be obtained."
+msgid "The report says what is not decided yet and which works have no full text."
 msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -31672,6 +31808,10 @@ msgstr ""
 msgid "The trash of this computer did not take it, so nothing was deleted."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The trash of this computer does not answer, so nothing was deleted. A folder or a disk of another computer that is connected and does not respond can be the cause."
+msgstr ""
+
 #: src/renderer/ui/ComparedTable.tsx
 msgid "The two tables do not have the same columns or rows, so their values are not compared."
 msgstr ""
@@ -31806,6 +31946,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "The words of before are back in the text"
+msgstr ""
+
+#: src/renderer/views/systematic/Screening.tsx
+msgid "The work has no full text yet."
 msgstr ""
 
 #: src/renderer/views/settings/WorkTable.tsx
@@ -32656,6 +32800,10 @@ msgstr ""
 msgid "this copy is not the last one that was made"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This copy of the application has no example."
+msgstr ""
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "This document"
 msgstr ""
@@ -32822,8 +32970,20 @@ msgstr ""
 msgid "This folder has PDFs but no library. To bring them in, <0>import the folder</0>."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This folder holds more than one work. Choose the folder of the one you want to work on."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This folder is a project already."
+msgstr ""
+
 #: src/renderer/views/analysis/far/FarFolder.tsx
 msgid "This folder is empty."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This folder is not a project yet. Nothing in it was changed."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -33223,12 +33383,20 @@ msgstr ""
 msgid "This project can only read that library, so it cannot put notes in it."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This project cannot be migrated. {reasons} Nothing in the folder was changed."
+msgstr ""
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "This project cannot be updated"
 msgstr ""
 
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "This project could not be opened"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This project does not need to be migrated."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -33269,6 +33437,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Project.tsx
 msgid "This project has not chosen its libraries."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This project was made by an earlier version and needs to be migrated before it can be opened. Nothing in the folder was changed."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -33863,6 +34035,10 @@ msgstr ""
 #: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Unavailable"
+msgstr ""
+
+#: src/renderer/views/library/KeywordSuggest.tsx
+msgid "Unavailable: the library’s keyword list could not be read, so there are no suggestions. Type the keywords, separated by commas."
 msgstr ""
 
 #: src/renderer/views/systematic/Screening.tsx

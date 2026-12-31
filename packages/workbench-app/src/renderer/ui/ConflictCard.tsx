@@ -16,33 +16,24 @@ export function ConflictCard({
   onOverwrite(): void;
   /** Shows what differs; absent while it is shown. */
   onCompare?: (() => void) | undefined;
-  words?: { title: string; note: string; theirs: string; mine: string; compare: string };
+  words: { title: string; note: string; theirs: string; mine: string; compare: string };
 }) {
-  const Title = words ? "h2" : "h3";
   return (
     <section className="notice is-warn conflict" aria-labelledby="conflict-title" role="alert">
       <Icon name="alert" />
       <div className="conflict-body">
-        <Title className="conflict-title" id="conflict-title">
-          {words?.title ?? "The file changed outside the app"}
-        </Title>
-        <p className={words ? undefined : "meta"}>
-          {words?.note ?? "Your text is still here and has not been saved."}
-        </p>
+        <h2 className="conflict-title" id="conflict-title">
+          {words.title}
+        </h2>
+        <p>{words.note}</p>
         <div className="card-actions">
           <button className="btn btn-sm" type="button" disabled={busy} onClick={onReload}>
-            {!words && <Icon name="refresh" />}
-            {words?.theirs ?? "Reload theirs"}
+            {words.theirs}
           </button>
-          <button
-            className={words ? "btn btn-sm" : "btn btn-sm btn-primary"}
-            type="button"
-            disabled={busy}
-            onClick={onOverwrite}
-          >
-            {words?.mine ?? "Keep mine (overwrite)"}
+          <button className="btn btn-sm" type="button" disabled={busy} onClick={onOverwrite}>
+            {words.mine}
           </button>
-          {words && onCompare && (
+          {onCompare && (
             <button className="btn btn-sm btn-ghost" type="button" onClick={onCompare}>
               {words.compare}
             </button>

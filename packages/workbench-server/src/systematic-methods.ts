@@ -245,7 +245,7 @@ export const SYSTEMATIC_METHODS = {
   /**
    * Writes the report of the review from its records, never over another: as LaTeX with its figure and its references, as a
    * Word document, or as a section of a manuscript, which gets the line that puts it in (`into`: its `.tex`). It says what is
-   * not decided yet and what could not be obtained. `apart`: works it names with no entry in the list of references, because
+   * not decided yet and which works have no full text. `apart`: works it names with no entry in the list of references, because
    * no library of the project has them.
    */
   "systematic.report": {

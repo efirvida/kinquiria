@@ -138,3 +138,7 @@ Accepted here means the design intent is accepted (README of this folder). By th
 A reference added from a library often has no abstract, though its article is stored. The agent then saw only its title. **When nothing says the abstract and the text is there, it is given the beginning of the text**, where the abstract usually is: in 11 of 30 stored articles no heading says "Abstract", so cutting it out would miss a third. What it quotes is looked for in that text and keeps its page, and a person can quote from it too. The record says which it was given (`with_beginning`).
 
 Real pass with Claude Haiku 5.5, Sonnet 5.6 and Opus 5.6: a review with 8 works of a PubMed search and 6 added by hand. With the title alone, Haiku was unsure of one of the two trials that belonged and Opus of the other. With the beginning of the text the three said the same of the six: two included, three excluded with their words found, and one unclear because its text says that it was not randomised.
+
+## Note 2026-12-31: a work with no full text
+
+The flow and the report said that its text "could not be obtained", also when nobody had looked for it. They say now **"without the full text"**, which is what is known (PRISMA's own box is "reports not retrieved").

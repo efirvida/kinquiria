@@ -105,6 +105,7 @@ function Settings(props: ComponentProps<typeof SettingsShell>) {
  * the project's main manuscript to Files and leaves.
  */
 function ManuscriptRedirect() {
+  const { t } = useLingui();
   const list = useRequest("manuscript.list", {});
   const { data, error } = list;
   useEffect(() => {
@@ -112,16 +113,22 @@ function ManuscriptRedirect() {
     else if (error !== undefined) goFile(undefined);
   }, [data, error]);
   return (
-    <main className="main" aria-label="File viewer">
-      <p className="empty">Opening the manuscript…</p>
+    <main className="main" aria-label={t`File viewer`}>
+      <p className="empty">
+        <Trans>Opening the manuscript…</Trans>
+      </p>
     </main>
   );
 }
 
-function connection(info: Request<AppInfo>): string {
-  if (info.data) return `Connected · protocol ${info.data.protocol} · ${info.data.projectName}`;
-  if (info.error !== undefined) return `Not connected · ${info.error}`;
-  return "Connecting…";
+function useConnection(info: Request<AppInfo>): string {
+  const { t } = useLingui();
+  if (info.data) {
+    const { protocol, projectName } = info.data;
+    return t`Connected · protocol ${protocol} · ${projectName}`;
+  }
+  const { error } = info;
+  return error === undefined ? t`Connecting…` : t`Not connected · ${error}`;
 }
 
 function Workbench({
@@ -137,6 +144,7 @@ function Workbench({
   const bridge = useBridge();
   const { t } = useLingui();
   const info = useRequest("app.info", {});
+  const connection = useConnection(info);
   useEvent("project.renamed", info.reload);
   const files = useRequest("files.tree", project ? {} : null);
   // The descriptor is in the hidden folder, which the tree never lists: an empty project has no entries.
@@ -348,7 +356,7 @@ function Workbench({
         <Toasts list={forYou} />
       </div>
       <StatusBar
-        connection={{ state, text: connection(info) }}
+        connection={{ state, text: connection }}
         running={forYou.running}
         listOpen={listOpen}
         onList={toggleList}

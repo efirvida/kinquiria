@@ -1,6 +1,6 @@
 /**
  * The report of a systematic review, written from its records (ADR-0019 decision 7): as a LaTeX document, as a Word
- * document, or as a section of a manuscript. What is not decided and what could not be obtained are said, never left out.
+ * document, or as a section of a manuscript. What is not decided and the works with no full text are said, never left out.
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, posix } from "node:path";

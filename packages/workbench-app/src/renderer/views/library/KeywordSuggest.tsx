@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import {
@@ -9,10 +10,6 @@ import {
   suggestFor,
   termsOf,
 } from "./keyword-suggest";
-
-/** Shown when the library's keyword list cannot be read (docs/design/mockups/imports-inbox.js KEYWORDS_UNAVAILABLE). */
-export const KEYWORDS_UNAVAILABLE =
-  "Unavailable: the library’s keyword list could not be read, so there are no suggestions. Type the keywords, separated by commas.";
 
 export interface KeywordSuggestProps {
   readonly id: string;
@@ -44,6 +41,7 @@ export function KeywordSuggest({
   held,
   hint,
 }: KeywordSuggestProps) {
+  const { t } = useLingui();
   const inputRef = useRef<HTMLInputElement>(null);
   /** The ids around the input follow the mockup: ed-keywords-in, -hint, -note, -menu, -list, -more. */
   const base = id.replace(/-in$/, "");
@@ -101,7 +99,7 @@ export function KeywordSuggest({
         <ul
           className="keywords ed-held"
           id={`${base}-held`}
-          aria-label="Keywords the reference has"
+          aria-label={t`Keywords the reference has`}
         >
           {held.map((word) => (
             <li key={word}>
@@ -166,7 +164,7 @@ export function KeywordSuggest({
           }}
         />
         <div className="menu" id={`${base}-menu`} style={{ left: 0, right: 0 }} hidden={!open}>
-          <div id={listId} role="listbox" aria-label="Keywords in the library">
+          <div id={listId} role="listbox" aria-label={t`Keywords in the library`}>
             {found.shown.map((row, index) => (
               // biome-ignore lint/a11y/useFocusableInteractive: options are reached through aria-activedescendant on the combobox (keyword-suggest.js).
               // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard path is the combobox's ArrowUp/ArrowDown and Enter.
@@ -189,20 +187,25 @@ export function KeywordSuggest({
             ))}
           </div>
           <p className="menu-note" id={`${base}-more`} hidden={found.more === 0}>
-            {found.more > 0 ? `${found.more} more. Keep typing to narrow them.` : ""}
+            {found.more > 0 && <Trans>{found.more} more. Keep typing to narrow them.</Trans>}
           </p>
         </div>
       </div>
       <p className="meta ed-hint" id={`${base}-hint`}>
         {hint ?? (
-          <>
+          <Trans>
             Separate them with commas or semicolons. The library’s keywords are suggested as you
             type; a new one stays as typed.
-          </>
+          </Trans>
         )}
       </p>
       <p className="meta ed-hint" id={`${base}-note`} hidden={!unavailable}>
-        {unavailable ? KEYWORDS_UNAVAILABLE : ""}
+        {unavailable && (
+          <Trans>
+            Unavailable: the library’s keyword list could not be read, so there are no suggestions.
+            Type the keywords, separated by commas.
+          </Trans>
+        )}
       </p>
     </div>
   );

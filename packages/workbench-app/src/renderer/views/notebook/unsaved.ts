@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/runtime-macro";
+import { i18n } from "../../i18n/language.ts";
 import type { UnsavedDocument } from "../../unsaved.ts";
 import type { OpenDoc } from "./document.ts";
 
@@ -16,8 +18,8 @@ export function notebookUnsaved(
       return (
         doc.state.failure ??
         (doc.state.conflict !== undefined
-          ? "The file changed on disk after it was opened."
-          : "The notebook was not written.")
+          ? i18n._(msg`The file changed on disk after it was opened.`)
+          : i18n._(msg`The notebook was not written.`))
       );
     },
     discard: () => void doc.load(),

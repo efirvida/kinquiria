@@ -223,8 +223,8 @@ export function useFlow({
           <div className="rv-apart">
             {num(
               plural(data.noText, {
-                one: "# could not be obtained",
-                other: "# could not be obtained",
+                one: "# without the full text",
+                other: "# without the full text",
               }),
               "noText",
             )}

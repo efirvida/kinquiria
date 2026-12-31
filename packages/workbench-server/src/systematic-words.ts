@@ -34,7 +34,7 @@ const EN = {
   undecided: many("# not decided yet", "# not decided yet"),
   conflict: many("# disagreement, not settled", "# disagreements, not settled"),
   toRead: many("# full text to read", "# full texts to read"),
-  noText: many("# could not be obtained", "# could not be obtained"),
+  noText: many("# without the full text", "# without the full text"),
   read: many("# read in full", "# read in full"),
   included: many("# included", "# included"),
   retracted: many("# retracted, or reported as retracted", "# retracted, or reported as retracted"),
@@ -87,7 +87,7 @@ const EN = {
   waitingFull: "in full",
   waitingWhy: { todo: "not decided", conflict: "disagreement not settled", unclear: "unclear" },
   andMore: (n: number) => `and ${n} more`,
-  notObtained: "Works whose full text could not be obtained",
+  notObtained: "Works without the full text",
   valuesLeft: (n: number) =>
     `${n} ${n === 1 ? "value of the table is" : "values of the table are"} not confirmed by a person.`,
   finished: "Every work has a decision, every text was obtained and every value was confirmed.",
@@ -125,7 +125,7 @@ const ES: ReviewWords = {
   undecided: many("# sin decidir todavía", "# sin decidir todavía"),
   conflict: many("# desacuerdo sin resolver", "# desacuerdos sin resolver"),
   toRead: many("# texto completo por leer", "# textos completos por leer"),
-  noText: many("# no se pudo obtener", "# no se pudieron obtener"),
+  noText: many("# sin el texto completo", "# sin el texto completo"),
   read: many("# leído completo", "# leídos completos"),
   included: many("# incluido", "# incluidos"),
   retracted: many(
@@ -181,7 +181,7 @@ const ES: ReviewWords = {
   waitingFull: "completos",
   waitingWhy: { todo: "sin decidir", conflict: "desacuerdo sin resolver", unclear: "dudoso" },
   andMore: (n) => `y ${n} más`,
-  notObtained: "Trabajos cuyo texto completo no se pudo obtener",
+  notObtained: "Trabajos sin el texto completo",
   valuesLeft: (n) =>
     `${n} ${n === 1 ? "valor de la tabla no lo ha confirmado" : "valores de la tabla no los ha confirmado"} una persona.`,
   finished:

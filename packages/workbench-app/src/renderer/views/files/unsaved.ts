@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/runtime-macro";
+import { i18n } from "../../i18n/language.ts";
 import type { UnsavedDocument } from "../../unsaved.ts";
 import type { DocumentStore } from "./documents.ts";
 
@@ -7,8 +9,8 @@ function reasonOf(store: Pick<DocumentStore, "state">, path: string): string {
   return (
     after?.failure ??
     (after?.conflict !== undefined
-      ? "The file changed on disk after it was opened."
-      : "The file was not written.")
+      ? i18n._(msg`The file changed on disk after it was opened.`)
+      : i18n._(msg`The file was not written.`))
   );
 }
 

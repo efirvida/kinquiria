@@ -144,6 +144,15 @@ test("what is deleted goes to the trash; one that does not take it deletes nothi
   );
 });
 
+test("a trash that never answers is not waited for", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-late-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, "a.txt"), "words");
+  const discard = discardTo(() => new Promise(() => {}), 20);
+  await refused(discard(join(dir, "a.txt")), "no_trash", /does not answer, so nothing/);
+  assert.equal(readFileSync(join(dir, "a.txt"), "utf8"), "words");
+});
+
 test("the trash is asked over the port, also what was asked before it came", async () => {
   const sides: ((message: unknown) => void)[] = [];
   const side = (mine: 0 | 1): PortSide => ({

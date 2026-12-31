@@ -1,4 +1,5 @@
 import type { Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
+import { messageOf, sayPlain } from "../../bridge/refusal.ts";
 
 export type Session = Methods["project.session"]["result"];
 export type Project = NonNullable<Session["active"]>;
@@ -27,8 +28,9 @@ export interface StartupState {
   code?: string | undefined;
   generation: number;
 }
-const message = (e: unknown) =>
-  e instanceof Error ? e.message.replace(/^[a-z_]+: /, "") : String(e);
+/** Why the last project did not open, as the main process said it. */
+const toldBy = ({ error }: Session): string | undefined =>
+  error === null ? undefined : sayPlain(error);
 
 /** Candidate preparation is deliberately separate from committed workspace identity. */
 export function createStartup(bridge: WorkbenchBridge) {
@@ -74,7 +76,7 @@ export function createStartup(bridge: WorkbenchBridge) {
         session.error &&
         (state.view === "loading" || state.view === "selector")
       )
-        update({ view: "selector", target: undefined, stages: [], error: session.error });
+        update({ view: "selector", target: undefined, stages: [], error: toldBy(session) });
     }
     if (event.event === "project.preparing") {
       const data = event.data as { projectPath: string; stage: Stage };
@@ -115,7 +117,7 @@ export function createStartup(bridge: WorkbenchBridge) {
       const session = await operation();
       if (version !== epoch) return;
       adopt(session);
-      update({ view: "closed", error: session.error ?? undefined });
+      update({ view: "closed", error: toldBy(session) });
       const next = after;
       after = undefined;
       if (session.active !== null) next?.();
@@ -146,7 +148,11 @@ export function createStartup(bridge: WorkbenchBridge) {
       const code = (e as { code?: string }).code;
       // The folder is taken: the form comes back with what was written in it.
       if (version === epoch)
-        update({ error: message(e), code, ...(code === "project_exists" ? { view: "new" } : {}) });
+        update({
+          error: messageOf(e),
+          code,
+          ...(code === "project_exists" ? { view: "new" } : {}),
+        });
     }
   }
   return {
@@ -167,14 +173,14 @@ export function createStartup(bridge: WorkbenchBridge) {
           update({
             desktop: true,
             view: !session.active && session.error ? "selector" : "closed",
-            error: session.error ?? undefined,
+            error: toldBy(session),
           });
         } catch (e) {
           const code = (e as { code?: string }).code;
           // Only the explicit unsupported-method refusal identifies a fixed HTTP workspace.
           if (code === "unknown_method" || code === "unsupported_method")
             update({ desktop: false, view: "closed" });
-          else update({ desktop: true, view: "selector", error: message(e) });
+          else update({ desktop: true, view: "selector", error: messageOf(e) });
         }
       })();
       return started;
@@ -233,7 +239,7 @@ export function createStartup(bridge: WorkbenchBridge) {
       try {
         adopt(await bridge.request("project.clearRecent", {}));
       } catch (e) {
-        update({ error: message(e) });
+        update({ error: messageOf(e) });
       }
     },
     async cancel() {
@@ -249,7 +255,7 @@ export function createStartup(bridge: WorkbenchBridge) {
           stages: [],
         });
       } catch (e) {
-        update({ error: message(e) });
+        update({ error: messageOf(e) });
       }
     },
     dispose() {

@@ -1,5 +1,7 @@
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import type { Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
+import { msg } from "@lingui/core/runtime-macro";
+import { i18n } from "../../i18n/language.ts";
 import type { ProjectState } from "./project-selection";
 import type { SourceRow } from "./types";
 
@@ -86,7 +88,7 @@ function cancellable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
       if (settled) return;
       settled = true;
       cleanup();
-      reject(new Error("Keyword loading cancelled."));
+      reject(new Error(i18n._(msg`Keyword loading cancelled.`)));
     };
     signal.addEventListener("abort", abort, { once: true });
     if (signal.aborted) {
@@ -110,7 +112,7 @@ function cancellable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
   });
 }
 
-const CHANGED = "Project libraries changed while loading keyword data; refresh to retry.";
+const CHANGED = msg`Project libraries changed while loading keyword data; refresh to retry.`;
 const RETRIES = 3;
 const RETRY_AFTER_MS = 400;
 
@@ -132,7 +134,7 @@ export async function collectKeywordSources(
         attempt >= RETRIES ||
         signal.aborted ||
         !(error instanceof Error) ||
-        error.message !== CHANGED
+        error.message !== i18n._(CHANGED)
       )
         throw error;
       await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
@@ -159,8 +161,8 @@ async function collectOnce(
       changed = true;
   });
   const check = () => {
-    if (signal.aborted) throw new Error("Keyword loading cancelled.");
-    if (changed) throw new Error(CHANGED);
+    if (signal.aborted) throw new Error(i18n._(msg`Keyword loading cancelled.`));
+    if (changed) throw new Error(i18n._(CHANGED));
   };
   const rows: SourceRow[] = [];
   const refs = new Set<string>();
@@ -186,13 +188,13 @@ async function collectOnce(
         page.total < 0 ||
         page.rows.some((row) => refs.has(row.qualifiedRef))
       )
-        throw new Error("Keyword source pages are inconsistent; refresh to try again.");
+        throw new Error(i18n._(msg`Keyword source pages are inconsistent; refresh to try again.`));
       if (page.rows.some((row) => !Array.isArray(row.keywords))) {
-        throw new Error("Keyword source response omitted requested keyword labels.");
+        throw new Error(i18n._(msg`Keyword source response omitted requested keyword labels.`));
       }
       total = page.total;
       if (rows.length + page.rows.length > total || rows.length + page.rows.length > MAX_SOURCES) {
-        throw new Error("Keyword source set exceeds the 50,000-source view limit.");
+        throw new Error(i18n._(msg`Keyword source set exceeds the 50,000-source view limit.`));
       }
       for (const row of page.rows) {
         refs.add(row.qualifiedRef);
@@ -201,7 +203,7 @@ async function collectOnce(
       offset += page.rows.length;
       if (offset === total) return rows;
       if (page.rows.length === 0)
-        throw new Error("Keyword source pages are incomplete; refresh to try again.");
+        throw new Error(i18n._(msg`Keyword source pages are incomplete; refresh to try again.`));
     }
   } finally {
     unsubscribe();

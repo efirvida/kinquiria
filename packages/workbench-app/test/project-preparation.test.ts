@@ -99,6 +99,7 @@ test("candidate progress is subscribed before prepare; only a validated snapshot
   assert.deepEqual(changed.ok ? changed : changed.error, {
     code: "project_changed",
     message: "Project changed during preparation; prepare again",
+    said: { text: "Project changed during preparation; prepare again" },
   });
   assert.equal(readFileSync(history, "utf8"), disk);
   mode = "slow";

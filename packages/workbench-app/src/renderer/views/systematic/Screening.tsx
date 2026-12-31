@@ -678,10 +678,12 @@ export function useScreening({
           {stage === "full" && withoutText > 0 && (
             <>
               {missing.length > 0 ? <br /> : " "}
-              {plural(included, {
-                one: `${withoutText} of the # work has no full text yet.`,
-                other: `${withoutText} of the # works have no full text yet.`,
-              })}{" "}
+              {included === 1
+                ? t`The work has no full text yet.`
+                : plural(withoutText, {
+                    one: `# of the ${included} works has no full text yet.`,
+                    other: `# of the ${included} works have no full text yet.`,
+                  })}{" "}
               <a
                 href={HREF.library}
                 onClick={(event) => {
