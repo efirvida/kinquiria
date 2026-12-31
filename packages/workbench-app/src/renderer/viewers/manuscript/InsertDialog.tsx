@@ -148,7 +148,7 @@ export function InsertDialog({
     let live = true;
     const timer = setTimeout(
       () =>
-        host.request("library.sources", { filter: query, limit: SOURCES }).then(
+        host.request("library.sources", { filter: query, inAbstracts: true, limit: SOURCES }).then(
           ({ rows }) =>
             live &&
             setSources({

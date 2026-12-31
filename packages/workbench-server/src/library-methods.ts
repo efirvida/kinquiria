@@ -364,6 +364,8 @@ export const LIBRARY_METHODS = {
       {
         libraryId,
         filter: str(),
+        /** The words may be in the abstract too: those references come after the others. */
+        inAbstracts: bool(),
         offset: int(),
         limit: int(),
         includeKeywords: bool(),

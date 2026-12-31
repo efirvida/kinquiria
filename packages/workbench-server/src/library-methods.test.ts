@@ -135,6 +135,22 @@ test("library.sources filters by library and text and pages", () =>
       ["thesis:S-0006", "thesis:S-0007"],
     );
     assert.equal((await call("library.sources", { filter: "no such thing" })).total, 0);
+    // The words of an abstract find it when they are asked for, after those that are named so.
+    const all = await call("library.sources", {});
+    const [some] = all.rows.filter(({ searchable }) => searchable === "abstract_only");
+    const detail = await call("library.source", { qualifiedRef: some?.qualifiedRef ?? "" });
+    const names = all.rows.map(({ title }) => title.toLowerCase()).join(" ");
+    const word = (detail.metadata.abstract ?? "")
+      .toLowerCase()
+      .split(/[^a-z]+/)
+      .find((one) => one.length > 3 && !names.includes(one));
+    assert.ok(word);
+    assert.equal((await call("library.sources", { filter: word })).total, 0);
+    const inside = await call("library.sources", { filter: word, inAbstracts: true });
+    assert.ok(inside.rows.some(({ qualifiedRef }) => qualifiedRef === some?.qualifiedRef));
+    // Those that are named so come first.
+    const [first] = (await call("library.sources", { filter: "galerkin", inAbstracts: true })).rows;
+    assert.deepEqual(first, galerkin.rows[0]);
     // As a person remembers it: some words of the title, in any order, and the year.
     const [known] = galerkin.rows;
     const remembered = [known?.year, ...(known?.title ?? "").split(" ").reverse()].join("  ");

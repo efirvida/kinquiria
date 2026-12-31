@@ -16,6 +16,7 @@ import {
   dashboardWorks,
   describeSource,
   enrichmentOf,
+  foldText,
   guardedSourceStore,
   isProviderPage,
   LibraryCatalog,
@@ -29,7 +30,6 @@ import {
   retractionMark,
   SOURCE_EDIT_FIELDS,
   type SourceEditField,
-  type SourceFilter,
   type SourceRecord,
   type SourceView,
   selectDashboard,
@@ -330,37 +330,24 @@ export function createLibrarySources(options: LibraryServiceOptions, shelves: Li
     };
   }
 
-  /** More words than these say nothing more, and a query has a limit of clauses. */
-  const FILTER_WORDS = 8;
-
   /**
-   * The free-text filter, in the library's query language: every word is in one of these fields, in any order, as a person
-   * remembers a paper ("savage 2008", "scaling mammals").
+   * The free-text filter: every word is in one of these fields, in any order, as a person remembers a paper ("savage 2008",
+   * "scaling mammals"). The citation key a person types in `\\cite{…}` finds its source too (M1 of Phase M).
    */
-  const filterQuery = (
+  const filterOf = (
     filter: string | undefined,
     keyed: Readonly<Record<string, { readonly key: string }>>,
-  ): SourceFilter | undefined => {
-    const words = (filter ?? "").split(/\s+/).filter((word) => word !== "");
-    if (words.length === 0) return undefined;
-    const has = (word: string): SourceFilter => {
-      // The citation key a person types in `\cite{…}` finds its source too (M1 of Phase M).
-      const lower = word.toLowerCase();
-      const byKey = Object.entries(keyed)
-        .filter(([, held]) => held.key.toLowerCase().includes(lower))
-        .map(([ref]) => ref);
-      return {
-        $or: [
-          ...(byKey.length === 0 ? [] : [{ qualifiedRef: { $in: byKey } }]),
-          { sourceId: { $contains: word } },
-          { title: { $contains: word } },
-          { venue: { $contains: word } },
-          { authors: { $contains: word } },
-          ...(/^\d{4}$/.test(word) ? [{ year: Number(word) }] : []),
-        ],
-      };
+  ) => {
+    const words = foldText(filter ?? "")
+      .split(/\s+/)
+      .filter((word) => word !== "");
+    return (view: SourceView, abstract = ""): boolean => {
+      if (words.length === 0) return true;
+      const key = keyed[view.qualifiedRef]?.key ?? "";
+      const texts = [key, view.sourceId, view.title, view.venue ?? "", ...view.authors, abstract];
+      const written = foldText(texts.join("\n"));
+      return words.every((word) => written.includes(word) || word === String(view.year));
     };
-    return { $and: words.slice(0, FILTER_WORDS).map(has) };
   };
 
   /** The ISSN and language the descriptors state (.bib, providers); absent when none does. */
@@ -598,40 +585,45 @@ export function createLibrarySources(options: LibraryServiceOptions, shelves: Li
                 }),
               );
         const all = libraries.flatMap(shownViews);
-        const store = guardedSourceStore(
-          new MemorySourceStore(
-            ordered(
-              narrow(all, params, {
-                facts,
-                claims,
-                terms,
-                theme,
-                reading,
-                keywordsOf: (view) =>
-                  withManualKeywords(
-                    view.keywords,
-                    manualByLibrary.get(view.libraryId)?.get(view.qualifiedRef) ?? [],
-                  ),
-              }),
-              params.sort,
-              facts,
-              { claims, libraryName: (id) => names.get(id) ?? id },
-            ),
-          ),
-          { maxLimit: MAX_PAGE },
+        const shown = ordered(
+          narrow(all, params, {
+            facts,
+            claims,
+            terms,
+            theme,
+            reading,
+            keywordsOf: (view) =>
+              withManualKeywords(
+                view.keywords,
+                manualByLibrary.get(view.libraryId)?.get(view.qualifiedRef) ?? [],
+              ),
+          }),
+          params.sort,
+          facts,
+          { claims, libraryName: (id) => names.get(id) ?? id },
         );
-        const text = filterQuery(params.filter, named);
+        const catalogs = new Map(libraries.map((l) => [l.location.id, l.catalog]));
+        const has = filterOf(params.filter, named);
+        const found = shown.filter((view) => has(view));
+        const others = params.inAbstracts === true ? new Set(shown) : new Set<SourceView>();
+        for (const view of found) others.delete(view);
+        const inside = [...others].filter((view) => {
+          const catalog = catalogs.get(view.libraryId);
+          return catalog !== undefined && has(view, abstractOf(catalog, view.sourceId));
+        });
+        const store = guardedSourceStore(new MemorySourceStore([...found, ...inside]), {
+          maxLimit: MAX_PAGE,
+        });
         // Bibliometrics counts an absent workKind as unknown; the tree uses the same bucket.
-        const kind =
+        const where =
           params.workKind === "unknown"
             ? { workKind: { $exists: false } }
             : { workKind: params.workKind };
-        const where =
-          params.workKind === undefined
-            ? text
-            : { $and: [kind, ...(text === undefined ? [] : [text])] };
-        const result = store.query({ ...(where === undefined ? {} : { where }), offset, limit });
-        const catalogs = new Map(libraries.map((l) => [l.location.id, l.catalog]));
+        const result = store.query({
+          ...(params.workKind === undefined ? {} : { where }),
+          offset,
+          limit,
+        });
         return {
           total: result.total,
           rows: (result.rows ?? []).map((view) => {

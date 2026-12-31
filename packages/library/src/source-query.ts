@@ -239,7 +239,8 @@ export function guardedSourceStore(
 
 // ---- The in-memory engine -------------------------------------------------------------------
 
-const fold = (text: string) =>
+/** A text as it is compared: without its accents and its case. */
+export const foldText = (text: string): string =>
   text
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
@@ -270,7 +271,9 @@ function test(op: string, value: unknown, operand: unknown): boolean {
     case "$exists":
       return (value !== undefined) === operand;
     case "$contains":
-      return values.some((v) => typeof v === "string" && fold(v).includes(fold(operand as string)));
+      return values.some(
+        (v) => typeof v === "string" && foldText(v).includes(foldText(operand as string)),
+      );
     case "$gt":
       return values.some((v) => typeof v === typeof operand && compare(v, operand as Scalar) > 0);
     case "$gte":
