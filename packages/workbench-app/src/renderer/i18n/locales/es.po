@@ -35869,6 +35869,10 @@ msgstr "Escribirlo tú"
 msgid "Write it yourself…"
 msgstr "Escribirla tú…"
 
+#: src/renderer/views/systematic/Extraction.tsx
+msgid "Write it…"
+msgstr "Escribirlo…"
+
 #: src/renderer/views/settings/Voice.tsx
 msgid "Write one of its own"
 msgstr "Escribir uno propio"

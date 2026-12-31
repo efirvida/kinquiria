@@ -267,6 +267,14 @@ function WorkPanel({
             </div>
           </div>
         )}
+        {stage === "full" && row.ref !== undefined && (
+          <div className="ref-actions">
+            <a className="btn btn-ghost" href={readerHref({ ref: row.ref })}>
+              <Icon name="book-open" />
+              {t`Open the text`}
+            </a>
+          </div>
+        )}
         {!conflict && (
           <>
             {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the three decisions as a div group (reviews.js) */}

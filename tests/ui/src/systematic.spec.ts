@@ -189,6 +189,7 @@ test("the full texts, the values, the flow, a new version of the protocol and th
   await page.locator("#rv-stage").selectOption("full");
   await expect(rows(page)).toHaveCount(1);
   await expect(workRow(page, WORKS.sato.t)).toContainText("Suggests exclude, E4");
+  await expect(dock(page).getByRole("link", { name: "Open the text" })).toHaveAttribute("href", /reader/);
   const shown = main(page).locator("#rv-shown");
   // First they are added to the library; then their text can be looked for.
   await expect(shown).toContainText("2 are not in your library.");

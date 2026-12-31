@@ -130,7 +130,7 @@ function CellPanel({
           </button>
         ) : (
           <button className="btn" type="button" onClick={() => setChanging(true)}>
-            {t`Change…`}
+            {shown === undefined ? t`Write it…` : t`Change…`}
           </button>
         )}
         {shown !== "none" && (
