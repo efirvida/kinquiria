@@ -6915,6 +6915,10 @@ msgstr "Todos los campos"
 msgid "All fields, with citations"
 msgstr "Todos los campos, con citas"
 
+#: src/renderer/i18n/start.ts
+msgid "All files"
+msgstr "Todos los archivos"
+
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "All kinds"
 msgstr "Todos los tipos"
@@ -10338,6 +10342,10 @@ msgid "Copied."
 msgstr "Copiado."
 
 #: src/renderer/i18n/start.ts
+msgid "Copies to review"
+msgstr "Copias para revisar"
+
+#: src/renderer/i18n/start.ts
 #: src/renderer/ui/Command.tsx
 #: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
@@ -13649,6 +13657,7 @@ msgstr "Completo"
 msgid "Full text"
 msgstr "Texto completo"
 
+#: src/renderer/i18n/start.ts
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Full texts"
 msgstr "Textos completos"
@@ -17241,6 +17250,7 @@ msgstr "Letras de los paneles: {size} pt."
 msgid "Letters with accents in the PDF"
 msgstr "Letras con acentos en el PDF"
 
+#: src/renderer/i18n/start.ts
 #: src/renderer/views/library/LibraryShell.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
@@ -24335,6 +24345,7 @@ msgstr "Referencia a una etiqueta…"
 msgid "Reference with its word: “figure 3”"
 msgstr "Referencia con su palabra: «figura 3»"
 
+#: src/renderer/i18n/start.ts
 #: src/renderer/views/agent/useMentions.ts
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/files/check/words.ts
@@ -34355,6 +34366,10 @@ msgstr "Viridis"
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Visualization"
 msgstr "Visualización"
+
+#: src/renderer/i18n/start.ts
+msgid "Vocabularies"
+msgstr "Vocabularios"
 
 #: src/renderer/views/library/Keywords.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx

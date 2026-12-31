@@ -47,6 +47,12 @@ function sayWriting(): void {
     paste: i18n._(msg`Paste`),
     selectAll: i18n._(msg`Select all`),
     addWord: i18n._(msg`Add to dictionary`),
+    references: i18n._(msg`References`),
+    fullTexts: i18n._(msg`Full texts`),
+    vocabularies: i18n._(msg`Vocabularies`),
+    reviewFiles: i18n._(msg`Copies to review`),
+    libraries: i18n._(msg`Libraries`),
+    allFiles: i18n._(msg`All files`),
   };
   void desktop(window.workbench)
     .request("window.writing", { language: document.documentElement.lang, words })

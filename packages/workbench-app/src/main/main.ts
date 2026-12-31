@@ -18,6 +18,7 @@ import {
   utilityProcess,
 } from "electron";
 import { connectBrowser } from "./browser.js";
+import { OPEN_DIALOGS, openOptions } from "./open-dialogs.js";
 import { outsideCommand, outsideFolder, serveOutside } from "./outside-program.js";
 import {
   appConfigDirectory,
@@ -96,6 +97,8 @@ async function start(): Promise<void> {
     return url.protocol === home.protocol && url.pathname === home.pathname;
   };
   let dialogProjectDir = projectDir;
+  /** The person's language and its words, once the page has said them. */
+  let writing: Writing | undefined;
 
   // `kq-file://project/<path>`: the open project's files, through the server's own reader (confinement, `Range`, 416,
   // the format's type, `nosniff`). The path is read from the raw URL so a `..` is refused, not folded away.
@@ -137,99 +140,17 @@ async function start(): Promise<void> {
       { status: answer.status, headers: { ...answer.headers, "Access-Control-Allow-Origin": "*" } },
     );
   });
-  // The native folder dialog is main's: the window asks, and receives a path or null.
-  ipcMain.handle("dialog.chooseFolder", async (event) => {
-    if (event.sender !== window.webContents) return null;
-    const chosen = await dialog.showOpenDialog(window, {
-      properties: ["openDirectory"],
-      ...(dialogProjectDir ? { defaultPath: dialogProjectDir } : {}),
+  // The dialogs of the system are main's: the window asks, and receives a path or null.
+  for (const [name, asked] of Object.entries(OPEN_DIALOGS))
+    ipcMain.handle(name, async (event) => {
+      if (event.sender !== window.webContents) return null;
+      const folders = { project: dialogProjectDir, keys: join(app.getPath("home"), ".ssh") };
+      const { canceled, filePaths } = await dialog.showOpenDialog(
+        window,
+        openOptions(asked, folders, writing?.words ?? {}),
+      );
+      return canceled ? null : (filePaths[0] ?? null);
     });
-    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
-  });
-
-  // Likewise for a file of references: the window asks, and receives a path or null.
-  ipcMain.handle("dialog.chooseFile", async (event) => {
-    if (event.sender !== window.webContents) return null;
-    const chosen = await dialog.showOpenDialog(window, {
-      properties: ["openFile"],
-      ...(dialogProjectDir ? { defaultPath: dialogProjectDir } : {}),
-      filters: [
-        { name: "References", extensions: ["bib", "ris", "json", "pdf"] },
-        { name: "All files", extensions: ["*"] },
-      ],
-    });
-    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
-  });
-
-  // The library a person has in EndNote. On some computers it is a folder that the dialog shows as a file.
-  ipcMain.handle("dialog.chooseEndnote", async (event) => {
-    if (event.sender !== window.webContents) return null;
-    const chosen = await dialog.showOpenDialog(window, {
-      properties: ["openFile"],
-      filters: [
-        { name: "EndNote", extensions: ["enl", "enlx", "xml"] },
-        { name: "All files", extensions: ["*"] },
-      ],
-    });
-    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
-  });
-
-  // A full text the person holds, to attach to a reference: the window asks, main shows the dialog.
-  ipcMain.handle("dialog.chooseDocument", async (event) => {
-    if (event.sender !== window.webContents) return null;
-    const chosen = await dialog.showOpenDialog(window, {
-      properties: ["openFile"],
-      filters: [
-        { name: "Full texts", extensions: ["pdf", "xml", "html", "htm"] },
-        { name: "All files", extensions: ["*"] },
-      ],
-    });
-    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
-  });
-
-  // A controlled vocabulary, to match with the keywords of a library.
-  ipcMain.handle("dialog.chooseVocabulary", async (event) => {
-    if (event.sender !== window.webContents) return null;
-    const chosen = await dialog.showOpenDialog(window, {
-      properties: ["openFile"],
-      filters: [
-        { name: "Vocabularies", extensions: ["rdf", "skos", "xml", "ttl", "nt", "csv", "tsv"] },
-        { name: "All files", extensions: ["*"] },
-      ],
-    });
-    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
-  });
-
-  // A copy to review, which becomes a project of its own (ADR-0086).
-  ipcMain.handle("dialog.chooseReview", async (event) => {
-    if (event.sender !== window.webContents) return null;
-    const chosen = await dialog.showOpenDialog(window, {
-      properties: ["openFile"],
-      filters: [{ name: "Review files", extensions: ["kqreview"] }],
-    });
-    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
-  });
-
-  // A whole library that somebody exported (ADR-0112), which becomes one of the person's.
-  ipcMain.handle("dialog.chooseLibrary", async (event) => {
-    if (event.sender !== window.webContents) return null;
-    const chosen = await dialog.showOpenDialog(window, {
-      properties: ["openFile"],
-      filters: [{ name: "Libraries", extensions: ["kqlibrary"] }],
-    });
-    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
-  });
-
-  // The key of a computer by SSH (ADR-0087): only its path is taken. The folder where they are is hidden.
-  ipcMain.handle("dialog.chooseKey", async (event) => {
-    if (event.sender !== window.webContents) return null;
-    const { join } = await import("node:path");
-    const chosen = await dialog.showOpenDialog(window, {
-      properties: ["openFile", "showHiddenFiles"],
-      defaultPath: join(app.getPath("home"), ".ssh"),
-    });
-    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
-  });
 
   // A file the person keeps outside the project: they say where, and only what they chose is written. The name it got, or null.
   ipcMain.handle("dialog.saveFile", async (event, params: unknown) => {
@@ -273,7 +194,6 @@ async function start(): Promise<void> {
   });
 
   // The menu of a field and of a selected text, where the page draws none of its own (ADR-0109 item 10).
-  let writing: Writing | undefined;
   ipcMain.handle("window.writing", (event, params: unknown) => {
     if (event.sender !== window.webContents) return false;
     writing = writingOf(params);

@@ -1,12 +1,25 @@
 import type { MenuItemConstructorOptions } from "electron";
+import type { Kind } from "./open-dialogs.js";
 
-/** What the page says of the person's language: the menu of a text is drawn by the system, and its words are of the catalogues. */
+/** What the page says of the person's language: the menu of a text and the dialogs are of the system, and their words are of the catalogues. */
 export interface Writing {
   /** The language of the interface. */
   readonly language: string;
   readonly words: Readonly<Record<Word, string>>;
 }
-const WORDS = ["cut", "copy", "paste", "selectAll", "addWord"] as const;
+const WORDS = [
+  "cut",
+  "copy",
+  "paste",
+  "selectAll",
+  "addWord",
+  "references",
+  "fullTexts",
+  "vocabularies",
+  "reviewFiles",
+  "libraries",
+  "allFiles",
+] as const satisfies readonly (Kind | "cut" | "copy" | "paste" | "selectAll" | "addWord")[];
 type Word = (typeof WORDS)[number];
 
 export function writingOf(params: unknown): Writing | undefined {
@@ -49,7 +62,7 @@ interface Pressed {
 /** What the right button offers over a field, or over a text that is selected, where the page has no menu of its own (ADR-0109 item 10). */
 export function textMenu(
   { isEditable, selectionText, misspelledWord, dictionarySuggestions, editFlags }: Pressed,
-  words: Writing["words"],
+  words: Pick<Writing["words"], "cut" | "copy" | "paste" | "selectAll" | "addWord">,
   act: { replace(word: string): void; learn(word: string): void },
 ): MenuItemConstructorOptions[] {
   if (!isEditable) return selectionText.trim() === "" ? [] : [{ role: "copy", label: words.copy }];

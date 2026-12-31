@@ -4,7 +4,7 @@
  */
 import { existsSync } from "node:fs";
 import { link, mkdir, mkdtemp, rename, rm, stat, statfs, unlink } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { listConcepts, listKeywordAssertions, readTaxonomy } from "@kinquiria/harness";
 import {
@@ -22,6 +22,7 @@ import type { LibraryShelves } from "./library-shelves.js";
 import { Refused } from "./managed-tool.js";
 import { extractZip, TooLarge } from "./managed-tool-archive.js";
 import type { Methods } from "./methods.js";
+import { documentsFolder } from "./person-folders.js";
 import { fitsInZip, writeZip } from "./zip-file.js";
 
 export const LIBRARY_EXTENSION = "kqlibrary";
@@ -120,7 +121,7 @@ export function createLibraryExchange(options: LibraryServiceOptions, shelves: L
       libraryId,
     }: Methods["library.file.read"]["params"]): Promise<Methods["library.file.read"]["result"]> {
       const { root } = shelves.usable(libraryId);
-      return { ...(await libraryContents(root)), folder: homedir() };
+      return { ...(await libraryContents(root)), folder: await documentsFolder() };
     },
 
     make: ({

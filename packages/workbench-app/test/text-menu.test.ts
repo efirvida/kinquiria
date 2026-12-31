@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { OPEN_DIALOGS, openOptions } from "../src/main/open-dialogs.ts";
 import { dictionaries, textMenu, writingOf } from "../src/main/text-menu.ts";
 
 const words = {
@@ -9,6 +10,12 @@ const words = {
   paste: "Pegar",
   selectAll: "Seleccionar todo",
   addWord: "Añadir al diccionario",
+  references: "Referencias",
+  fullTexts: "Textos completos",
+  vocabularies: "Vocabularios",
+  reviewFiles: "Copias para revisar",
+  libraries: "Bibliotecas",
+  allFiles: "Todos los archivos",
 };
 const pressed = {
   isEditable: true,
@@ -71,5 +78,26 @@ it("what main answers and what the page may ask of it are the same", () => {
   );
   const list = /OF_MAIN[^=]*= new Set\(\[([^\]]+)\]/.exec(read("preload/preload.cts"))?.[1] ?? "";
   const asked = [...list.matchAll(/"([^"]+)"/g)].map(([, name]) => name);
-  assert.deepEqual([...asked, "files.add"].sort(), [...new Set(answered)].sort());
+  assert.deepEqual(
+    [...asked, "files.add"].sort(),
+    [...new Set([...answered, ...Object.keys(OPEN_DIALOGS)])].sort(),
+  );
+});
+
+it("a dialog says its kinds of files in the person's words, and opens where they are", () => {
+  const folders = { project: "/work", keys: "/me/.ssh" };
+  const { "dialog.chooseFile": file, "dialog.chooseKey": key } = OPEN_DIALOGS;
+  assert.ok(file && key);
+  assert.deepEqual(openOptions(file, folders, words), {
+    properties: ["openFile"],
+    defaultPath: "/work",
+    filters: [
+      { name: "Referencias", extensions: ["bib", "ris", "json", "pdf"] },
+      { name: "Todos los archivos", extensions: ["*"] },
+    ],
+  });
+  assert.deepEqual(openOptions(key, folders, {}), {
+    properties: ["openFile", "showHiddenFiles"],
+    defaultPath: "/me/.ssh",
+  });
 });

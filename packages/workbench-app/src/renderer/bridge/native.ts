@@ -19,7 +19,7 @@ interface Desktop {
     method: "dialog.saveFile",
     params: { name: string; data: string },
   ): Promise<string | null>;
-  /** The language of the person, and the words of the menu that a text has with the right button. */
+  /** The language of the person, and the words of what the system draws: the menu of a text, and the dialogs. */
   request(
     method: "window.writing",
     params: { language: string; words: Record<string, string> },
