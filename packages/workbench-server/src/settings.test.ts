@@ -1020,6 +1020,80 @@ test("providers: a plugin provider already signed in is connected once at startu
   }
 });
 
+test("providers: one whose plugin no longer offers the way it was signed in is said as it is, and the rest is still looked at", async () => {
+  const root = await mkdtemp(join(tmpdir(), "wb-no-login-"));
+  const packages = fakePackages();
+  await packages.addLocal("/fake/bridge");
+  const make = (login: { ambient?: string; apiKey: boolean }) =>
+    createWorkbenchServer({
+      projectDir: join(root, "project"),
+      registry: join(root, "user", "libraries.json"),
+      watch: false,
+      providerNetwork: { online: () => true, test: async () => {}, models: async () => [] },
+      packages: {
+        ...packages,
+        any: () => true,
+        load: async () => ({
+          entries: [
+            {
+              id: "bridge",
+              name: "Pi Claude",
+              signIn: undefined,
+              baseUrl: undefined,
+              ...login,
+              models: [{ id: "claude-x", name: "Claude X", contextWindow: 1000 }],
+            },
+          ],
+          errors: [],
+        }),
+      },
+    });
+  type Listed = { providers: { id: string; status: string; reason?: string }[] };
+  const list = async (server: ReturnType<typeof make>) =>
+    (await server.handle({ id: "s", method: "providers.list", params: {} })) as {
+      result?: Listed;
+      error?: { message: string };
+    };
+  const bridge = async (server: ReturnType<typeof make>) =>
+    (await list(server)).result?.providers.find((one) => one.id === "bridge");
+  const first = make({ ambient: "Claude Code login", apiKey: true });
+  try {
+    for (let i = 0; i < 100 && (await bridge(first))?.status !== "Connected"; i++)
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal((await bridge(first))?.status, "Connected");
+  } finally {
+    await first.close();
+  }
+  // The login of the other program is gone: with no way left to sign in, and with a key as the only way.
+  for (const login of [{ apiKey: false }, { apiKey: true }]) {
+    const next = make(login);
+    try {
+      for (let i = 0; i < 100 && (await bridge(next)) === undefined; i++)
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      const listed = await list(next);
+      assert.equal(listed.error, undefined, "the list of providers answers");
+      const row = await bridge(next);
+      assert.equal(row?.status, "Not connected");
+      assert.match(row?.reason ?? "", /signed in is not offered/);
+      const tested = (await next.handle({
+        id: "t",
+        method: "providers.test",
+        params: { id: "bridge" },
+      })) as { result?: { status: string } };
+      assert.equal(tested.result?.status, "not_available");
+      const ready = (await next.handle({ id: "r", method: "startup.readiness", params: {} })) as {
+        result?: { provider: { connected: unknown[] } };
+        error?: { message: string };
+      };
+      assert.equal(ready.error, undefined, "the computer is looked at");
+      assert.deepEqual(ready.result?.provider.connected, []);
+    } finally {
+      await next.close();
+    }
+  }
+  await rm(root, { recursive: true, force: true });
+});
+
 // ADR-0053: the notebook kernel's limits are stored settings (in seconds) with exact ranges; nothing is clamped.
 const KERNEL_RANGES = [
   ["notebook.idleSeconds", 1800, 60, 21600, "1 min", "6 h"],

@@ -189,6 +189,8 @@ const modelFamily = (id: string) =>
   id.split(/[/:.-]/)[0] ??
   id;
 const SUBSCRIPTION = "This provider has no subscription sign-in.";
+/** Of a provider that was connected in a way its plugin no longer offers: the login of another program is gone, say. */
+const NO_LOGIN = "The way this provider was signed in is not offered any more. Connect it again.";
 const defaults = (id: Id, method: Config["authMethod"]): Saved => ({
   id,
   authMethod: method,
@@ -273,15 +275,21 @@ export function createProvidersService(options: {
         v.models.some((m) => validate(providerModelSchema, m).length)
       )
         throw refusal("rejected", "Invalid provider configuration.");
-      check(v);
+      // Whether the provider still offers the way it was signed in is not asked here: a plugin can stop offering it (the login
+      // of another program is gone), and that is one provider that cannot be used, not a file that cannot be read (`usable`).
+      checkEndpoint(v);
     }
     return data as Partial<Record<Id, Saved>>;
   };
   const key = (id: Id) => `provider:${id}`;
+  /** Whether the provider offers, now, the way this configuration signs in. */
+  const usable = (config: Config): boolean => methodsOf(config.id).includes(config.authMethod);
   const check = (config: Config): void => {
-    const supported = methodsOf(config.id);
-    if (!supported.includes(config.authMethod))
+    if (!usable(config))
       throw new InvalidParams("This authentication method is not supported by this provider.");
+    checkEndpoint(config);
+  };
+  const checkEndpoint = (config: Config): void => {
     if (["local", "compatible"].includes(config.authMethod) && !config.baseUrl)
       throw new InvalidParams("An endpoint base URL is required.");
     if (config.baseUrl && !safeEndpoint(config.baseUrl))
@@ -297,14 +305,16 @@ export function createProvidersService(options: {
     const saved = read()[id] ?? defaults(id, methodsOf(id)[0] ?? "api_key");
     const credential = options.credentials.status(key(id));
     const missing = saved.authMethod === "api_key" && !credential.set;
-    const state = transient.get(id);
+    const gone = saved.connected && !usable(saved);
+    const state = gone ? undefined : transient.get(id);
     const prices = new Map(entry(id)?.models.map((one) => [one.id, one.price]));
     return {
       id,
       name: ENDPOINTS[id]?.name ?? entry(id)?.name ?? id,
       methods: methodsOf(id),
       authMethod: saved.authMethod,
-      status: state?.status ?? (saved.connected && !missing ? "Connected" : "Not connected"),
+      status:
+        state?.status ?? (saved.connected && !missing && !gone ? "Connected" : "Not connected"),
       models: saved.models.map((one) => {
         const price = prices.get(one.id);
         return price === undefined ? one : { ...one, price };
@@ -314,9 +324,11 @@ export function createProvidersService(options: {
       ...(saved.baseUrl ? { baseUrl: saved.baseUrl } : {}),
       ...(state?.reason
         ? { reason: state.reason }
-        : missing && saved.connected
-          ? { reason: "The configured environment variable has no usable key." }
-          : {}),
+        : gone
+          ? { reason: NO_LOGIN }
+          : missing && saved.connected
+            ? { reason: "The configured environment variable has no usable key." }
+            : {}),
     };
   };
   const result = (
@@ -371,6 +383,7 @@ export function createProvidersService(options: {
   const action = async (id: Id, refresh: boolean) => {
     const config = read()[id];
     if (!config?.connected) return result(id, "not_available", "Connect this provider first.");
+    if (!usable(config)) return result(id, "not_available", NO_LOGIN);
     // Only an endpoint with a live model list needs the network; the rest read the library's catalog.
     const live = config.authMethod !== "subscription" && (options.network?.lists?.(config) ?? true);
     if (live && !options.network?.online())

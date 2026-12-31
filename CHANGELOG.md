@@ -14,6 +14,8 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
   line before the protocol. A program that reads strictly may complain of it (#213).
 - The notes of each version say why Windows and macOS warn about a program that is not signed, and what to do.
 - A PNG or a photograph can be a panel of a figure of several panels: on Linux, choosing one closed the project.
+- A provider whose sign-in is no longer offered (the login of another program is gone) is shown as not connected. Before,
+  Welcome and the lists of Settings said that the computer could not be looked at.
 
 ## [0.1.0] - 2026-12-31
 
