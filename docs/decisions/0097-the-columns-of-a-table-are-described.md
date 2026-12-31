@@ -18,6 +18,7 @@
 5. **The agent reads it** (`table_columns`) before it uses a table, **and can write it when the person allows it** (`table_describe`), seeing every sentence first. It writes what a source says: the person, a protocol, the code. What it only reads from the name it leaves for the person.
 6. **The unit goes with a number that is put in the manuscript.** What the person wrote goes before what the name of the column says.
 7. **The package to deposit carries it twice:** for people in its README, and for programs in `<table>-metadata.json`, the place and the form of the W3C's metadata for tabular data. The unit is `schema:unitText`, because that form has no word of its own for it.
+8. **The table that was read from a chart says what the person called its axes** (added 2026-12-30). Its columns are `x` and `y` for every chart ([ADR-0082](0082-the-data-behind-a-chart-are-read-from-its-drawing.md)), so the name of each axis, with its unit, is what is said of them. It is read from the chart file and not copied, so it changes with the axes; what the person writes of a column goes before it.
 
 ## Alternatives
 

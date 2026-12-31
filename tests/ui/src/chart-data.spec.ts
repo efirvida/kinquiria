@@ -107,6 +107,13 @@ test("from a figure of a paper to its table: the axes are read from the page, an
     expect(Math.abs(Number(x) - cycles), `x of point ${i}`).toBeLessThanOrEqual(Number(dx));
     expect(Math.abs(Number(y) - stress), `y of point ${i}`).toBeLessThanOrEqual(Number(dy));
   });
+  // It opens as the table it is, and its columns are what the axes are called.
+  await button(page, "Open the table").click();
+  await expect(page.getByRole("grid")).toBeVisible();
+  const columns = page.locator("#fx-columns");
+  await columns.locator("summary").click();
+  await expect(columns.locator("dl")).toContainText("Cycles to failure");
+  await page.getByRole("tab", { name: /\.chart\.json/ }).click();
   await button(page, "Use in a notebook").click();
   await button(page, "Open in Analysis").click();
   await expect(page.getByRole("tab", { name: /\.ipynb/ })).toBeVisible();

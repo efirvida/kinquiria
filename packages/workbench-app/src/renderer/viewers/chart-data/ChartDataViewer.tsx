@@ -770,7 +770,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
                 ? t`${{ table: tablePath }} was changed by somebody after it was written, so it was left as it is.`
                 : (failure ?? document.failure)
             }
-            onOpen={(path) => host.openAt(path, 1)}
+            onOpen={(path) => host.openAt(path)}
             onNotebook={(path) => host.leaveTo("analysis", path, "notebook")}
             onManuscript={() => void toManuscript()}
           />

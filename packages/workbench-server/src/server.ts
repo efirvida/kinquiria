@@ -2062,7 +2062,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     "pictures.looker": () => pictures.looker(),
     "charts.look": (params) => charts.look(params),
     "charts.create": (params) => charts.create(params),
-    "charts.table": (params) => charts.table(params),
+    "charts.table": async (params) => {
+      const table = await charts.table(params);
+      emit({ event: "columns.changed", data: { path: table.path } });
+      return table;
+    },
     "charts.picture": (params) => charts.picture(params),
     "charts.parts": (params) => charts.parts(params),
     "charts.keep": (params) => charts.keep(params),

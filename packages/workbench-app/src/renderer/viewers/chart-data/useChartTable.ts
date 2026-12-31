@@ -1,4 +1,4 @@
-import type { ChartFile } from "@kinquiria/formats";
+import { type ChartFile, chartTablePath } from "@kinquiria/formats";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
@@ -37,6 +37,23 @@ export function useChartTable(
     },
     [host],
   );
+  // Who comes back to a chart with its table finds what can be done with it, as after the save.
+  const opened = useRef({ table: chart.table, dirty: document.dirty, path: document.path });
+  useEffect(() => {
+    const { table, dirty, path } = opened.current;
+    if (table === undefined || dirty) return;
+    let gone = false;
+    const target = chartTablePath(path);
+    host.request("files.read2", { path: target }).then(
+      ({ revision }) => {
+        if (!gone && revision === table && !latest.current.dirty) setSaved(target);
+      },
+      () => undefined, // it was deleted or renamed: the chart is saved again
+    );
+    return () => {
+      gone = true;
+    };
+  }, [host]);
   const toManuscript = async () => {
     setFailure(undefined);
     try {

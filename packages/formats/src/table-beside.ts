@@ -46,6 +46,15 @@ export function unitOf(column: string): string | undefined {
   return isUnit(unit) ? unit : undefined;
 }
 
+/** What a name with its unit says apart: "Stress (MPa)" is the stress, in MPa. */
+export function unitApart(name: string): { readonly what?: string; readonly unit?: string } {
+  const unit = unitOf(name);
+  const what = (
+    unit === undefined ? name : name.replace(/\s*(?:\([^()]*\)|\[[^[\]]*\])\s*$/, "")
+  ).trim();
+  return { ...(what && { what }), ...(unit !== undefined && { unit }) };
+}
+
 type Role =
   { readonly is: Spread | "n" | "test" } | { readonly is: "low" | "high"; readonly level?: string };
 

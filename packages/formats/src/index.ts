@@ -54,6 +54,7 @@ export {
   type ChartFile,
   type ChartFileSeries,
   type ChartSource,
+  chartColumns,
   chartOrigin,
   chartTable,
   chartTablePath,
@@ -369,6 +370,7 @@ export {
   besideWords,
   type Spread,
   texUnit,
+  unitApart,
   unitOf,
 } from "./table-beside.js";
 export {

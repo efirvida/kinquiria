@@ -15,9 +15,11 @@ import {
   chartPaperCsv,
   type Place,
   readChart,
+  thirdOf,
 } from "./chart-data.js";
 import type { Area, Colour } from "./chart-find.js";
 import { CHART_KINDS, CHART_SCALES, type ChartReading } from "./chart-reading.js";
+import { asRead } from "./chart-side.js";
 import { type ChartTrace, FIT_FORMS, type FitForm } from "./chart-trace.js";
 import {
   inProject,
@@ -29,6 +31,7 @@ import {
   sourceProblem,
   words,
 } from "./printed-source.js";
+import { unitApart } from "./table-beside.js";
 
 export const CHART_SUFFIX = ".chart.json";
 export const isChartFile = (path: string): boolean => path.toLowerCase().endsWith(CHART_SUFFIX);
@@ -266,6 +269,20 @@ export const chartOrigin = ({ source }: Pick<ChartFile, "source">): string =>
   [source.name, source.work, source.doi ? `doi:${source.doi}` : ""]
     .filter((part) => part !== "")
     .join(", ");
+
+/** What the columns of its table are, which have the names of every chart: what the person called its axes. */
+export function chartColumns(
+  chart: ChartFile,
+): { readonly name: string; readonly what?: string; readonly unit?: string }[] {
+  const { x, y, y2 } = asRead(chart);
+  const c = thirdOf(chart);
+  return [
+    { name: "x", ...unitApart(x.label) },
+    // With a second vertical axis the column has values of both.
+    ...(y2 === undefined ? [{ name: "y", ...unitApart(y.label) }] : []),
+    ...(c === undefined ? [] : [{ name: "z", ...unitApart(c.label) }]),
+  ].filter((one) => one.what !== undefined || one.unit !== undefined);
+}
 
 /** The table of a chart file, as data and as a paper prints it, or the axis that cannot be read. */
 export function chartTable(

@@ -41,6 +41,62 @@ test("what the columns of a table are is kept beside it, follows the file and is
     assert.equal(readFileSync(file, "utf8"), "{");
   }));
 
+test("the table of a chart says what its columns are from the axes, until the person says it in other words", () =>
+  withHarness(async ({ call, fixture }) => {
+    const { projectDir } = fixture;
+    mkdirSync(join(projectDir, "data/charts"), { recursive: true });
+    const axis = (label: string, at: readonly (readonly [number, number])[]) => ({
+      label,
+      scale: "linear",
+      known: [
+        { at: at[0], value: "0" },
+        { at: at[1], value: "10" },
+      ],
+    });
+    const write = (label: string) => {
+      const file = join(projectDir, "data/charts/a.chart.json");
+      const chart = {
+        version: 1,
+        kind: "points",
+        source: { name: "Figure 5", work: "Wang and Li 2022" },
+        picture: { path: "data/charts/a.png", width: 900, height: 600 },
+        x: axis("Life", [
+          [100, 500],
+          [800, 500],
+        ]),
+        y: axis(label, [
+          [100, 500],
+          [100, 50],
+        ]),
+        series: [{ name: "T1", axis: "y", points: [{ at: [450, 275], made: "hand" }] }],
+      };
+      writeFileSync(file, `${JSON.stringify(chart, null, 2)}\n`);
+    };
+    const path = "data/charts/a.csv";
+    const said = async () => (await call("columns.read", { path })).columns;
+    write("Stress (MPa)");
+    assert.deepEqual(await said(), []);
+    await call("charts.table", { path: "data/charts/a.chart.json" });
+    assert.deepEqual(await said(), [
+      { name: "x", what: "Life" },
+      { name: "y", what: "Stress", unit: "MPa" },
+    ]);
+    // What the window of the columns gives back unchanged is still of the axes, and follows them.
+    await call("columns.save", {
+      path,
+      columns: [
+        { name: "x", what: "Cycles to failure", unit: "" },
+        { name: "y", what: "Stress", unit: "MPa" },
+      ],
+    });
+    write("Peak stress (MPa)");
+    await call("charts.table", { path: "data/charts/a.chart.json" });
+    assert.deepEqual(await said(), [
+      { name: "x", what: "Cycles to failure" },
+      { name: "y", what: "Peak stress", unit: "MPa" },
+    ]);
+  }));
+
 test("the agent reads what was said and writes only what the person allows", async () => {
   let table: ColumnSaid[] = [{ name: "stress (MPa)" }, { name: "r", what: "Load ratio" }];
   const [read, write] = columnTools({
