@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { openApp, test } from "./library-app.ts";
-import { PANEL, panelModels, seedReview, seedReviewers } from "./review-parity.ts";
+import { PANEL, PROPOSAL_MS, panelModels, seedReview, seedReviewers } from "./review-parity.ts";
 
 const main = (page: Page) => page.getByRole("main", { name: "Reviewer panel" });
 const people = (page: Page) => main(page).getByRole("list", { name: "Reviewers" }).getByRole("listitem");
@@ -112,6 +112,29 @@ test.describe("a claim is reviewed by a panel", () => {
     await page.getByRole("button", { name: /^For you/ }).click();
     await page.getByRole("link", { name: /The review of C-004 waits for your answers/ }).or(page.getByRole("button", { name: /The review of C-004 waits for your answers/ })).first().click();
     await expect(main(page)).toContainText("2 of 4 without an answer.");
+  });
+});
+
+test.describe("while a panel is being suggested", () => {
+  test.use({ agent: { each: [{ version: 1, steps: [] }], openModels: panelModels(["proposal"]) } });
+  test("another level can be chosen, and it stays when the suggestion comes", async ({ page, app }) => {
+    await seedReviewers(app);
+    await openApp(page, app, "#/ledger");
+    await page.getByRole("table", { name: "Claims", exact: true }).getByRole("row").filter({ hasText: "C-004" }).click();
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Have it reviewed…" }).click();
+    await expect(main(page).getByRole("status")).toHaveText("Choosing who reads it…");
+    const second = main(page).getByRole("radio", { name: /^Second look/ });
+    // At once: not when the suggestion has come.
+    await expect(second).toBeEnabled({ timeout: PROPOSAL_MS / 4 });
+    await second.click();
+    await expect(second).toBeChecked();
+    await expect(main(page).getByRole("radio", { name: /^Panel/ })).not.toBeChecked();
+    // The suggestion comes later: it is not put in the place of what the person chose.
+    await page.waitForTimeout(PROPOSAL_MS + 1500);
+    await expect(second).toBeChecked();
+    await expect(people(page)).toHaveCount(0);
+    await expect(main(page).getByRole("button", { name: "Start the review" })).toBeEnabled();
   });
 });
 

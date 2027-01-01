@@ -24,13 +24,19 @@ const MINOR = ["Name the spectrum in the title or the abstract", "Give the load 
 /** Words of C-004 as it is in the test ledger. */
 const POINTS = "exceeds the baseline by at least 30 %";
 
+/** How long a slow proposal of a panel takes. */
+export const PROPOSAL_MS = 4000;
 /** Models that answer what reviewer-panel.html draws. `slow`: who of the panel never ends reading. */
 export function panelModels(slow: readonly string[] = []): PanelModels {
   let judges = 0;
   const { agent } = standInModels(POINTS, ({ part, user, signal }) => {
     const speaks = PANEL.findIndex(([name]) => user.includes(`"speciality": "${name}"`));
     const name = PANEL[speaks]?.[0] ?? "";
-    if (part === "proposal") return { specialities: PANEL.map(([speciality, knows]) => ({ name: speciality, knows, asks: ["What does the lot change?"], reads: [] })) };
+    if (part === "proposal") {
+      const proposal = { specialities: PANEL.map(([speciality, knows]) => ({ name: speciality, knows, asks: ["What does the lot change?"], reads: [] })) };
+      // "proposal" among the slow ones: the panel takes seconds to be suggested, as a model takes.
+      return slow.includes("proposal") ? new Promise((done) => setTimeout(() => done(proposal), PROPOSAL_MS)) : proposal;
+    }
     if (part === "report") {
       if (slow.includes(name)) return new Promise((_, stop) => signal.addEventListener("abort", () => stop(new Error("stopped"))));
       const major = MAJOR[name];

@@ -146,20 +146,25 @@ export function Draft({ review, act }: { review: Review; act: Act }) {
   const { name, model } = usePeople(review);
   const cost = useCost(review);
   const { id, level, reviewers, before } = review;
-  const [busy, setBusy] = useState(false);
+  const [working, setWorking] = useState(false);
+  /** The model is asked for a panel, which takes seconds: the level can be another one meanwhile. */
+  const [proposing, setProposing] = useState(false);
+  const busy = working || proposing;
   const [asked, setAsked] = useState<Reviewer | "new">();
   const doing = async (work: () => Promise<unknown>) => {
-    setBusy(true);
+    setWorking(true);
     const done = await act(work);
-    setBusy(false);
+    setWorking(false);
     return done;
   };
   // A panel is suggested for the subject when there is nobody in it: one question to the agent's model.
   const suggest = async () => {
     if (choosing.has(id)) return;
     choosing.add(id);
-    await doing(() => bridge.request("reviews.propose", { id }));
+    setProposing(true);
+    await act(() => bridge.request("reviews.propose", { id }));
     choosing.delete(id);
+    setProposing(false);
   };
   const agent = useAgentModel();
   const hasModel = useHasModel();
@@ -203,7 +208,7 @@ export function Draft({ review, act }: { review: Review; act: Act }) {
                 name="rp-level"
                 value={value}
                 checked={level === value}
-                disabled={busy}
+                disabled={working}
                 onChange={() =>
                   void doing(() => bridge.request("reviews.edit", { id, level: value }))
                 }

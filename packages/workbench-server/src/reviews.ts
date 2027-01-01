@@ -849,6 +849,8 @@ export function createReviewsService(options: ReviewServiceOptions) {
         );
         return view(
           update(id, (now) => {
+            // The person chose another level while the model was asked: what they chose stays.
+            if (now.level !== review.level) return now;
             const people = now.reviewers.filter((one) => one.by.kind === "person");
             const room = REVIEWERS_OF.panel.max - people.length;
             return editReview(now, {

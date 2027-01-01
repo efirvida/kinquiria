@@ -7,6 +7,8 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
 
 ## [Unreleased]
 
+- In **Have it reviewed**, another level can be chosen while a panel is being suggested: the levels are no longer greyed for
+  those seconds, and the suggestion that comes later does not put **Panel** back.
 - **Open the notebook** from a kept figure, a kept table or a number of one opens the notebook at the cell that made it,
   not at the first one.
 - In Spanish, Details says **Abrir el cuaderno**, with the word the rest of the application uses, not "notebook".

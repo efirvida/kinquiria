@@ -507,6 +507,20 @@ test("two reviewers who read the same work are given one item, which the third i
     );
   }));
 
+test("a level chosen while the panel is being proposed stays: the proposal is not put in its place", () =>
+  bench(async ({ call, asked }) => {
+    const draft = await call("reviews.create", { subject: CLAIM, level: "panel" });
+    const proposing = call("reviews.propose", { id: draft.id });
+    const chosen = await call("reviews.edit", { id: draft.id, level: "second_look" });
+    assert.equal(chosen.level, "second_look");
+    const proposed = await proposing;
+    assert.equal(asked.length, 1, "the model was asked");
+    assert.equal(proposed.level, "second_look");
+    assert.deepEqual(proposed.reviewers, chosen.reviewers);
+    assert.deepEqual(proposed.judges, []);
+    assert.equal((await call("reviews.get", { id: draft.id })).level, "second_look");
+  }));
+
 test("a proposal that is no panel is refused, and the draft is as it was", () =>
   bench(
     async ({ call, raw }) => {
