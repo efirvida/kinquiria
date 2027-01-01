@@ -357,7 +357,7 @@ export function notebookTools(
       name: "notebook_insert",
       label: "Add one notebook cell",
       description:
-        "Add one new cell (code by default), after the cell you name or at the end, bound to the revision you read. The cell is marked as written by the agent and is not run: call execute_cell with the id or index this answers to run it. One cell per call.",
+        "Add one new cell (code by default), after the cell you name or at the end, bound to the revision you read, with its complete source: never add an empty cell or a placeholder to edit afterwards, because the person is asked to allow each call. The cell is marked as written by the agent and is not run: call execute_cell with the id or index this answers to run it. One cell per call.",
       parameters: {
         type: "object",
         properties: {
@@ -397,6 +397,9 @@ export function notebookTools(
         const type = params.type ?? "code";
         if (type !== "code" && type !== "markdown")
           return toolResult({ status: "invalid", problem: "type must be code or markdown" });
+        // The person is asked to allow each call: a cell to fill in afterwards would ask them twice for one cell.
+        if (type === "code" && !hasCode(params.source))
+          return toolResult({ status: "invalid", problem: NO_CODE });
         const named = addressOf({ cellId: params.afterCellId, cellIndex: params.afterCellIndex });
         const hasAfter = params.afterCellId !== undefined || params.afterCellIndex !== undefined;
         if (hasAfter && "problem" in named)
@@ -638,6 +641,13 @@ export function notebookExtension(
 }
 
 /** Reading changes nothing; editing and running do. */
+/** What a code cell with nothing to run is answered: blank lines and comments are no code, in the languages notebooks are written in. */
+const NO_CODE =
+  "the source has no code: call notebook_insert once, with the complete source of the cell. Nothing was added and nobody was asked";
+const hasCode = (source: string): boolean =>
+  // "#eval" of Lean and "#include" of C++ are code: a comment is a "#" alone or with a space after it.
+  source.split("\n").some((line) => !/^\s*(?:#(?:\s|$)|\/\/|$)/.test(line));
+
 const READ_ONLY = new Set(["use_notebook", "notebook_read"]);
 
 const manifest = (

@@ -403,6 +403,31 @@ describe("adding a cell", () => {
     assert.equal(calls.inserted.length, 0);
   });
 
+  it("does not ask the person for a code cell that has no code yet: the model writes it whole, once", async () => {
+    const { port, calls } = fake();
+    const asked: string[] = [];
+    const ui = {
+      hasUI: true,
+      confirm: async (title: string) => {
+        asked.push(title);
+        return true;
+      },
+    };
+    const tool = byName(port, "notebook_insert");
+    for (const source of ["// placeholder", "# placeholder\n", "", "  \n# to do\n// later"]) {
+      const answer = detailsOf(await tool.execute(insert({ source }), { ui }));
+      assert.equal(answer.status, "invalid", JSON.stringify(source));
+      assert.match(String(answer.problem), /complete source/);
+    }
+    assert.deepEqual(asked, []);
+    assert.equal(calls.inserted.length, 0);
+    // Words are what a Markdown cell is made of, and a comment above code is code with its comment.
+    await tool.execute(insert({ source: "# Methods", type: "markdown" }), { ui });
+    await tool.execute(insert({ source: "# the fit\nfit(x)" }), { ui });
+    await tool.execute(insert({ source: "#eval 1 + 1" }), { ui });
+    assert.equal(calls.inserted.length, 3);
+  });
+
   it("answers unavailable when the session has no notebook port", async () => {
     const answer = await byName(undefined, "notebook_insert").execute(insert());
     assert.equal(detailsOf(answer).status, "unavailable");
