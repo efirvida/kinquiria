@@ -114,6 +114,8 @@ something that was not true is as useful as a patch.
 
 Security problems are reported privately; see [SECURITY.md](SECURITY.md).
 
+The people who have helped are named in [CONTRIBUTORS.md](CONTRIBUTORS.md).
+
 ## Licence and citation
 
 Kinquiria is released under the [MIT licence](LICENSE).

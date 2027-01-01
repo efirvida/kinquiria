@@ -16,6 +16,26 @@ You can still help a great deal:
 [Open an issue](https://github.com/efirvida/kinquiria/issues/new/choose). Issues are public: do not include
 unpublished data or the text of a paper under review.
 
+## Ways to help that are not code
+
+| What | Where |
+| --- | --- |
+| Report something that failed or was not true | The form ["Something does not work"](https://github.com/efirvida/kinquiria/issues/new?template=2-problem.yml) |
+| Try a package on Windows or macOS | A [release](https://github.com/efirvida/kinquiria/releases/latest), then the form ["Trying a package on Windows or macOS"](https://github.com/efirvida/kinquiria/issues/new?template=8-package-trial.yml) |
+| Correct a translation, or ask for a language | [Translations](docs/guides/translations.md#if-you-are-not-a-programmer) |
+| Correct or write a page of the manual, a tutorial or a guide | The site's repository, [kinquiria-web](https://github.com/efirvida/kinquiria-web/blob/main/CONTRIBUTING.md) |
+| Tell how you use it in an investigation | The form ["How I use it (a use case)"](https://github.com/efirvida/kinquiria/issues/new?template=7-use-case.yml) |
+| Propose a method of research it should support | The form ["An idea, or how you work"](https://github.com/efirvida/kinquiria/issues/new?template=1-idea.yml) |
+| Ask a question | [Discussions](https://github.com/efirvida/kinquiria/discussions) |
+
+The website says the same for people who do not use GitHub every day:
+[kinquiria.vercel.app/contribute](https://kinquiria.vercel.app/contribute).
+
+## Languages
+
+Issues, pull requests and discussions may be written in English, Spanish or Portuguese. Code, commit
+messages and the documents of the repository stay in English, so that everyone can read them.
+
 ## Prerequisites
 
 | Tool | Version | Needed for |
@@ -29,7 +49,9 @@ unpublished data or the text of a paper under review.
 | LaTeX (`latexmk`, Tectonic or an engine) | optional | building a real PDF from the application |
 | Poppler, bubblewrap | optional | the tests of the Poppler reader and of the command sandbox |
 
-Development happens on Linux. Other systems are not tested.
+Development happens on Linux, and the tests run there. Packages for Windows and macOS are built by GitHub
+and are tried much less: trying one and saying what happened is itself a wanted contribution (see
+[Ways to help that are not code](#ways-to-help-that-are-not-code)).
 
 ## Set-up
 
@@ -166,6 +188,18 @@ Use `!` and a `BREAKING CHANGE:` footer for a breaking change.
 - `i18n:check` passes if you touched any text.
 - The documentation that describes the changed behaviour is updated in the same pull request. The README
   says only what is built.
+
+## Licence of what you contribute
+
+Kinquiria is under the [MIT licence](LICENSE). What you contribute to this repository is under that same
+licence, as [GitHub's terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#6-contributions-under-repository-license)
+say for contributions to a repository. There is nothing to sign.
+
+## Who decides, and who is named
+
+One maintainer decides; design decisions are written as public records.
+[docs/GOVERNANCE.md](docs/GOVERNANCE.md) says how. [CONTRIBUTORS.md](CONTRIBUTORS.md) says who is named and
+how.
 
 ## Code of conduct
 

@@ -36,6 +36,10 @@ is already in the code.
 [`decisions/`](decisions/README.md) holds the decision records (ADRs): why each important choice was made,
 what was rejected, and whether it is built.
 
+## Governance
+
+[GOVERNANCE.md](GOVERNANCE.md) says who decides and how a decision is proposed.
+
 ## Design
 
 [`design/mockups/`](design/mockups/) holds the static HTML mockups. They are the specification of the
