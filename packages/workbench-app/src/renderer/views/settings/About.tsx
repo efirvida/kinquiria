@@ -80,15 +80,20 @@ function useTools(): readonly Tool[] {
       name: t`Search model`,
       what: t`Search by meaning`,
       offer: t`Search by meaning`,
-      licence: "MIT",
+      // Each model has its own (`licenceOf`): none is said until it is known which one is here or offered.
+      licence: "",
       source: "huggingface.co",
     },
   ];
 }
 
-/** Of the search model that is here, or of the one that is offered first. */
-const modelBytes = ({ model }: Readiness): number | undefined =>
-  (model.choices.find(({ id }) => model.installed && id === model.name) ?? model.choices[0])?.bytes;
+/** The search model that is here, or the one that is offered first. */
+const modelOf = ({ model }: Readiness) =>
+  model.choices.find(({ id }) => model.installed && id === model.name) ?? model.choices[0];
+const modelBytes = (on: Readiness): number | undefined => modelOf(on)?.bytes;
+/** The licence of a tool; of the search model, the one of the model itself: they are not all under the same one. */
+const licenceOf = ({ id, licence }: Tool, on: Readiness | undefined): string =>
+  (id === "meaning" && on !== undefined ? modelOf(on)?.licence : undefined) ?? licence;
 const bytesOf = (id: SetupId, on: Readiness): number | undefined =>
   id === "meaning" ? modelBytes(on) : releaseOf(id, on)?.bytes;
 
@@ -205,13 +210,16 @@ export function About() {
                 </tr>
               </thead>
               <tbody>
-                {tools.map(({ id, name, licence, source }) => (
-                  <tr key={id}>
-                    <td>{name}</td>
-                    <td>{licence}</td>
-                    <td>{source}</td>
-                  </tr>
-                ))}
+                {tools.map((tool) => {
+                  const { id, name, source } = tool;
+                  return (
+                    <tr key={id}>
+                      <td>{name}</td>
+                      <td>{licenceOf(tool, on)}</td>
+                      <td>{source}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

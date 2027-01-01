@@ -333,6 +333,13 @@ test("About lists the tools with their licences, and its link leads to the envir
   await expect(page.getByRole("table", { name: "Licences of the tools" }).getByRole("row", { name: /^LTeX\+/ })).toContainText("MPL-2.0");
 });
 
+test("About says the licence of the search model itself, which is not the one of the other tools", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/about");
+  await unfold(page, "adv", "licences");
+  // None is on this computer: the one that is offered first is EmbeddingGemma, under the terms of Gemma.
+  await expect(page.getByRole("table", { name: "Licences of the tools" }).getByRole("row", { name: /^Search model/ })).toContainText("Gemma Terms of Use");
+});
+
 test("Notifications: a step of the list, the table of channels and quiet hours are the same settings", async ({ page, app }) => {
   await openApp(page, app, "#/settings/notifications");
   const failed = page.getByRole("combobox", { name: "Something failed" });

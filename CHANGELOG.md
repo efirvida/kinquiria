@@ -7,6 +7,7 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
 
 ## [Unreleased]
 
+- Settings › About says the licence of the search model itself: EmbeddingGemma is under the Gemma Terms of Use, not MIT.
 - In the results of a search, two sources that did not answer are named ("OpenAlex and Semantic Scholar did not"), as one
   already was. Of three or more the count is said, and the table under it names each.
 - An output that was kept keeps its **Kept** sign when a cell is added or moved above its cell. Before, the sign was lost and
