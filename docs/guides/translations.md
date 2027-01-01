@@ -10,6 +10,28 @@ packages/workbench-app/src/renderer/i18n/locales/
   pseudo.po   a made-up language used to find text that is cut or was never marked
 ```
 
+## If you are not a programmer
+
+You can help with translations without writing code.
+
+**Spanish exists, and you can correct it today.**
+
+- With a pull request: open
+  [`es.po`](../../packages/workbench-app/src/renderer/i18n/locales/es.po) on GitHub, press the pencil, find
+  the English sentence (`msgid`) and change the line under it (`msgstr`). Keep every `{name}` exactly as it
+  is in English. GitHub makes the pull request for you.
+- Without one: [open an issue](https://github.com/efirvida/kinquiria/issues/new/choose) and write, for each
+  correction, the sentence as the application shows it, where you saw it, and how it should read.
+
+**A new language needs a programmer first.** The catalogue of a language that is not built does not exist
+yet, so there is nothing to translate until someone adds the language in the six places listed under
+[Adding a language](#adding-a-language). If you want to translate Kinquiria to your language, open an issue
+that says which language and that you will translate it, and ask for those six places to be prepared. Once
+they are, your work is one file, `<language>.po`, filled in the same way as `es.po`.
+
+The manual and the tutorials of the website are translated in another repository:
+[kinquiria-web](https://github.com/efirvida/kinquiria-web/blob/main/CONTRIBUTING.md).
+
 ## Correcting a translation
 
 Edit the `msgstr` of the sentence in `es.po` and check:
