@@ -36,7 +36,7 @@ export function commandOf(uses: readonly { readonly command?: string | undefined
  * a note or a raised number goes against the word.
  */
 export const tiedCitation = (before: string, insertion: string): string =>
-  /^\\(?:cite|parencite|autocite)/.test(insertion) && /[\p{L}\p{N})}\]”"'’$]$/u.test(before)
+  /^\\(?:cite|parencite|autocite|kqcite)/.test(insertion) && /[\p{L}\p{N})}\]”"'’$]$/u.test(before)
     ? `~${insertion}`
     : insertion;
 

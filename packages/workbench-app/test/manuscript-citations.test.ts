@@ -46,6 +46,11 @@ describe("a citation written into the text", () => {
     for (const before of ["", "life ", "life~", "life\n", "(", "{"])
       assert.equal(tiedCitation(before, "\\cite{a}"), "\\cite{a}");
   });
+  it("is tied the same when it is the citation of a passage", () => {
+    assert.equal(tiedCitation("life", "\\kqcite{p-1}"), "~\\kqcite{p-1}");
+    assert.equal(tiedCitation("life ", "\\kqcite{p-1}"), "\\kqcite{p-1}");
+    assert.equal(tiedCitation("said", "``so''~\\kqcite{p-1}"), "``so''~\\kqcite{p-1}");
+  });
   it("is the only thing that is tied", () => {
     assert.equal(tiedCitation("Figure", "\\ref{fig:a}"), "\\ref{fig:a}");
   });

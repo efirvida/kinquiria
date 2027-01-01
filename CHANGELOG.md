@@ -7,6 +7,7 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
 
 ## [Unreleased]
 
+- In a manuscript, a passage inserted right after a word is tied to it (`life~\kqcite{…}`), as a citation already was.
 - For people who want to take part: how to help without writing code, the licence of what is contributed, who decides
   and who is named, and forms to tell a use case or to say how a package behaved on Windows or macOS.
 
