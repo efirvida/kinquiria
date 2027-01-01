@@ -1,0 +1,55 @@
+name: Trying a package on Windows or macOS
+description: You installed a release on Windows or macOS. Tell what happened, also when all went well.
+title: ""
+labels: ["type:package-trial", "area:ci"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Development is done on Linux, so these packages are tried very little: a report that says
+        "it all worked" is as useful as one that says what failed. Others can read this: do not
+        include unpublished data or text.
+  - type: input
+    id: system
+    attributes:
+      label: Your system and version
+      placeholder: "Windows 11 24H2, x64 · macOS 15.2, Apple M2 · macOS 14, Intel"
+    validations:
+      required: true
+  - type: input
+    id: file
+    attributes:
+      label: Which file did you download?
+      description: The name of the file of the release, and the version.
+      placeholder: "Kinquiria-0.1.1-arm64.dmg"
+    validations:
+      required: true
+  - type: textarea
+    id: install
+    attributes:
+      label: What happened when you installed it?
+      description: Any warning of the system (the packages are not signed), what you had to do, and the exact text of any message.
+    validations:
+      required: true
+  - type: textarea
+    id: start
+    attributes:
+      label: What happened at the first start?
+      description: Did the window open? What did Welcome say about your computer? A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: works
+    attributes:
+      label: What works, and what does not?
+      description: What you tried (open a project, import references, read a PDF, run a notebook, build a manuscript) and how each went.
+    validations:
+      required: true
+  - type: dropdown
+    id: named
+    attributes:
+      label: May we name you among the contributors?
+      description: CONTRIBUTORS.md names people who help, only with their consent.
+      options:
+        - "No"
+        - "Yes, with my GitHub name"

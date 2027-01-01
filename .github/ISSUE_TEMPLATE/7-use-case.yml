@@ -1,0 +1,44 @@
+name: How I use it (a use case)
+description: Tell how you used Kinquiria in a real piece of research, and what it did well or badly.
+title: ""
+labels: ["type:use-case"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Thank you. Others can read this: do not include unpublished data or text. You may write in
+        English, Spanish or Portuguese.
+  - type: textarea
+    id: work
+    attributes:
+      label: What was the work?
+      description: The kind of investigation, as you would tell it to a colleague. A review, a thesis chapter, a paper with data…
+    validations:
+      required: true
+  - type: textarea
+    id: parts
+    attributes:
+      label: Which parts did you use, and in what order?
+      description: Library, Discover, Notes, Analysis, Claims, Files and the manuscript, the agent or none of it.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What went well, and where did you leave it for another program?
+      description: The step where you went back to another program says the most.
+    validations:
+      required: true
+  - type: input
+    id: field
+    attributes:
+      label: Your field
+      placeholder: Structural engineering, ecology, history…
+  - type: dropdown
+    id: named
+    attributes:
+      label: May we name you among the contributors?
+      description: CONTRIBUTORS.md names people who help, only with their consent.
+      options:
+        - "No"
+        - "Yes, with my GitHub name"

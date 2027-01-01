@@ -6,3 +6,6 @@ contact_links:
   - name: How to take part
     url: https://github.com/efirvida/kinquiria/blob/main/CONTRIBUTING.md
     about: You do not need to write code.
+  - name: Ask a question or tell how you use it
+    url: https://github.com/efirvida/kinquiria/discussions
+    about: Questions and conversation go to Discussions, in English, Spanish or Portuguese.
