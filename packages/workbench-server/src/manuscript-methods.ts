@@ -667,13 +667,6 @@ export const MANUSCRIPT_METHODS = {
     params: object({ path: nonEmpty() }),
     result: object({ uses: array(nonEmpty()), inputs: bool(), own: bool() }),
   },
-  // Whether a build of the manuscript `path` belongs to would now print something else with the same text, because what the
-  // project keeps changed since the last one: a claim with a new version, a source of the library, a result kept again. Nothing
-  // is written. `state` names what would be written, so that the same answer is not acted on twice.
-  "manuscript.outdated": {
-    params: object({ path: nonEmpty() }),
-    result: object({ changed: bool() }, { state: nonEmpty() }),
-  },
   // What would stop a build, before any (ADR-0114), for the manuscript `path` belongs to: `files` are the packages and classes
   // it loads that the LaTeX of this computer does not have, with where they are named, and `command` installs them, for the
   // person to run; `notLoaded` are the commands and environments it uses whose package it does not load. Nothing is said when

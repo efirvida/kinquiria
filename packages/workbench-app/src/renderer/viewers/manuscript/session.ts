@@ -41,8 +41,6 @@ export class BuildSession {
   private running = false;
   /** The pause ended, or the person asked, while a build was running. */
   private due = false;
-  /** The state of the records that a build was last asked for. */
-  private recordsBuilt: string | undefined;
 
   private readonly root: string;
   private readonly server: OpenDocuments;
@@ -116,17 +114,6 @@ export class BuildSession {
       this.timer = undefined;
       this.build();
     }, this.now.quietSeconds * 1000);
-  }
-
-  /**
-   * What the project keeps is another thing than what the last build printed: a claim with a new version, a source of the
-   * library, a result kept again (`manuscript.outdated`). It counts as a change of the text, once for each `state` of the
-   * records: a file that cannot be written would otherwise be built again and again.
-   */
-  records(state: string): void {
-    if (state === this.recordsBuilt) return;
-    this.recordsBuilt = state;
-    this.edited();
   }
 
   private clear(): void {

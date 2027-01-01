@@ -13,7 +13,6 @@ import { copyFile, lstat, mkdir, readFile, rename, rm, stat } from "node:fs/prom
 import { basename, dirname, extname, isAbsolute, join, normalize, relative } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { isReferenceId, layoutRelative, type ProposalRepeat } from "@kinquiria/core";
-import { contentHash } from "@kinquiria/core/content-hash";
 import { personActorId } from "@kinquiria/core/person";
 import { slashed } from "@kinquiria/core/slashes";
 import {
@@ -739,7 +738,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   }
 
   /** Writes the generated files a manuscript needs beside it. A person's own refs.bib is never touched. */
-  async function prepare(target: string, outDir: string, route: Route | undefined, dry = false) {
+  async function prepare(target: string, outDir: string, route: Route | undefined) {
     const known = readReferences(options.projectDir, options.libraries?.());
     const { citable } = options;
     const bibliography: BibliographyOutcome | undefined =
@@ -749,7 +748,6 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             projectDir: options.projectDir,
             manuscript: target,
             citable,
-            dry,
             // The sources of the `\kqcite` passages are cited too, though the person never types their keys (M4f).
             extraKeys: await passageNames({
               projectDir: options.projectDir,
@@ -763,7 +761,6 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       projectDir: options.projectDir,
       manuscript: target,
       recordDir: outDir,
-      dry,
       references: known,
       // What the engine of the route cannot print (latex-printable.ts); absent for an engine that takes Unicode text.
       ...(route === undefined ? {} : unprintableOf(route, toolchain, options.env ?? process.env)),
@@ -1231,31 +1228,6 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     });
   }
 
-  /**
-   * Whether a build of now would write other generated files than those beside the manuscript: a claim has a new version,
-   * a source of the library was corrected, a result was kept again. The text is not looked at: the editor knows of it.
-   */
-  async function outdated(
-    params: Methods["manuscript.outdated"]["params"],
-  ): Promise<Methods["manuscript.outdated"]["result"]> {
-    return domainAsync(async () => {
-      const { root: main } = await structure(params);
-      const { target, rel, root } = confine(main);
-      // A build that is running is of now.
-      if (building.has(rel)) return { changed: false };
-      const { found } = await routeFor(await readTex(target), {});
-      const { bibliography, prepared } = await prepare(target, join(root, outOf(rel)), found, true);
-      if (bibliography?.content === undefined && prepared.changes !== true)
-        return { changed: false };
-      return {
-        changed: true,
-        state: contentHash(
-          JSON.stringify([bibliography?.content ?? "", ...(prepared.files ?? [])]),
-        ),
-      };
-    });
-  }
-
   async function lacks(
     params: Methods["manuscript.lacks"]["params"],
   ): Promise<Methods["manuscript.lacks"]["result"]> {
@@ -1295,7 +1267,6 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     read,
     save,
     lacks,
-    outdated,
     proposals,
     decide: (params: Methods["manuscript.decide"]["params"]) => suggestions.decide(params, isTex),
     undoDecision: (params: Methods["manuscript.undoDecision"]["params"]) =>

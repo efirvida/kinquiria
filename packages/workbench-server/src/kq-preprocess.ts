@@ -52,10 +52,6 @@ export interface PreprocessOutcome {
   readonly notes: string[];
   /** What stands for each macro that was resolved, by `useKey`, in a text that does not define them. */
   readonly plain: ReadonlyMap<string, (optional: string | undefined) => string>;
-  /** With `dry`: a generated file would be another one. */
-  readonly changes?: boolean;
-  /** With `dry`: what the generated files would be, their places and the hashes of what is in them. */
-  readonly files?: readonly { readonly path: string; readonly hash: string }[];
 }
 
 export const useKey = (use: Pick<MacroUse, "macro" | "argument">): string =>
@@ -282,8 +278,6 @@ export interface PreprocessOptions {
    * engine that takes Unicode text (`xelatex`, `lualatex`, Tectonic): the text is then written as it is.
    */
   readonly unprintable?: (chars: readonly string[]) => Promise<ReadonlySet<string>>;
-  /** Nothing is written, removed or recorded: only what a build would write is said (`changes`, `files`). */
-  readonly dry?: boolean;
 }
 
 export async function preprocessReferences(options: PreprocessOptions): Promise<PreprocessOutcome> {
@@ -312,17 +306,6 @@ export async function preprocessReferences(options: PreprocessOptions): Promise<
   }
   const needed = found.macros.length > 0 || inputsDefinitions;
   const written: { path: string; hash: string }[] = [];
-  let changes = false;
-  /** Writes a generated file, or with `dry` only looks whether it would be another one. */
-  const put = async (file: string, content: Buffer | string): Promise<void> => {
-    if (options.dry !== true) {
-      if (await writeIfChanged(file, content)) changes = true;
-      return;
-    }
-    const bytes = typeof content === "string" ? Buffer.from(content) : content;
-    const held = await readFile(file).catch(() => undefined);
-    if (held?.equals(bytes) !== true) changes = true;
-  };
 
   if (needed) {
     const resolvers = options.resolvers ?? {};
@@ -394,7 +377,7 @@ export async function preprocessReferences(options: PreprocessOptions): Promise<
         const mine: { path: string; hash: string }[] = [];
         try {
           for (const file of entry.resolution.files ?? []) {
-            await put(join(folder, file.path), file.bytes);
+            await writeIfChanged(join(folder, file.path), file.bytes);
             mine.push({ path: file.path, hash: contentHash(file.bytes) });
           }
           written.push(...mine);
@@ -412,7 +395,7 @@ export async function preprocessReferences(options: PreprocessOptions): Promise<
         }
       }
       try {
-        if (options.dry !== true) await mkdir(generated, { recursive: true });
+        await mkdir(generated, { recursive: true });
         const definitions = join(folder, DEFINITIONS_FILE);
         const existing = await readFile(definitions, "utf8").then(
           (text) => text,
@@ -427,7 +410,7 @@ export async function preprocessReferences(options: PreprocessOptions): Promise<
           );
         else {
           const text = fitLines(definitionsText([...entries.values()]), fit);
-          await put(definitions, text);
+          await writeIfChanged(definitions, text);
           written.push({ path: DEFINITIONS_FILE, hash: contentHash(text) });
         }
       } catch (error) {
@@ -440,11 +423,6 @@ export async function preprocessReferences(options: PreprocessOptions): Promise<
     notes.push(
       `The manuscript uses ${[...new Set(found.macros.map((m) => `\\${m.macro}`))].join(", ")} but does not input the definitions file: add \\input{${GENERATED_FOLDER}/references} to its preamble. Until then LaTeX stops with "Undefined control sequence".`,
     );
-
-  const plain = new Map<string, (optional: string | undefined) => string>();
-  for (const [key, { resolution }] of entries)
-    if (resolution?.ok) plain.set(key, resolution.plain ?? (() => resolution.body));
-  if (options.dry === true) return { unresolved, notes, plain, changes, files: written };
 
   // Removal: only what the previous build wrote, unchanged, and nothing uses now.
   const keep = new Set(written.map((file) => file.path));
@@ -474,5 +452,8 @@ export async function preprocessReferences(options: PreprocessOptions): Promise<
   } catch {
     /* the record is the application's: a failure only means the next build removes nothing */
   }
+  const plain = new Map<string, (optional: string | undefined) => string>();
+  for (const [key, { resolution }] of entries)
+    if (resolution?.ok) plain.set(key, resolution.plain ?? (() => resolution.body));
   return { unresolved, notes, plain };
 }

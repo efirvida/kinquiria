@@ -281,41 +281,6 @@ describe("the builds of a manuscript", () => {
     assert.equal(s.builds(), 1);
   });
 
-  it("start again when what the project keeps is another thing, once for each state of it", async () => {
-    const s = session();
-    s.made.build();
-    await s.settle();
-    await s.end();
-    assert.equal(s.made.snapshot().stale, false);
-    // A claim has a new version: the text is the same, and the PDF is not of now.
-    s.made.records("sha256:one");
-    assert.deepEqual([s.made.snapshot().stale, s.made.snapshot().phase], [true, "waiting"]);
-    await s.pass(3000);
-    assert.equal(s.builds(), 2);
-    await s.end();
-    // The same state said again (a generated file could not be written): nothing is built in a loop.
-    s.made.records("sha256:one");
-    await s.pass(60_000);
-    assert.equal(s.builds(), 2);
-    assert.equal(s.made.snapshot().stale, false);
-    s.made.records("sha256:two");
-    await s.pass(3000);
-    assert.equal(s.builds(), 3);
-  });
-
-  it("say that the PDF is out of date when the records changed and builds are by hand", async () => {
-    const s = session({ settings: { "manuscript.autoBuild": { value: false } } });
-    await s.made.learn();
-    s.made.build();
-    await s.settle();
-    await s.end();
-    s.made.records("sha256:one");
-    await s.pass(60_000);
-    assert.equal(s.builds(), 1);
-    const now = s.made.snapshot();
-    assert.deepEqual([now.stale, now.phase, now.auto], [true, "still", false]);
-  });
-
   it("run one at a time: what changes during one starts exactly one more", async () => {
     const s = session();
     s.made.build();
