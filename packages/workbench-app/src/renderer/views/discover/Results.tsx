@@ -1,6 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { listOf } from "../../i18n/list";
 import { PRODUCT_NAME } from "../../product";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
@@ -92,6 +93,9 @@ function Coverage({ found, nameOf }: { found: FoundSet; nameOf(id: string): stri
   );
 }
 
+/** How many sources that did not answer are named in the words over the table. */
+const NAMED_SILENT = 2;
+
 /** "4 of 5 sources answered, Semantic Scholar did not": the words that open the table are a button. */
 function Answered({
   found,
@@ -124,14 +128,17 @@ function Answered({
     return button(
       all === 1 ? <Trans>1 source answered</Trans> : <Trans>all {all} sources answered</Trans>,
     );
-  const name = nameOf(only.id);
+  // One or two are named, as the page names the one it draws; of more, the table under these words names each.
+  const name = listOf(silent.slice(0, NAMED_SILENT).map(({ id }) => nameOf(id)));
   const others = silent.length;
   return (
     <>
       <Trans>
         {answered} of {all} sources answered,
       </Trans>{" "}
-      {button(others === 1 ? <Trans>{name} did not</Trans> : <Trans>{others} did not</Trans>)}
+      {button(
+        others <= NAMED_SILENT ? <Trans>{name} did not</Trans> : <Trans>{others} did not</Trans>,
+      )}
     </>
   );
 }

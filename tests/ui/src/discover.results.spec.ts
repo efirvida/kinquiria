@@ -324,3 +324,19 @@ test.describe("with an agent", () => {
   });
 });
 
+
+test("Results: two sources that did not answer are both named where it says how many answered", async ({ page }) => {
+  const app = await startLibraryApp({ discoverHttp: { async get(url) { return url.includes("crossref") ? { status: 200, headers: {}, body: JSON.stringify({ status: "ok", message: { "total-results": 0, items: [] } }) } : { status: 429, headers: { "retry-after": "0" }, body: "{}" }; } } });
+  try {
+    await openApp(page, app, "#/discover/build");
+    await term(page, "mesh");
+    await only(page, "OpenAlex", "Crossref", "Semantic Scholar");
+    await search(page).click();
+    const silent = page.getByRole("button", { name: "OpenAlex and Semantic Scholar did not" });
+    await expect(silent).toBeVisible({ timeout: 30_000 });
+    await silent.click();
+    await expect(page.locator("#cov-t").getByRole("row", { name: /^Semantic Scholar/ })).toContainText("Did not answer");
+  } finally {
+    await app.close();
+  }
+});

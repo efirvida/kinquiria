@@ -7,6 +7,8 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
 
 ## [Unreleased]
 
+- In the results of a search, two sources that did not answer are named ("OpenAlex and Semantic Scholar did not"), as one
+  already was. Of three or more the count is said, and the table under it names each.
 - An output that was kept keeps its **Kept** sign when a cell is added or moved above its cell. Before, the sign was lost and
   the output was offered to be kept again.
 - The manuscript no longer says **PDF up to date** when the next build would print something else with the same text: a
