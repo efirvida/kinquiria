@@ -132,7 +132,7 @@ test("a citation, a passage and a label go in from the same window; Ctrl+Alt+C o
   dialog = await insert(page, "Passage from a source…");
   await dialog.getByRole("option").first().waitFor();
   await page.keyboard.press("Enter");
-  await expect.poll(() => typed(page)).toContain("\\eqref{eq:miner}\\kqcite{R-b7d2e905}");
+  await expect.poll(() => typed(page)).toContain("\\eqref{eq:miner}~\\kqcite{R-b7d2e905}");
 });
 
 test("a citation in a manuscript that names only its own bibliography adds the one of the library, in one step", async ({ page, app }) => {
