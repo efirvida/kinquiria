@@ -1189,6 +1189,35 @@ test("the artifacts of a notebook: what is kept, and the figures and tables that
     );
     // Another notebook does not see them.
     assert.deepEqual((await h.call("notebook.artifacts", { path: NB })).artifacts, []);
+    // A cell is added above: what was kept is of the same cell, which is at another place now.
+    await writeFile(
+      abs(h, "analysis/figs.ipynb"),
+      JSON.stringify({
+        ...notebook,
+        cells: [
+          {
+            cell_type: "code",
+            id: "new",
+            metadata: {},
+            execution_count: null,
+            source: [],
+            outputs: [],
+          },
+          ...notebook.cells,
+        ],
+      }),
+    );
+    const moved = await h.call("notebook.artifacts", { path: "analysis/figs.ipynb" });
+    assert.deepEqual(
+      moved.artifacts.map((a) => [a.name, a.cellIndex, a.output]),
+      [["s-n-curve", 2, 1]],
+    );
+    assert.deepEqual(
+      moved.candidates.map((c) => [c.cellIndex, c.output]),
+      [[2, 2]],
+      "what is kept is not offered again in the place the cell has now",
+    );
+    await writeFile(abs(h, "analysis/figs.ipynb"), JSON.stringify(notebook));
     // A file changed since it was kept says so.
     await writeFile(abs(h, ".kinquiria/kept-outputs/files/s-n-curve.png"), "edited");
     assert.equal(

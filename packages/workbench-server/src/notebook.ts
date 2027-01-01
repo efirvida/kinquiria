@@ -564,6 +564,11 @@ export function createNotebookService(options: NotebookServiceOptions) {
               );
       // Figures and tables of the notebook that are not kept yet, as they would be kept.
       const notebook = parseNotebook(decodeText(await readBytes(target)));
+      // A cell is the one with its id, wherever it is now: cells are added and moved after an output is kept.
+      const placeNow = ({ cellId, cellIndex }: InCell): number => {
+        const at = cellId === undefined ? -1 : notebook.cells.findIndex(({ id }) => id === cellId);
+        return at < 0 ? cellIndex : at;
+      };
       const candidates = notebook.cells.flatMap((cell, cellIndex) =>
         cell.cell_type !== "code"
           ? []
@@ -575,7 +580,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
               });
               const already = kept.some(
                 (record) =>
-                  record.source.cellIndex === cellIndex &&
+                  placeNow(record.source) === cellIndex &&
                   record.source.output === index &&
                   record.hash === described?.hash,
               );
@@ -584,7 +589,13 @@ export function createNotebookService(options: NotebookServiceOptions) {
                 : [{ cellIndex, output: index, ...described }];
             }),
       );
-      return { artifacts: kept.map(artifactView), candidates };
+      return {
+        artifacts: kept.map((record) => ({
+          ...artifactView(record),
+          cellIndex: placeNow(record.source),
+        })),
+        candidates,
+      };
     });
   }
 

@@ -7,6 +7,8 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
 
 ## [Unreleased]
 
+- An output that was kept keeps its **Kept** sign when a cell is added or moved above its cell. Before, the sign was lost and
+  the output was offered to be kept again.
 - The manuscript no longer says **PDF up to date** when the next build would print something else with the same text: a
   claim with a new version, a corrected source of the library or a result kept again makes the PDF out of date, and it is
   built again by itself when automatic builds are on.
