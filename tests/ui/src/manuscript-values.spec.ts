@@ -116,3 +116,38 @@ test("what the table says beside a number goes in with it, less what the person 
   // The numbers are shown over their names in the editor: the file is what counts.
   await expect.poll(() => disk(app)).toMatch(/\\kqvalue\{(V-[0-9a-f]{8})\/value\}~MPa\s*\(SE~\\kqvalue\{\1\/uncertainty\},\s*\$n\$~=~\\kqvalue\{\1\/n\}\)/);
 });
+
+test("another number chosen in the place of one takes what was written beside it, and Details is of the new one", async ({ page, app }) => {
+  keepTable(harness(app), { id: "R-6a2fd1b8", file: "scaling.csv", title: TITLE, csv: "taxon,b,n\nMammalia,0.7094,48\nAves,0.685,12\n" });
+  await open(page, app);
+  let dialog = await insertValue(page, 3);
+  await dialog.getByRole("combobox").first().fill("scaling");
+  await dialog.getByRole("button", { name: "0.7094" }).click();
+  await dialog.getByRole("button", { name: "Insert", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.keyboard.press("Control+s");
+  await expect.poll(() => disk(app)).toMatch(/\\kqvalue\{V-/);
+  const before = /V-[0-9a-f]{8}/.exec(disk(app))?.[0] as string;
+  keepTable(harness(app), { id: "R-7b30e2c9", file: "scaling-2.csv", title: TITLE, csv: "taxon,b,n\nMammalia,0.7219,50\nAves,0.685,12\n", createdAt: "2026-12-05T10:00:00.000Z" });
+  await words(page, `${before}/value`).click();
+  await expect(dock(page)).toContainText("There is a newer one: 0.7219.");
+
+  await words(page, `${before}/value`).click({ button: "right" });
+  await choose(page, "Choose another value…");
+  dialog = page.getByRole("dialog");
+  await dialog.getByRole("option").last().click();
+  await dialog.getByRole("button", { name: "0.7219" }).click();
+  await expect(dialog.locator(".fx-title")).toHaveText("0.7219 (n = 50)");
+  // The window says all that goes into the text, not the name alone.
+  await expect(dialog.locator(".pick-out pre")).toContainText("/n}");
+  await dialog.getByRole("button", { name: "Insert", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // The count of the table of before is not left beside the new number.
+  await expect.poll(() => typed(page)).not.toContain(before);
+  const after = /\\kqvalue\{(V-[0-9a-f]{8})\/value\}/.exec(await typed(page))?.[1] as string;
+  expect(await typed(page)).toContain(`\\kqvalue{${after}/value}($n$~=~\\kqvalue{${after}/n})`);
+  await expect(dock(page)).toContainText(`Value ${after}/value`);
+  await expect(dock(page)).toContainText("0.7219 (n = 50)");
+  await expect(dock(page)).not.toContainText("There is a newer one");
+});

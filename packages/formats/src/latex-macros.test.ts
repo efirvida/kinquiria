@@ -16,6 +16,7 @@ import {
   withoutComments,
   writeInsertion,
   writeMacro,
+  writtenValueEnd,
 } from "./latex-macros.js";
 
 const keys = (text: string) => scanLatex(text).keys;
@@ -411,5 +412,32 @@ describe("a table read from a figure of a paper", () => {
     assert.equal(lineForBlock(text, text.indexOf("Words")), undefined);
     assert.equal(lineForBlock(text.replace("\\bibliography{refs}\n", ""), 0), 5);
     assert.equal(lineForBlock("A chapter.", 0), undefined);
+  });
+});
+
+describe("where what was written with a number ends", () => {
+  const macro = "\\kqvalue{V-1/value}";
+  const end = (text: string, said: { unit?: string; credit?: string } = {}) =>
+    text.slice(0, writtenValueEnd(text, macro.length, "V-1", said));
+  it("takes every number of the same record that was written beside it", () => {
+    for (const beside of [
+      { n: true },
+      { spread: "se", n: true },
+      { spread: "±", unit: "MPa" },
+      { unit: "MPa", interval: { level: "95" }, n: true },
+    ] as const) {
+      const written = writeInsertion({ kind: "value", entity: "V-1", field: "value", beside });
+      assert.equal(end(`${written} and more (see \\kqvalue{V-1/n})`, { unit: "MPa" }), written);
+    }
+  });
+  it("takes the credit of an estimate", () => {
+    const credit = "read from Figure 5 of~\\cite{wang2022}";
+    const written = writeInsertion({ kind: "value", entity: "V-1", field: "value", credit });
+    assert.equal(end(`${written} (as said)`, { credit }), written);
+  });
+  it("leaves what is of another record, and the words of the person", () => {
+    assert.equal(end(`${macro} ($n$~=~\\kqvalue{V-2/n})`), macro);
+    assert.equal(end(`${macro}~MPa (in all)`), macro);
+    assert.equal(end(`${macro} (see Table 2)`, { unit: "MPa" }), macro);
   });
 });

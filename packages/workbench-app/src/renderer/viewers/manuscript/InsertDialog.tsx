@@ -94,6 +94,7 @@ export function InsertDialog({
   query: typed = "",
   chosen: asked,
   nameOnly = false,
+  whole = false,
   withWords = false,
   onInsert,
   onClose,
@@ -112,6 +113,8 @@ export function InsertDialog({
   chosen?: string | undefined;
   /** It goes inside a command that is already there: only the name is written. */
   nameOnly?: boolean;
+  /** What replaces a number of a table goes in whole, with what its table says of it. */
+  whole?: boolean;
   /** A passage is quoted unless the person says otherwise. */
   withWords?: boolean;
   onInsert(row: RowView): void;
@@ -555,7 +558,7 @@ export function InsertDialog({
                   <summary>
                     <Trans>What goes into the text</Trans>
                   </summary>
-                  <pre>{nameOnly ? out.name : out.insertion}</pre>
+                  <pre>{nameOnly && !whole ? out.name : out.insertion}</pre>
                 </details>
               )}
             </>

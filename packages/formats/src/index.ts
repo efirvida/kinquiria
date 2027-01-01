@@ -292,6 +292,7 @@ export {
   withoutComments,
   writeInsertion,
   writeMacro,
+  writtenValueEnd,
 } from "./latex-macros.js";
 export { withNumbers, withPlainColumns } from "./latex-numbered.js";
 export {

@@ -497,6 +497,35 @@ export function writeInsertion(what: Insertion): string {
   }
 }
 
+/**
+ * Where what `writeInsertion` wrote with a number ends: after the `\\kqvalue` at `end` come the other numbers of the same record
+ * (`/uncertainty`, `/low`, `/high`, `/n`; ADR-0095 decision 3), its unit and the credit of an estimate. What is of another
+ * record, or was written by the person, is not of it.
+ */
+export function writtenValueEnd(
+  text: string,
+  end: number,
+  entity: string,
+  said: { readonly unit?: string | undefined; readonly credit?: string | undefined } = {},
+): number {
+  const of = (field: string) => writeMacro("kqvalue", `${entity}/${field}`);
+  let at = end;
+  const take = (words: string): void => {
+    if (words !== "" && text.startsWith(words, at)) at += words.length;
+  };
+  take(`${TEX.space}${TEX.plusMinus}${TEX.space}${of("uncertainty")}`);
+  if (said.unit !== undefined && said.unit.trim() !== "")
+    take(`${TEX.space}${TEX.unit(said.unit)}`);
+  const inside = /^ \(([^()]*)\)/.exec(text.slice(at));
+  if (
+    inside !== null &&
+    ["uncertainty", "low", "high", "n"].some((field) => inside[1]?.includes(of(field)))
+  )
+    at += inside[0].length;
+  if (said.credit !== undefined) take(` (${said.credit})`);
+  return at;
+}
+
 /** The line that defines the `kq` macros: the build writes the file it names (ADR-0068 decision 4). */
 export const DEFINITIONS_INPUT = "\\input{kq-generated/references}";
 

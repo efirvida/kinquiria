@@ -9,6 +9,7 @@ import {
   type Names,
   offsetWithout,
   scanLatex,
+  writtenValueEnd,
 } from "@kinquiria/formats";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -371,6 +372,10 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       other(text.slice(from, over.from)) + name + other(text.slice(over.to, to)),
     );
   };
+  const ownOf = (name: string) => values?.find((one) => one.name === name)?.own;
+  /** The number of a table of one's own, which was written with what its table says of it. */
+  const replacesNumber = (over: TextObject | undefined): over is TextObject =>
+    over?.kind === "value" && over.name.endsWith("/value") && ownOf(over.name) !== undefined;
   const insert = (row: RowView) => {
     if (inserting === undefined) return;
     const { kind, over, typed, chosen } = inserting;
@@ -393,7 +398,14 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       );
     else if (kind === "citation") editor.current?.replaceRange(over.to, over.to, `,${row.name}`);
     else if (kind === "figure") renameFigure(over, row.name);
-    else editor.current?.replaceRange(over.from, over.to, row.name);
+    else if (replacesNumber(over) && row.insertion !== undefined) {
+      // The numbers written beside it are of the same record (ADR-0095 decision 3): they go with it.
+      const [entity = ""] = over.name.split("/");
+      const to = writtenValueEnd(text, over.end, entity, ownOf(over.name) ?? {});
+      editor.current?.replaceRange(over.start, to, row.insertion);
+      if (subject?.kind === "value" && subject.name === over.name)
+        setSubject({ kind: "value", name: row.name });
+    } else editor.current?.replaceRange(over.from, over.to, row.name);
     editor.current?.focus();
     completion.settle();
   };
@@ -1476,6 +1488,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
           chosen={inserting.chosen}
           withWords={inserting.chosen !== undefined}
           nameOnly={inserting.typed?.name !== undefined || inserting.over !== undefined}
+          whole={replacesNumber(inserting.over)}
           onInsert={insert}
           onClose={() => setInserting(undefined)}
         />
