@@ -252,6 +252,8 @@ function ProjectAnalysis({
           session={notebooks}
           tabs={bar}
           fresh={fresh}
+          asked={session.asked}
+          onShown={session.shown}
           dockTab={dockTab}
           onDockTab={setDockTab}
         />

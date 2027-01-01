@@ -7,6 +7,8 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
 
 ## [Unreleased]
 
+- **Open the notebook** from a kept figure, a kept table or a number of one opens the notebook at the cell that made it,
+  not at the first one.
 - In Spanish, Details says **Abrir el cuaderno**, with the word the rest of the application uses, not "notebook".
 - **Choose another value…** on a number of a table of yours replaces it with what was written beside it (its uncertainty,
   its interval, its count), which were left from the number of before; Details then shows the number that was chosen, and

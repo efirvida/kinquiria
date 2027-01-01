@@ -179,7 +179,7 @@ export interface HostApi {
   /** Opens a manuscript and its window to put something of the project in, with this one chosen. */
   insertInto(path: string, what: Insertable): void;
   /** Takes the person to the place where a file is worked on, with the question the host asks for it. */
-  leaveTo(place: Workspace, path: string, make?: "notebook" | "script"): void;
+  leaveTo(place: Workspace, path: string, make?: "notebook" | "script", cell?: CellPlace): void;
   /** The same question, for a place that opens something else than a file of the project (a claim, a source). */
   leaveFor(place: string, go: () => void): void;
   /** Opens the check before submitting of a manuscript, beside the tab of its file. */
@@ -238,6 +238,12 @@ export interface ViewerProps {
   document: DocumentHandle;
   host: HostApi;
   goTo?: GoTo | undefined;
+}
+
+/** A cell of a notebook, as what was kept from it names it: by its id when the file has ids, else by its place (from 1). */
+export interface CellPlace {
+  readonly id?: string | undefined;
+  readonly number?: number | undefined;
 }
 
 /** Where a file is worked on when that is not Files (ADR-0060 §4a). */

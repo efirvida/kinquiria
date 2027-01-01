@@ -12,7 +12,14 @@ import { baseName } from "../../ui/paths";
 import { RetractionMark } from "../../ui/RetractionMark";
 import type { HostApi } from "../types";
 import { authorOf } from "./citations";
-import { grouped, ownFacts, ownNumber, placeOf, type ValueChoice } from "./references";
+import {
+  grouped,
+  type KeptChoice,
+  ownFacts,
+  ownNumber,
+  placeOf,
+  type ValueChoice,
+} from "./references";
 import type { Translation } from "./suggestion";
 import type { Structure } from "./useManuscript";
 
@@ -168,7 +175,15 @@ function ClaimDetails({
 }
 
 /** A number of a table of one's own (files-manuscript.html #value-own): where it is from, and what happened to its table since. */
-function OwnValueDetails({ own, host }: { own: NonNullable<ValueChoice["own"]>; host: HostApi }) {
+function OwnValueDetails({
+  own,
+  tables,
+  host,
+}: {
+  own: NonNullable<ValueChoice["own"]>;
+  tables: readonly KeptChoice[] | undefined;
+  host: HostApi;
+}) {
   const { t } = useLingui();
   const { state, newer, oldData, notebook, file } = own;
   const said = ownNumber(own);
@@ -218,7 +233,14 @@ function OwnValueDetails({ own, host }: { own: NonNullable<ValueChoice["own"]>; 
           <button
             className="btn btn-sm btn-ghost"
             type="button"
-            onClick={() => host.leaveTo("analysis", notebook)}
+            onClick={() => {
+              // The cell that made its table, as the table says it.
+              const made = tables?.find(({ id }) => id === own.result);
+              host.leaveTo("analysis", notebook, undefined, {
+                id: made?.cell,
+                number: made?.cellNumber,
+              });
+            }}
           >
             <Trans>Open the notebook</Trans>
           </button>
@@ -231,11 +253,13 @@ function OwnValueDetails({ own, host }: { own: NonNullable<ValueChoice["own"]>; 
 function ValueDetails({
   name,
   values,
+  tables,
   host,
   onSubject,
 }: {
   name: string;
   values: readonly ValueChoice[] | undefined;
+  tables: readonly KeptChoice[] | undefined;
   host: HostApi;
   onSubject(subject: Subject): void;
 }) {
@@ -260,7 +284,7 @@ function ValueDetails({
           <Trans>No accepted claim and no table of this project has this value.</Trans>
         </p>
       ) : row.own !== undefined ? (
-        <OwnValueDetails own={row.own} host={host} />
+        <OwnValueDetails own={row.own} tables={tables} host={host} />
       ) : (
         <>
           {row.value !== undefined && <p className="fx-title tnum">{grouped(row.value)}</p>}
@@ -457,6 +481,7 @@ export function Details({
   subject,
   structure,
   values,
+  tables,
   lines,
   translations,
   equation,
@@ -466,6 +491,8 @@ export function Details({
   subject: Subject | undefined;
   structure: Structure;
   values: readonly ValueChoice[] | undefined;
+  /** The tables the project keeps: one of them is where a number of one's own comes from. */
+  tables: readonly KeptChoice[] | undefined;
   /** The lines of the open text the source is cited in. */
   lines: readonly number[];
   translations: readonly Translation[];
@@ -478,7 +505,15 @@ export function Details({
     case "claim":
       return <ClaimDetails id={subject.name} structure={structure} host={host} />;
     case "value":
-      return <ValueDetails name={subject.name} values={values} host={host} onSubject={onSubject} />;
+      return (
+        <ValueDetails
+          name={subject.name}
+          values={values}
+          tables={tables}
+          host={host}
+          onSubject={onSubject}
+        />
+      );
     case "cite":
       return <CiteDetails name={subject.name} lines={lines} host={host} />;
     case "equation":

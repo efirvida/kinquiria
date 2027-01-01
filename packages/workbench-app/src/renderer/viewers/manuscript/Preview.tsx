@@ -227,7 +227,10 @@ function Kept({ kept, host, onLeave, ...rest }: Around & { kept: KeptChoice; tab
             type="button"
             onClick={() => {
               onLeave();
-              host.leaveTo("analysis", notebook);
+              host.leaveTo("analysis", notebook, undefined, {
+                id: kept.cell,
+                number: kept.cellNumber,
+              });
             }}
           >
             <Trans>Open the notebook</Trans>

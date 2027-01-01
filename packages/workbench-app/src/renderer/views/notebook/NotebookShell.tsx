@@ -28,6 +28,7 @@ import { Jobs } from "../analysis/Jobs";
 import { Notice, type NoticeKind } from "../analysis/Notice";
 import { documentPanelId } from "../analysis/OpenTabs";
 import { farWhereMenu, whereMenu, whereNote } from "../analysis/placeMenus";
+import type { AskedCell } from "../analysis/useAnalysis";
 import { useKernel } from "../analysis/useKernel";
 import { useSentAgain } from "../analysis/useSentAgain";
 import { Results, Variables } from "../analysis/Variables";
@@ -118,6 +119,8 @@ export function NotebookShell({
   session,
   tabs,
   fresh,
+  asked,
+  onShown,
   dockTab,
   onDockTab,
   elsewhere,
@@ -128,6 +131,9 @@ export function NotebookShell({
   tabs: ReactNode;
   /** The notebook just made, if any: its first cell is where the person writes. */
   fresh: { current: Fresh | undefined };
+  /** The cell that was asked for with a notebook (the one that made a kept result): it is the selected one, once. */
+  asked?: AskedCell | undefined;
+  onShown?(): void;
   /** The tab of the dock, which stays from one document to another. */
   dockTab: DockTab;
   onDockTab(tab: DockTab): void;
@@ -226,6 +232,20 @@ export function NotebookShell({
     fresh.current = undefined;
     if (!writesElsewhere(made)) setFocus({ key: firstKey, target: "editor" });
   }, [doc.path, firstKey, fresh]);
+  // The notebook was opened from a result it made: the cell that made it is the one selected and on the screen.
+  useEffect(() => {
+    if (asked === undefined || asked.path !== doc.path || firstKey === undefined) return;
+    const rows = rowsRef.current;
+    const row =
+      (asked.id === undefined ? undefined : rows.find(({ cell }) => cell.id === asked.id)) ??
+      (asked.number === undefined ? undefined : rows[asked.number - 1]);
+    onShown?.();
+    if (row === undefined) return;
+    setSelection(single(row.key));
+    requestAnimationFrame(() =>
+      document.querySelector(".an-main .cell.is-selected")?.scrollIntoView({ block: "nearest" }),
+    );
+  }, [asked, doc.path, firstKey, onShown]);
   /** The key a new cell goes after: the cell, or the last cell of the section it hides when it is a collapsed heading. */
   const afterBlock = (key: string | undefined): string | undefined => {
     const rows = rowsRef.current;

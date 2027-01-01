@@ -213,12 +213,12 @@ function Workbench({
     return () => window.removeEventListener("kinquiria-notebook", open);
   }, [openNotebook]);
   // A file of Files opened in its place of work (ADR-0060 §4a).
-  const leaveFiles = ({ place, path, make }: Leaving) => {
+  const leaveFiles = ({ place, path, make, cell }: Leaving) => {
     if (place === "notes") {
       if (path !== undefined) window.location.hash = mapHref(path);
       else go("notes");
     } else {
-      if (path !== undefined && make === undefined) analysis.open(path);
+      if (path !== undefined && make === undefined) analysis.open(path, cell);
       // What is new is made by the server, which names it; when it cannot be, Analysis opens and says what it has.
       else
         void bridge

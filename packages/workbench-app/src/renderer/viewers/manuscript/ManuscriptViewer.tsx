@@ -832,6 +832,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         subject={subject}
         structure={structure}
         values={values}
+        tables={tables}
         lines={lineKey === "" ? [] : lineKey.split(",").map(Number)}
         translations={translations}
         equation={equation}
@@ -839,7 +840,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         onSubject={setSubject}
       />
     ),
-    [subject, structure, values, lineKey, translations, equation, host],
+    [subject, structure, values, tables, lineKey, translations, equation, host],
   );
   const writing = grammarStatus(grammar.view, {
     open: () => setPanel("writing"),
@@ -1371,8 +1372,15 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
                 : () => renameFigure(object, id);
             })(),
             openNotebook: (() => {
-              const notebook = figures?.find(({ id }) => id === menu.object?.name)?.notebook;
-              return notebook === undefined ? undefined : () => host.leaveTo("analysis", notebook);
+              const made = figures?.find(({ id }) => id === menu.object?.name);
+              const notebook = made?.notebook;
+              return notebook === undefined
+                ? undefined
+                : () =>
+                    host.leaveTo("analysis", notebook, undefined, {
+                      id: made?.cell,
+                      number: made?.cellNumber,
+                    });
             })(),
           })}
           at={menu}

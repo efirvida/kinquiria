@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { KernelInfo } from "../../outputs/types";
 import { remember, remembered } from "../../ui/project-memory";
+import type { CellPlace } from "../../viewers/types";
 import type { DocumentStore } from "../files/documents";
 import { follow } from "../files/newEntry";
 import { type NotebookSession, useNotebooks } from "../notebook/useNotebookSession";
@@ -11,6 +12,10 @@ import { inOrder, neighbour, readTabs, restorable, TABS } from "./tabs";
 const isSameKind = (one: string, other: string): boolean =>
   isScript(one) === isScript(other) && isNotebook(one) === isNotebook(other);
 
+export interface AskedCell extends CellPlace {
+  readonly path: string;
+}
+
 /** The Analysis place: its scripts and its notebooks, and the tabs both are in. */
 export interface AnalysisSession {
   readonly notebooks: NotebookSession;
@@ -20,7 +25,10 @@ export interface AnalysisSession {
   /** The one on the screen. */
   readonly active: string | undefined;
   /** Opens a script or a notebook in a tab, or shows the tab it has; it waits until the place knows what the project has. */
-  open(path: string): void;
+  open(path: string, cell?: CellPlace): void;
+  /** The cell that was asked for with a notebook: it is shown once, when the notebook is on the screen. */
+  readonly asked: AskedCell | undefined;
+  shown(): void;
   /** Closes a tab; what was unsaved in it is lost. The tab beside it is shown. */
   close(path: string): void;
   /** A script or a notebook has another name now; its tab, its text and what runs in it go on. */
@@ -146,13 +154,16 @@ export function useAnalysis(
     // Nothing is written before the first restore, or an empty list would erase what is kept.
     if (started && project !== undefined) remember(project, TABS, JSON.parse(tabList));
   }, [started, project, tabList]);
+  const [asked, setAsked] = useState<AskedCell>();
   const open = useCallback(
-    (path: string) => {
+    (path: string, cell?: CellPlace) => {
+      setAsked(cell === undefined ? undefined : { path, ...cell });
       if (started) show(path);
       else wanted.current.push(path);
     },
     [started, show],
   );
+  const shown = useCallback(() => setAsked(undefined), []);
 
   // Before the project has an environment, the place shows the form that makes one (ADR-0050); "Not now" shows the document.
   const [notNow, setNotNow] = useState(false);
@@ -177,6 +188,8 @@ export function useAnalysis(
     tabs,
     active,
     open,
+    asked,
+    shown,
     close,
     moved,
     isDirty: (path) => (kindOf(path) === "script" ? scripts.isDirty(path) : doc.isDirty(path)),

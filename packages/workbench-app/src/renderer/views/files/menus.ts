@@ -5,12 +5,12 @@ import { i18n } from "../../i18n/language.ts";
 import type { MenuRow } from "../../ui/Menu";
 import { choicesFor, viewerFor } from "../../viewers/index.ts";
 import { askRow } from "../../viewers/shared/askRow.ts";
-import type { DocumentRead, HostRows, Workspace } from "../../viewers/types";
+import type { CellPlace, DocumentRead, HostRows, Workspace } from "../../viewers/types";
 
 /** What a menu of Files can do with a file, wherever the menu is opened from: the tree, a tab or the "…". */
 export interface FileActions {
   /** Go to the place of work of this kind of file, or make something there that reads it. */
-  leaveTo(place: Workspace, path: string, make?: Making): void;
+  leaveTo(place: Workspace, path: string, make?: Making, cell?: CellPlace): void;
   /** Hand it to the application of the system, or show it in the file manager; absent in the browser. */
   readonly openInSystem: ((path: string) => void) | undefined;
   readonly showInSystem: ((path: string) => void) | undefined;

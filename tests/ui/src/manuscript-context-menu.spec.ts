@@ -227,3 +227,15 @@ test("the way to a submenu crosses other rows and does not close it; to rest on 
   await page.mouse.move(comment.x, comment.y, { steps: 10 });
   await expect(last).toHaveCount(0);
 });
+
+test("the notebook that made a kept figure opens at the cell that made it", async ({ page, app }) => {
+  await open(page, app);
+  await caret(page, 28);
+  await words(page, "R-3f9a1c72").click({ button: "right" });
+  await page.getByRole("menu", { name: "Figure R-3f9a1c72" }).getByRole("menuitem", { name: "Open the notebook that made it" }).click();
+  await page.getByRole("alertdialog", { name: "Open in Analysis?" }).getByRole("button", { name: "Open in Analysis" }).click();
+  // The figure was kept from the third cell of the notebook.
+  await expect(page.locator(".an-main .cell").first()).toBeVisible();
+  await expect(page.locator(".an-main .cell.is-selected")).toHaveCount(1);
+  expect(await page.locator(".an-main .cell").evaluateAll((cells) => cells.findIndex((cell) => cell.classList.contains("is-selected")))).toBe(2);
+});

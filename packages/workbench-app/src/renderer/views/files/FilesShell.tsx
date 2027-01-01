@@ -25,7 +25,14 @@ import type { Caret } from "../../ui/TextEditor";
 import { usePublishStatus } from "../../ui/viewStatus";
 import { unsavedGuard } from "../../unsaved";
 import { viewerFor } from "../../viewers";
-import type { GoTo, HostApi, LiveContributions, Naming, Workspace } from "../../viewers/types";
+import type {
+  CellPlace,
+  GoTo,
+  HostApi,
+  LiveContributions,
+  Naming,
+  Workspace,
+} from "../../viewers/types";
 import { useProjectBatchHelp } from "../analysis/far/useBatchHelp";
 import { CheckDetails } from "./check/CheckDetails";
 import { CheckDialog } from "./check/CheckDialogs";
@@ -98,6 +105,8 @@ export interface Leaving {
   readonly path?: string;
   /** What to make for the file at `path`, a table, instead of opening it. */
   readonly make?: Making;
+  /** The cell of the notebook at `path` that is shown. */
+  readonly cell?: CellPlace;
 }
 
 /** The Files activity: the project tree, the open files, and the dock (files.html, files-text.html, files-media.html). */
@@ -235,7 +244,7 @@ export function FilesShell({
         insertInto: (path, what) => page.current?.insertInto(path, what),
         openCheck: (path) => page.current?.openCheck(path),
         openVersion: (version, beside) => page.current?.openVersion(version, beside),
-        leaveTo: (place, path, make) => page.current?.leaveTo(place, path, make),
+        leaveTo: (place, path, make, cell) => page.current?.leaveTo(place, path, make, cell),
         leaveFor: (place, go) => page.current?.leaveFor(place, go),
         search: (words) => page.current?.search(words),
         name: (asked) => page.current?.name(asked),
@@ -651,7 +660,13 @@ export function FilesShell({
   const leave = (to: Leaving) => leaveFor(placeName(to.place), () => onLeave(to));
 
   const actions: TreeActions & TabActions = {
-    leaveTo: (place, path, make) => leave({ place, path, ...(make === undefined ? {} : { make }) }),
+    leaveTo: (place, path, make, cell) =>
+      leave({
+        place,
+        path,
+        ...(make === undefined ? {} : { make }),
+        ...(cell === undefined ? {} : { cell }),
+      }),
     openInSystem:
       native === undefined ? undefined : (path) => void native?.request("shell.openPath", { path }),
     showInSystem:
