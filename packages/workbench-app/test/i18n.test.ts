@@ -34,3 +34,13 @@ test("Spanish has every sentence and every value English has", () => {
     assert.deepEqual(names(es ?? ""), names(en ?? ""), en);
   }
 });
+
+test("Spanish calls a notebook by one word", () => {
+  const po = readFileSync(new URL("../src/renderer/i18n/locales/es.po", import.meta.url), "utf8");
+  // What is between braces is the name of a value, not a word a person reads.
+  const said = po
+    .split("\n\n")
+    .map((entry) => (entry.split("\nmsgstr ")[1] ?? "").replace(/\{\w+/g, ""))
+    .filter((words) => /\bnotebooks?\b/i.test(words));
+  assert.deepEqual(said, []);
+});

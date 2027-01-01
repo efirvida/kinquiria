@@ -22679,7 +22679,7 @@ msgstr "Abrir la nota"
 #: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
 msgid "Open the notebook"
-msgstr "Abrir el notebook"
+msgstr "Abrir el cuaderno"
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Open the notebook that made it"
