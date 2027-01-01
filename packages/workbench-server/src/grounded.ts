@@ -124,10 +124,16 @@ export const newTurn = (number: number): Turn => ({
   answered: false,
 });
 
-const GAP_LINE = new RegExp(
-  `^\\s*(?:[-*]\\s+)?${GAP_MARKER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*(.*)$`,
+/**
+ * The marker wherever the agent wrote it in a line, with the emphasis Markdown puts around it ("**…:**", "**…**:"): the
+ * person reads it in their language from the turn's gaps, never as the agent typed it.
+ */
+const GAP_IN_LINE = new RegExp(
+  `[*_]{0,3}${GAP_MARKER.slice(0, -1).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[*_]{0,3}\\s*:[*_]{0,3}\\s*(.*)$`,
   "i",
 );
+/** What only dresses a line: the mark of a list, of a quotation or of a heading. */
+const DRESS = /^\s*(?:(?:[-*+]|\d+[.)]|>|#{1,6})\s*)*/;
 // A handle or a record still being typed at the end of streamed text: `[`, `[[`, `[[h:3]`, `[[R-4645c63a -> R-9`.
 const PARTIAL_HANDLE = /\[(?:\[[^\][\n]{0,40}\]?)?$/;
 
@@ -149,16 +155,22 @@ export function resolveText(
 ): ResolvedText {
   let source = raw.replace(PARTIAL_HANDLE, "");
   const lines = source.split("\n");
-  const last = lines.at(-1)?.trim() ?? "";
+  const last = (lines.at(-1) ?? "")
+    .replace(DRESS, "")
+    .replace(/^[*_]{1,3}/, "")
+    .trim();
   if (last.length >= 4 && GAP_MARKER.toLowerCase().startsWith(last.toLowerCase())) lines.pop();
   const gaps: string[] = [];
   const kept: string[] = [];
   for (const line of lines) {
-    const gap = GAP_LINE.exec(line);
+    const gap = GAP_IN_LINE.exec(line);
     if (gap === null) {
       kept.push(line);
       continue;
     }
+    // Written at the end of a paragraph: the words before it are of the answer.
+    const before = line.slice(0, gap.index);
+    if (before.replace(DRESS, "") !== "") kept.push(before.trimEnd());
     const said = (gap[1] ?? "").replace(HANDLES, "").replace(/\s+/g, " ").trim();
     if (said !== "") gaps.push(said);
   }

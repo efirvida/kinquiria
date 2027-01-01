@@ -7,6 +7,8 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
 
 ## [Unreleased]
 
+- With **Only from my sources**, what the sources do not hold is always said in your language: the English words "Not found
+  in the selected sources:" stayed in the answer when the agent wrote them in bold, in a list or at the end of a paragraph.
 - The agent no longer asks twice to add one cell to a notebook: a cell with no code in it (a "placeholder" to fill in
   afterwards) is refused before anyone is asked, and the agent is told to write the cell whole.
 - In **Have it reviewed**, another level can be chosen while a panel is being suggested: the levels are no longer greyed for

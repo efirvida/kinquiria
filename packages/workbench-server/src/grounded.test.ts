@@ -97,6 +97,38 @@ test("gap lines are taken out of the text into the turn's gaps", () => {
   );
 });
 
+test("the marker of a gap is never left in the text, however the agent dresses it", () => {
+  const registry = new HitRegistry([passage(1)]);
+  const gapOf = (raw: string) => {
+    const turn = newTurn(1);
+    const { text } = resolveText("a1", raw, registry, turn);
+    assert.doesNotMatch(text, /not found in the selected sources/i, raw);
+    return { text, gaps: turn.gaps.get("a1") };
+  };
+  for (const line of [
+    "**Not found in the selected sources:** el exponente.",
+    "**Not found in the selected sources**: el exponente.",
+    "- **Not found in the selected sources:** el exponente.",
+    "1. Not found in the selected sources: el exponente.",
+    "> _Not found in the selected sources:_ el exponente.",
+    "### Not found in the selected sources: el exponente.",
+  ])
+    assert.deepEqual(gapOf(`Respuesta [[h:1]].\n\n${line}`), {
+      text: "Respuesta[1].",
+      gaps: ["el exponente."],
+    });
+  // Written at the end of a paragraph: the words before it stay, and what follows is the gap.
+  assert.deepEqual(
+    gapOf("La vida cae [[h:1]]. Not found in the selected sources: el exponente.\n\nOtro párrafo."),
+    { text: "La vida cae[1].\n\nOtro párrafo.", gaps: ["el exponente."] },
+  );
+  // Being typed, with its dress.
+  assert.equal(
+    resolveText("a2", "Respuesta.\n**Not found in the sel", registry, newTurn(2)).text,
+    "Respuesta.",
+  );
+});
+
 test("the turn summary: ungrounded when it answered with no search; gaps from searches only when the agent wrote none", () => {
   const registry = new HitRegistry([passage(1)]);
   const none = newTurn(1);
