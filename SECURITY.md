@@ -2,7 +2,8 @@
 
 ## Supported versions
 
-There are no published releases yet. Problems are corrected in the latest version of the code.
+The supported version is the [latest release](https://github.com/efirvida/kinquiria/releases/latest).
+A correction is published as a new release; earlier ones are not corrected.
 
 ## Reporting a vulnerability
 
@@ -12,8 +13,11 @@ Report it privately through GitHub's
 [private vulnerability reporting](https://github.com/efirvida/kinquiria/security/advisories/new),
 or by email to **efirvida@gmail.com**.
 
-Please include: what you found, how to reproduce it, the impact you believe it
-has, and any suggested fix. Expect an initial response within a few days.
+Please include: what you found, how to reproduce it, the version (Settings, About), the impact you believe
+it has, and any suggested fix.
+
+Kinquiria is the project of one maintainer. A report is read as soon as possible, and no time of answer is
+promised.
 
 ## Scope notes specific to this project
 
