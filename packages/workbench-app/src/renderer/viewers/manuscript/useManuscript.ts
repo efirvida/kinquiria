@@ -1,8 +1,12 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEvent } from "../../bridge/bridge";
 import type { DocumentHandle, HostApi } from "../types";
 import type { Build } from "./build";
 import { type BuildSession, sessionOf } from "./session";
+
+/** How long after a change of the project the server is asked whether the PDF is still of now. */
+const RECORDS_MS = 400;
 
 export type Structure = Methods["manuscript.structure"]["result"];
 
@@ -53,9 +57,34 @@ export function useManuscript(
     setWas(blocked);
     if (!blocked) session.edited();
   }, [was, blocked, session]);
-  return {
-    structure,
-    session,
-    build: useSyncExternalStore(session.subscribe, session.snapshot),
-  };
+  const build = useSyncExternalStore(session.subscribe, session.snapshot);
+  // The PDF prints what the project keeps: when that changes and the text does not, the PDF is as out of date as after an edit.
+  const [changes, setChanges] = useState(0);
+  const changed = useCallback(() => setChanges((n) => n + 1), []);
+  useEvent("files.changed", changed);
+  useEvent("ledger.changed", changed);
+  useEvent("library.changed", changed);
+  const settled = build.result.state === "built" && build.phase === "still" && !build.stale;
+  const { root } = structure;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `changes` is what makes the answer stale.
+  useEffect(() => {
+    if (!settled) return;
+    let live = true;
+    // The files of a build are announced one by one: it is asked once, when they are all there.
+    const timer = window.setTimeout(
+      () =>
+        void host.request("manuscript.outdated", { path: root }).then(
+          (answer) => {
+            if (live && answer.changed && answer.state !== undefined) session.records(answer.state);
+          },
+          () => undefined,
+        ),
+      RECORDS_MS,
+    );
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [host, session, root, settled, changes]);
+  return { structure, session, build };
 }

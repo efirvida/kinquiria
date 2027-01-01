@@ -34,6 +34,8 @@ export interface BibliographyOutcome {
   readonly unresolved: { readonly key: string; readonly file?: string; readonly line?: number }[];
   /** In words, what else the person should know. */
   readonly notes: string[];
+  /** With `dry`: what the file would hold, when that is not what it holds. */
+  readonly content?: string;
 }
 
 const BLOCKED =
@@ -98,6 +100,8 @@ export async function writeBibliography(options: {
    * sources the libraries have. They are written like any cited name and never reported as unresolved.
    */
   readonly extraKeys?: readonly string[];
+  /** Nothing is written: only whether the file would be another one is said (`content`). */
+  readonly dry?: boolean;
 }): Promise<BibliographyOutcome> {
   const found = await collectCitations(options.projectDir, options.manuscript);
   const notes = [...found.notes];
@@ -174,6 +178,7 @@ export async function writeBibliography(options: {
   const { bib } = generateKeyedBib(requests);
   const content = `${GENERATED_MARK}\n${bib === "" ? "" : `\n${bib}`}`;
   if (existing === content) return { unresolved, notes };
+  if (options.dry === true) return { unresolved, notes, content };
   try {
     await writeWholeAsync(file, content);
   } catch (error) {

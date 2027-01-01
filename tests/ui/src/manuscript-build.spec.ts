@@ -89,6 +89,24 @@ test("with automatic builds off nothing is built until the person asks, and the 
   await expect(page.getByRole("menuitemcheckbox", { name: "Build automatically" })).toHaveAttribute("aria-checked", "false");
 });
 
+test("a source of the library that is corrected makes the PDF out of date, and it is built again with the same text", async ({ page, app }) => {
+  await openState(page, app, "built");
+  await expect(buildState(page)).toHaveText("PDF up to date", { timeout: 15_000 });
+  const builds = countBuilds(page);
+  const { path } = await app.call("library.libraries", {}) as { path: { id: string }[] };
+  const cited = (await Promise.all(path.map(({ id }) => app.call("library.sources", { libraryId: id, limit: 100 }) as Promise<{ rows: { qualifiedRef: string; citeKey?: string }[] }>)))
+    .flatMap(({ rows }) => rows)
+    .find(({ citeKey }) => citeKey === "okonkwo2019");
+  expect(cited, "the paper cites a source of the library").toBeDefined();
+  await app.call("library.source.edit", { qualifiedRef: cited?.qualifiedRef, fields: { title: "A title that was corrected" } });
+  // Nobody typed: the build starts by itself, once, and the bibliography beside the text has the correction.
+  await expect.poll(() => builds.count, { timeout: 15_000 }).toBe(1);
+  await expect(buildState(page)).toHaveText("PDF up to date", { timeout: 15_000 });
+  expect(readFileSync(join(app.fixture.projectDir, "refs.bib"), "utf8")).toContain("A title that was corrected");
+  await page.waitForTimeout(5000);
+  expect(builds.count).toBe(1);
+});
+
 test("a failed build keeps the last PDF, is not repeated by itself, and each problem goes to its place", async ({ page, app }) => {
   await openState(page, app, "failed");
   const builds = countBuilds(page);

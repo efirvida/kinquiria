@@ -2279,6 +2279,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
         return saidOf(options.projectDir, value, library.citable());
       }),
     "manuscript.lacks": (params) => manuscript.lacks(params),
+    "manuscript.outdated": (params) => manuscript.outdated(params),
     "manuscript.definitions": (params) => manuscript.definitions(params),
     "manuscript.label.rename": async (params) => {
       const renamed = await manuscript.renameLabel(params);

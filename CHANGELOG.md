@@ -7,6 +7,9 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
 
 ## [Unreleased]
 
+- The manuscript no longer says **PDF up to date** when the next build would print something else with the same text: a
+  claim with a new version, a corrected source of the library or a result kept again makes the PDF out of date, and it is
+  built again by itself when automatic builds are on.
 - With **Only from my sources**, what the sources do not hold is always said in your language: the English words "Not found
   in the selected sources:" stayed in the answer when the agent wrote them in bold, in a list or at the end of a paragraph.
 - The agent no longer asks twice to add one cell to a notebook: a cell with no code in it (a "placeholder" to fill in
