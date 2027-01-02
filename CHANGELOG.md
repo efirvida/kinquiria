@@ -7,6 +7,8 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
 
 ## [Unreleased]
 
+## [0.1.2] - 2027-01-01
+
 - Settings › About says the licence of the search model itself: EmbeddingGemma is under the Gemma Terms of Use, not MIT.
 - In the results of a search, two sources that did not answer are named ("OpenAlex and Semantic Scholar did not"), as one
   already was. Of three or more the count is said, and the table under it names each.
@@ -27,6 +29,7 @@ What changes for a person who uses Kinquiria, newest first. The format is based 
 - In a manuscript, a passage inserted right after a word is tied to it (`life~\kqcite{…}`), as a citation already was.
 - For people who want to take part: how to help without writing code, the licence of what is contributed, who decides
   and who is named, and forms to tell a use case or to say how a package behaved on Windows or macOS.
+- Still open, and left for a later version: #58, #60, #152, #154, #176, #213, #244 and #257.
 
 ## [0.1.1] - 2026-12-31
 
